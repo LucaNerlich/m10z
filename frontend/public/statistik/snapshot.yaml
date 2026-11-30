@@ -1,7 +1,7 @@
 # M10Z Statistik-Snapshot — generiert von `pnpm run snapshot:statistik` (siehe .github/agents/statistik.agent.md).
 # Nicht von Hand bearbeiten.
 version: 1
-generatedAt: 2026-11-23T02:08:05.175Z
+generatedAt: 2026-11-30T03:04:18.751Z
 authors:
   - slug: adrian
     name: Adrian
@@ -733,6 +733,14 @@ articles:
     categories:
       - gaming-stories
     wordCount: 1153
+  - slug: motorisch-doppelt-inkompatibel
+    title: Motorisch doppelt inkompatibel
+    date: 2026-11-28T10:00:00.000Z
+    authors:
+      - faehrmann
+    categories:
+      - kolumne
+    wordCount: 830
 podcasts:
   - slug: m10z-1
     title: Mindestens 10 Zeichen 1
@@ -2327,3 +2335,12 @@ podcasts:
     categories:
       - tribunal
     duration: 4436
+  - slug: pile-of-joy-020
+    title: "Pile of Joy #020 Genre Shuffle | Top-Down-Shooter – Minishoot’ Adventures, Turnip Boy Robs a Bank und 64.0"
+    date: 2026-11-27T18:30:00.000Z
+    authors:
+      - sz
+      - thiberion
+    categories:
+      - pile-of-joy
+    duration: 3945
