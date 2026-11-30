@@ -1,7 +1,7 @@
 {
     "version": 2,
     "baseUrl": "https://cms.m10z.de",
-    "generatedAt": "2026-11-23T12:10:41.445Z",
+    "generatedAt": "2026-11-30T13:20:50.454Z",
     "entries": {
         "uploads/01_5ec66cf3a6.png": {
             "alt": "Screenshot eines Retro-Ego-Shooters mit HUD-Anzeige, Munition, Gesundheit und Gegnern im Korridor.",
@@ -987,6 +987,9 @@
         "uploads/Thumbnail18_komplett_350cec86f9.png": {
             "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAC4jAAAuIwF4pT92AAABQUlEQVQYlQE2Acn+AFZLFVVPOl1VOl5WPEdAJlRNM05ILllRNU5HMlBEDABeWCJbXUdcXkFfYUZGSS1YWz9UUzdPVDlOVEBTTRQAaKqLKZqqBKO4DaK0D6e5CqC2G4SGMKClHoufPZ+EAEOpkiR8jA2XuQCkywChxwCfxwV8nxamxxebrzOdjQAlkZAmepUjeI0Ag6QFgZ8LfpoAiq0jk6IPf54uoJUAK7iqAJKsBZOjLqy6FqC2HYSSALjUNZGVJIiLMKCRACqcjwCUsgKUqguGnAR+lw9pcSGZiSqiiB2LizKbigAunYwAkKs6j52SoqqLo6uRqK2nsrGEn54BjqUxr5sALLimALPMS624xcLHvsbMxMbLt7/HmLO7ALDLK7mpAFC5gyq1nzCylzKtk0Osj06niTOvkzOvkii2oVO8hHkJhFnUGZwFAAAAAElFTkSuQmCC"
         },
+        "uploads/Thumbnail20_b6210d7349.png": {
+            "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAC4jAAAuIwF4pT92AAABQUlEQVQYlQE2Acn+AFdMFlVQO1tWO1xXPkZAJ1NONE1IL1hSN0xINFBFDgBeUxldWkJhXD1jX0FKRiddWTpXUjRUTzBVUjhSSAwAQz8ObHVWZXFNUmdBWW1GVWtDV2xFVGdAQlQ3PjUGADg2E1JpSU52RklqUk1pUE9nUU1jTVBpUEFbTC4oBQA6NxJCaFBupVNObFhgdGZSf2dUinWesYZpd1MnIwQATFcqraOC/9iokox6UmJQRmBSbpFp3M1tpJdOQkggAEBCGoOLbp6Yc19rUEJeQkNcRldkPm96PV5xUDs3EAA7ORM7WkVddGKqsKqss6upsKeutrGVoJc8VEUuKQUAOTcUP11NcYB2vb7EyMnPzc7UvsDFpKqqO1RJLSgGAF9XEmh2QHB8Qm14QHZ/SXqATW14QHF8QmJuO1dMCd4Pbm31pY2vAAAAAElFTkSuQmCC"
+        },
         "uploads/Thumbnail_BONUS_9_5c5a2ddbd0.png": {
             "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAC4jAAAuIwF4pT92AAABQUlEQVQYlQE2Acn+AExBCT46IUpEJk9JLE1HKkM9IE9KLFNNLj45IU9DBABLQRRDQTNVUUBWUkFRTTxCPy5OSjlYVEFMS0BPRA4Avq9eqJNG39uy29mx3Nqw3tyz2tiv6OO5jI6DjZBmAG99LrW0nPj89+/47vD37+727e/47/f884SKoXRyYAD17sn4+fnu8efp8OHr8eTr8eXq8OHs8OT8/P/68cgAsqSLu6y18fXp7fTn3uHT19nM7vXo6uzf06lw2Kk5ALKsldPM0+Hh1/D47N7fxdrbv+726+vu4Nawk9mnVgD89tb+///r7uHq8eDr8eTr8uXq8ODs8OL8/P/68ssA5t/C8fL87PPu7Pbw6/Tu6vPt7PXw7vXvta24o5FvAM65ZtPGkO/prufio+jipOjipObho/DqrsW2hrScS6us0up3pFNfAAAAAElFTkSuQmCC"
         },
@@ -1865,6 +1868,9 @@
             "caption": "Leid in Videospielen: Wenn Verlust und Niederlage zur Geschichte gehören.",
             "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAABOklEQVR4nAXB3U6CUAAA4PMGRVpGi0IhFYkUBRE7HEQCjvxoEgxtacvmcqkt19Zd6667HqD1Dt21eoyeo6seoe8DcsP2ehNZscQqsvDA7QwvwvH7/fzzefX9dAeYbOlytFQkjaFozx2eBuexnyyi4dvi6u/jEZzo/nK60mRUE+Tr0e3DeBrjXqiZPy/z369XwHPVWkVtQSv0kqDtd3QH67hreosoiU0MWIYnMxS9S0MFYt1JgjPX7hvIO27aBsJAyPPNOpLFRiXHFqjczMfTsCtLrQBHnt0HdIpAKnKt7k4qUyTJWFNxy9GgZSCMmiZQ8jkolA7ZQppI26Iw65gTzxq0VQ8ieFQGXJaVijyqlOUiJzFMpEpjpN6YGuQ5emMNpIlNklgv0fu729TeFmmIYiQ1kjo8oFmnJvwDFrpNbDVFa44AAAAASUVORK5CYII="
         },
+        "uploads/kolumne_banner_twinstick_19d368b92c.jpg": {
+            "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAABQUlEQVQYlQE2Acn+ACIsSBomPzc/W2xAWbdGVa9zelV4oSNJhEAzXAkPHQADBg8FBg42LT5lJizXUkPOb0OEdJMiarlHPWglHzoABwgQAwsXMCQzjUVCpUxEgzhDHDBsE0qLQipCFRwxAB00ViErUVtHZrBpb6BBP20wO0gdK05LdSg6XwoTJgAuTHx6VI5aQGxlQEl+NTZfKztdKzQ7MlQqYaZBWYkAGB01djZQUyIocT8/ejo5NRYkDRkzDjRoITRnGR88AAwIFCYKFXkyLrJMPbZQT4ZdjmFcoCglTAQDEgsIGAA/JjWZVVd2NCReJi1pMU1hR4NNSIeRSXVmP1YJCBQAiUZLgTc3oEQyNRIhKg4rLBU6JEl6Z1mGXCk4hVlrAKBea1IgJFUlGWIqOk43ZjI9exxGcQomQ2U/UKRlclF2U1fcnZOLAAAAAElFTkSuQmCC"
+        },
         "uploads/kolumne_cover_aaa_89d2793020.jpg": {
             "alt": "Riesige Buchstaben AAA als Gebäude, eines explodiert in Flammen, davor drei Figuren in Exoskeletten an Kabeln",
             "caption": "Die AAA-Industrie in Flammen: Die Kolumne zeigt das Buchstaben-Trio als einstürzende Hochhäuser.",
@@ -1894,6 +1900,9 @@
             "alt": "Traurige Kreatur mit gesenktem Kopf hockt vor Ruinen, darüber eine fast leere Lebensanzeige.",
             "caption": "Fast keine Lebensenergie mehr: Virtuelles Leid zeigt sich oft in den kleinen Momenten der Spiele.",
             "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAABP0lEQVR4nGNwsXFNDYs10DbS0zZxcwvz9YoI9YmakJmyvDRrf30mg7O1a356kb66roG6XnBAfLhfVIRXSIpvyKK8hG+76hn83UPSYzLNdEycrV2TIlPLYpMDnbyDbBxONmZeXtTMoK6io6th4GDjFu4b6Wbt4mzl5Gzt6ufkHeMV6GHpyKCqqCUrLqMiq2hnZuNp754UEunjFuhg62Fr5eLp7MdgqGVgY25vYWiuIyOrIaOU7+ce7+NpbuLg6x7o4+rPoCIp4eXs7WjlLMIrYCgnG2ln42bn5mDh4GLtYGduz2ChrmSro60mrywtKuFnZpDi5pjgZpuQVhSWN8nJ3IpBU0HJQkvPQV9fX1HJQkU52tY8xd68oLonqHaJvromgwi/sKKoiJaikrykrIqkjIeJSYSRaYKju56hmaOOGgBk6VA5su//cwAAAABJRU5ErkJggg=="
+        },
+        "uploads/kolumne_cover_twinstick_d9b332876b.jpg": {
+            "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAABQUlEQVQYlQE2Acn+ACkrPDYtMz09VXBAWbpEUrVvcFt2niFQjkM2Yg0RIwAODhMcGBs4Lj1pKS7XU0LSbkGDb4whab1DPWkoHzsABgkSAAgWMCMzk0hEp0xEgThEHzJsEk2QQStEGB0zAB00VSMtU2JMaq1mbJ1AP24xO0keKk5Jcis/ZgoSJQAvSXl8U41aQm1kP0h+NDVgKjteLDc7L1ApYadAWYoAGR02ezhTUyIncD49eTo7NhYjDhgxCjJkIjdtFR07AA0KFikKFXozL7FKO7xUUYFXiGFbnzApVQwFEg0LGwBBKDeUUVFwMCJlKC5zNlJlSopPSYhyXYJDWIAQESAAfTw/kEJAokMxKg0dKAwpKxI1IEFwVYSpUnSXg2F3AJZYaEsbHV4pHWgtPk01ZDU+fiBKeRE0VWVMXqxsezzKVZNZN8Y2AAAAAElFTkSuQmCC"
         },
         "uploads/lauda_91c18d1060.jpg": {
             "alt": "Roter Formel-1-Rennwagen mit Startnummer 1 fährt durch eine Kurve, Fahrer im roten Helm.",
