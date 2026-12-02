@@ -24,14 +24,14 @@ function stubConfiguredEnv() {
 }
 
 describe('postInvalidationEvent', () => {
-    test('returns false and skips the request when no secret is configured', async () => {
+    test('drops the event and skips the request when no secret is configured', async () => {
         vi.stubEnv('STRAPI_INVALIDATION_SECRET', undefined);
         const fetchMock = vi.fn();
         vi.stubGlobal('fetch', fetchMock);
 
         const result = await postInvalidationEvent(event, logger);
 
-        expect(result).toBe(false);
+        expect(result).toBe('drop');
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -42,7 +42,7 @@ describe('postInvalidationEvent', () => {
 
         const result = await postInvalidationEvent(event, logger);
 
-        expect(result).toBe(true);
+        expect(result).toBe('delivered');
         expect(fetchMock).toHaveBeenCalledTimes(1);
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('https://m10z.de/api/invalidate');
@@ -59,7 +59,7 @@ describe('postInvalidationEvent', () => {
 
         const result = await postInvalidationEvent(event, logger, 3);
 
-        expect(result).toBe(false);
+        expect(result).toBe('drop');
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
@@ -74,7 +74,7 @@ describe('postInvalidationEvent', () => {
             await vi.advanceTimersByTimeAsync(5000);
             const result = await promise;
 
-            expect(result).toBe(false);
+            expect(result).toBe('retry');
             expect(fetchMock).toHaveBeenCalledTimes(3);
         } finally {
             vi.useRealTimers();
@@ -92,7 +92,7 @@ describe('postInvalidationEvent', () => {
             await vi.advanceTimersByTimeAsync(5000);
             const result = await promise;
 
-            expect(result).toBe(false);
+            expect(result).toBe('retry');
             expect(fetchMock).toHaveBeenCalledTimes(2);
         } finally {
             vi.useRealTimers();
@@ -107,7 +107,7 @@ describe('postInvalidationEvent', () => {
 
         const result = await postInvalidationEvent(event, logger);
 
-        expect(result).toBe(true);
+        expect(result).toBe('delivered');
         expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:3000/api/invalidate');
     });
 
@@ -162,7 +162,7 @@ describe('postInvalidationEvent', () => {
 
         const result = await postInvalidationEvent(event, logger);
 
-        expect(result).toBe(true);
+        expect(result).toBe('delivered');
         expect(fetchMock.mock.calls[0][0]).toBe('https://m10z.de/api/invalidate');
     });
 
@@ -172,6 +172,6 @@ describe('postInvalidationEvent', () => {
         const fetchMock = vi.fn().mockResolvedValue(new Response(null, {status: 200}));
         vi.stubGlobal('fetch', fetchMock);
 
-        await expect(postInvalidationEvent(event, logger)).resolves.toBe(true);
+        await expect(postInvalidationEvent(event, logger)).resolves.toBe('delivered');
     });
 });

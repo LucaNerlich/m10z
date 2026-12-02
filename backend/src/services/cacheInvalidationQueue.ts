@@ -21,7 +21,13 @@ const queue = new AsyncTaskQueue<QueueItem, StrapiWithDb>({
     // delivery — but each was persisted as its own row, so every dbId must be kept to
     // be cleaned up on success, not just the most recently enqueued one.
     merge: (existing, incoming) => ({event: incoming.event, dbIds: [...existing.dbIds, ...incoming.dbIds]}),
-    run: (item, strapi) => postInvalidationEvent(item.event, strapi.log),
+    run: async (item, strapi) => {
+        const outcome = await postInvalidationEvent(item.event, strapi.log);
+        // `drop` is terminal (the frontend will never accept this event); report
+        // it as settled so onSettled deletes the durable row and no timer re-arms.
+        if (outcome === 'drop') return true;
+        return outcome === 'delivered';
+    },
     onSettled: (item, succeeded, strapi) => {
         if (succeeded) {
             for (const dbId of item.dbIds) {
