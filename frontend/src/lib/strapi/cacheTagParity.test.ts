@@ -7,6 +7,7 @@ import {
     buildAuthorPageTags,
     bySlugsTag,
     entityTag,
+    feedSourceTag,
     IMPRINT_TAG,
     LEGAL_TAGS,
     LEGAL_TAG,
@@ -37,6 +38,7 @@ const FETCH_TAG_SURFACES = {
     categoryList: () => [typeTag('category'), listTag('category')],
     categoryBySlug: (slug: string) => [typeTag('category'), entityTag('category', slug)],
     about: () => [ABOUT_TAG, ABOUT_PAGE_TAG],
+    aboutFeed: () => [feedSourceTag('article')],
     imprint: () => [...LEGAL_TAGS],
     privacy: () => [...LEGAL_TAGS],
 } as const;
@@ -73,6 +75,7 @@ describe('cache tag parity', () => {
             {name: 'categoryList', tags: FETCH_TAG_SURFACES.categoryList()},
             {name: 'categoryBySlug', tags: FETCH_TAG_SURFACES.categoryBySlug('news')},
             {name: 'about', tags: FETCH_TAG_SURFACES.about()},
+            {name: 'aboutFeed', tags: FETCH_TAG_SURFACES.aboutFeed()},
             {name: 'imprint', tags: FETCH_TAG_SURFACES.imprint()},
         ];
 

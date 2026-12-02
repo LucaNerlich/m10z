@@ -12,9 +12,9 @@ export const metadata: Metadata = buildStaticListMetadata({
 });
 
 export default async function FeedsPage() {
-    const feeds = await getFeedsInfo({
-        tags: ['feeds', 'strapi:feeds'],
-    });
+    // Use the default `strapi:article-feed` tag: the about-feed registry entry
+    // busts it, while the previous ad-hoc strings matched no invalidation path.
+    const feeds = await getFeedsInfo();
 
 
     return (
