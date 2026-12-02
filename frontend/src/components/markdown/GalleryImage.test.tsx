@@ -9,15 +9,18 @@ vi.mock('next/image', () => ({
         alt,
         placeholder,
         blurDataURL,
+        onError,
     }: {
         alt?: string;
         placeholder?: string;
         blurDataURL?: string;
+        onError?: () => void;
     }) => (
         <img
             alt={alt}
             data-placeholder={placeholder ?? ''}
             data-blur={blurDataURL ?? ''}
+            onError={onError}
         />
     ),
 }));
@@ -70,5 +73,22 @@ describe('GalleryImage blur placeholder', () => {
 
         expect(renderedImage().dataset.placeholder).toBe('empty');
         expect(renderedImage().dataset.blur).toBe('');
+    });
+});
+
+describe('GalleryImage load errors', () => {
+    test('shows the load-error warning when the image fails', async () => {
+        await act(async () => {
+            root.render(<GalleryImage src={SRC} alt='cover' />);
+        });
+
+        const img = renderedImage();
+        await act(async () => {
+            img.dispatchEvent(new Event('error'));
+        });
+
+        expect(container.textContent).toContain('Bild konnte nicht geladen werden');
+        expect(container.textContent).toContain('Datei ist möglicherweise nicht mehr verfügbar');
+        expect(container.querySelector('img')).toBeNull();
     });
 });

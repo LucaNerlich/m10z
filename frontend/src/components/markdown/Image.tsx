@@ -2,8 +2,8 @@
 
 import React from 'react';
 import {isImageHostnameAllowed, resolveStrapiImageUrl} from '@/src/lib/image';
+import {ImageWarning} from '@/src/components/ImageWarning';
 import {GalleryImage} from './GalleryImage';
-import {PlainImage} from './PlainImage';
 
 export type ImageProps = React.ComponentProps<'img'> & {
     /** Blur placeholder (data URL) from the media index, when available. */
@@ -14,8 +14,8 @@ export type ImageProps = React.ComponentProps<'img'> & {
  * Route markdown images between gallery-enabled and plain display.
  *
  * - Authorized image hostnames (allowlist in `lib/image/hostnames.ts`) render
- *   via `GalleryImage` with Fancybox integration.
- * - External/unauthorized hostnames render via `PlainImage`.
+ *   via `GalleryImage` with Fancybox integration and a load-error fallback.
+ * - External/unauthorized hostnames render an `ImageWarning`.
  *
  * @param src - Image source URL or path; if missing or not a string, the component returns `null`
  * @param alt - Alternate text for the image (defaults to an empty string)
@@ -38,5 +38,5 @@ export function Image({src, alt = '', title, blurhash}: ImageProps) {
         return <GalleryImage src={url} alt={alt} caption={title} title={title} blurhash={blurhash} />;
     }
 
-    return <PlainImage src={url} alt={alt} title={title} />;
+    return <ImageWarning src={url} alt={alt} reason="unauthorized" />;
 }

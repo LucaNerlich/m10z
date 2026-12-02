@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, {useState} from 'react';
 import Image from 'next/image';
 import {isImageHostnameAllowed, resolveStrapiImageUrl} from '@/src/lib/image';
+import {ImageWarning} from '@/src/components/ImageWarning';
 
 export type GalleryImageProps = React.ComponentProps<typeof Image> & {
     caption?: string;
@@ -17,12 +18,19 @@ export type GalleryImageProps = React.ComponentProps<typeof Image> & {
  * `Image.tsx`). The allowlist check below is defence-in-depth.
  */
 export function GalleryImage({src, alt = '', style, caption, blurhash, ...props}: GalleryImageProps) {
+    // Track which src failed, so a revalidated image in the same slot retries.
+    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
     if (!src || typeof src !== 'string') return null;
 
     const url = resolveStrapiImageUrl(src);
 
     if (!isImageHostnameAllowed(url)) {
         return null;
+    }
+
+    if (failedSrc === url) {
+        return <ImageWarning src={url} alt={alt} reason="load-error" />;
     }
 
     const combinedStyle: React.CSSProperties = {
@@ -55,6 +63,7 @@ export function GalleryImage({src, alt = '', style, caption, blurhash, ...props}
                 sizes={props.sizes ?? '(max-width: 900px) 100vw, 800px'}
                 placeholder={blurhash ? 'blur' : 'empty'}
                 blurDataURL={blurhash}
+                onError={() => setFailedSrc(url)}
             />
         </a>
     );
