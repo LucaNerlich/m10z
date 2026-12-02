@@ -2,7 +2,7 @@ import {MetadataRoute} from 'next';
 
 import {absoluteRoute, routes} from '@/src/lib/routes';
 import {sitemapTag, typeTag} from '@/src/lib/shared/contracts/strapi-contract/tags';
-import {fetchPublishedSlugs, type PublishedSlugEntry} from '@/src/lib/publishedSlugs';
+import {fetchPublishedSlugsStrict, type PublishedSlugEntry} from '@/src/lib/publishedSlugs';
 import {getM12GArchive} from '@/src/lib/m12g/m12gArchive';
 import {monthsWithContent} from '@/src/lib/statistik/statistikMonth';
 import {getStatistikDashboard} from '@/src/lib/statistik/statistikSource';
@@ -61,10 +61,10 @@ function buildStaticEntries(entries: readonly StaticEntryConfig[]): MetadataRout
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const [articles, podcasts, categories, authors, statistik, m12gArchive] = await Promise.all([
-        fetchPublishedSlugs('articles', [sitemapTag('articles'), typeTag('article')]),
-        fetchPublishedSlugs('podcasts', [sitemapTag('podcasts'), typeTag('podcast')]),
-        fetchPublishedSlugs('categories', [sitemapTag('categories')]),
-        fetchPublishedSlugs('authors', [sitemapTag('authors')]),
+        fetchPublishedSlugsStrict('articles', [sitemapTag('articles'), typeTag('article')]),
+        fetchPublishedSlugsStrict('podcasts', [sitemapTag('podcasts'), typeTag('podcast')]),
+        fetchPublishedSlugsStrict('categories', [sitemapTag('categories')]),
+        fetchPublishedSlugsStrict('authors', [sitemapTag('authors')]),
         getStatistikDashboard(),
         getM12GArchive(),
     ]);
