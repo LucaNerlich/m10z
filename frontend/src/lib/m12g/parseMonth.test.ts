@@ -136,6 +136,16 @@ describe('parseMonth — error cases', () => {
         expect(() => parseMonth(raw, '2025-12')).toThrow(/unterminated frontmatter/);
     });
 
+    test('a game line without a list marker throws', () => {
+        expect(() => parseMonth(build('[A](https://a.example) 1'), '2025-12'))
+            .toThrow(/malformed list item/);
+    });
+
+    test('a missing space after the marker throws', () => {
+        expect(() => parseMonth(build('*[A](https://a.example) 1'), '2025-12'))
+            .toThrow(/malformed list item/);
+    });
+
     test('malformed frontmatter line throws', () => {
         const fm = ['---', 'forum: x', 'this is garbage', 'finalized: true', '---'].join('\n');
         expect(() => parseMonth(fm, '2025-12')).toThrow(/malformed frontmatter line/);

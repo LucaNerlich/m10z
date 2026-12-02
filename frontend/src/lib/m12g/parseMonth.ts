@@ -72,10 +72,9 @@ function parseGames(body: string, monthId: string): M12GGame[] {
     const games: M12GGame[] = [];
     for (const line of body.split('\n')) {
         if (line.trim() === '') continue;
-        // Every candidate list line must reach parseGameLine so an unsupported marker
-        // (`+`, `1.`, `2)`) fails loudly: silently skipping them would publish a month
-        // with zero games instead of surfacing the format drift.
-        if (!/^\s*(?:[*+-]|\d+[.)])\s/.test(line)) continue;
+        // Every non-blank line must reach parseGameLine so a missing or
+        // unsupported marker (`+`, `1.`, no space after `*`) fails loudly:
+        // silently skipping it would publish a month with a missing game.
         games.push(parseGameLine(line, monthId));
     }
     games.sort((a, b) => b.votes - a.votes);
