@@ -187,13 +187,14 @@ describe('createFeedCache', () => {
     });
 
     test('serves a disk sidecar with a valid lastModified timestamp', async () => {
+        // Keep the background build pending so the first request is served from
+        // disk, which is what this test is about.
+        let resolveBuild: ((value: FeedBuilt) => void) | undefined;
         const build = vi.fn(
-            async (): Promise<FeedBuilt> => ({
-                xml: '<rss/>',
-                etag: '"fresh"',
-                lastModified: null,
-                itemCount: 0,
-            }),
+            () =>
+                new Promise<FeedBuilt>((resolve) => {
+                    resolveBuild = resolve;
+                }),
         );
 
         const cache = createFeedCache(
@@ -231,5 +232,66 @@ describe('createFeedCache', () => {
         expect(build).toHaveBeenCalledOnce();
         expect(response.headers.get('ETag')).toBe('"disk"');
         expect(await response.text()).toBe('<rss><v>1</v></rss>');
+
+        resolveBuild?.({xml: '<rss/>', etag: '"fresh"', lastModified: null, itemCount: 0});
+        await Promise.resolve();
+    });
+});
+
+describe('createFeedCache cold-start disk race', () => {
+    test('a slow disk read does not replace a feed a refresh already built', async () => {
+        let releaseDisk: (() => void) | undefined;
+        const diskGate = new Promise<void>((resolve) => {
+            releaseDisk = resolve;
+        });
+
+        const cache = createFeedCache(
+            {
+                feedKey: 'race',
+                diskFileName: 'race.xml',
+                fallback: {title: 'Test', selfPath: '/race.xml'},
+                build: async () => ({
+                    xml: '<rss>new</rss>',
+                    etag: '"new"',
+                    lastModified: null,
+                    itemCount: 1,
+                }),
+            },
+            {
+                feedCacheDir: '/tmp/feed-cache-race',
+                now: () => 1_700_000_000_000,
+                setIntervalFn: (() => 1) as unknown as typeof setInterval,
+                clearIntervalFn: vi.fn(),
+                setTimeoutFn: (() => 1) as unknown as typeof setTimeout,
+                clearTimeoutFn: vi.fn(),
+                checkRateLimitFn: () => ({ok: true, retryAfterSeconds: 0}),
+                getClientIpFn: () => '127.0.0.1',
+                fs: {
+                    mkdir: vi.fn(async () => undefined),
+                    writeFile: vi.fn(async () => undefined),
+                    rename: vi.fn(async () => undefined),
+                    readFile: vi.fn(async (filePath: string) => {
+                        await diskGate;
+                        if (filePath.endsWith('.meta.json')) {
+                            return JSON.stringify({
+                                etag: '"old"',
+                                builtAtMs: 1,
+                                lastModified: null,
+                                itemCount: 0,
+                            });
+                        }
+                        return '<rss>old</rss>';
+                    }) as unknown as FeedCacheDeps['fs'] extends {readFile?: infer R} ? R : never,
+                },
+            },
+        );
+
+        const responsePromise = cache.handle(new Request('https://m10z.de/race.xml'));
+        // Let the scheduler's immediate build land before releasing the disk read.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        releaseDisk?.();
+
+        const response = await responsePromise;
+        await expect(response.text()).resolves.toBe('<rss>new</rss>');
     });
 });

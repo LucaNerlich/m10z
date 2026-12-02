@@ -263,7 +263,9 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
         void (async () => {
             try {
                 const disk = await readFeedFromDisk();
-                if (disk) cachedFeed = disk;
+                // A background refresh may have installed a newer feed while the
+                // read was in flight; the first writer wins.
+                if (disk && cachedFeed === null) cachedFeed = disk;
             } catch (err) {
                 console.warn('[feedCache] warmup: failed to read feed from disk', err);
                 recordDiagnosticEvent({
@@ -393,7 +395,8 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
             // scheduleDebouncedRefresh().
             let feed: CachedFeed | null = cachedFeed;
             if (!feed) {
-                feed = await readFeedFromDisk();
+                const disk = await readFeedFromDisk();
+                feed = cachedFeed ?? disk;
                 if (feed) cachedFeed = feed;
             }
             if (!feed) {
