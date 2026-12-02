@@ -38,6 +38,9 @@ export async function generateAuthorContentMetadata(args: {
     });
     if (!author) return {};
 
+    const page = parsePageParam(sp);
+    const basePath = `/team/${slug}/${args.sectionPath}`;
+    const canonicalPath = page > 1 ? `${basePath}?page=${page}` : basePath;
     const titleBase = author.title || 'Autor';
     const title = categorySlug ? `${titleBase} – ${args.sectionLabel} (${categorySlug})` : `${titleBase} – ${args.sectionLabel}`;
     const description = author.description || undefined;
@@ -48,14 +51,14 @@ export async function generateAuthorContentMetadata(args: {
         title,
         description,
         alternates: {
-            canonical: absoluteRoute(`/team/${slug}/${args.sectionPath}`),
+            canonical: absoluteRoute(canonicalPath),
             types: FEED_ALTERNATES_TYPES,
         },
         openGraph: {
             type: 'profile',
             locale: OG_LOCALE,
             siteName: OG_SITE_NAME,
-            url: absoluteRoute(`/team/${slug}/${args.sectionPath}`),
+            url: absoluteRoute(canonicalPath),
             title,
             description,
             images: avatarImage,

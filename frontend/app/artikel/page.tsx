@@ -3,16 +3,24 @@ import {Suspense} from 'react';
 
 import {ArticleListPage} from '@/src/components/ArticleListPage';
 import {ContentListSkeleton} from '@/src/components/ContentListSkeleton';
-import {type PageSearchParams} from '@/src/lib/params';
+import {parsePageParam, type PageSearchParams} from '@/src/lib/params';
 import {buildStaticListMetadata} from '@/src/lib/metadata/staticListMetadata';
 
-export const metadata: Metadata = buildStaticListMetadata({
-    title: 'Artikel',
-    description:
-        'Alle Artikel von Mindestens 10 Zeichen. Lesen Sie unsere Beiträge zu Gaming, Organisationskultur, HR-Themen und mehr.',
-    path: '/artikel',
-    ogImageAlt: 'Artikel auf Mindestens 10 Zeichen',
-});
+export async function generateMetadata({
+    searchParams,
+}: {
+    searchParams?: Promise<PageSearchParams>;
+}): Promise<Metadata> {
+    const sp = await Promise.resolve(searchParams ?? {});
+    const page = parsePageParam(sp);
+    return buildStaticListMetadata({
+        title: 'Artikel',
+        description:
+            'Alle Artikel von Mindestens 10 Zeichen. Lesen Sie unsere Beiträge zu Gaming, Organisationskultur, HR-Themen und mehr.',
+        path: page > 1 ? `/artikel?page=${page}` : '/artikel',
+        ogImageAlt: 'Artikel auf Mindestens 10 Zeichen',
+    });
+}
 
 /**
  * Renders the article listing page for the /artikel route.
