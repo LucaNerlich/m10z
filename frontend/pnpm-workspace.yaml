@@ -1,10 +1,9 @@
 packages:
   - .
 
-allowBuilds:
-  esbuild: true
-  sharp: true
-
+# pnpm 10 build allowlist (packageManager is pinned to pnpm@10). pnpm 11+
+# replaces these three keys with `allowBuilds`; do not keep both generations,
+# or the manifest resolves differently depending on the local pnpm version.
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
