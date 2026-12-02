@@ -18,7 +18,10 @@ import {categoryTitlesToKeywords, primaryCategoryTitle} from '@/src/lib/metadata
 export function generateArticleJsonLd(article: StrapiArticle): BlogPosting {
     const effectiveDate = getEffectiveDate(article);
     const datePublished = formatIso8601Date(effectiveDate);
-    const dateModified = formatIso8601Date(article.publishedAt) ?? datePublished;
+    const dateModified =
+        formatIso8601Date(article.updatedAt) ??
+        formatIso8601Date(article.publishedAt) ??
+        datePublished;
 
     const articleUrl = absoluteRoute(routes.article(article.slug));
 

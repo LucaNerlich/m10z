@@ -68,6 +68,7 @@ export const ARTICLE_DETAIL_FIELDS = [
     'content',
     'wordCount',
     'publishedAt',
+    'updatedAt',
     'title',
     'description',
     'date',
