@@ -4,6 +4,21 @@ import React, {useEffect} from 'react';
 import Script from 'next/script';
 import {usePathname} from 'next/navigation';
 
+/**
+ * Drop preview payloads at the tracker source. A reload after the route change
+ * is too late: the tracker emits the SPA pageview on pushState first, and if it
+ * has not executed yet no reload happens at all.
+ */
+export const UMAMI_BEFORE_SEND_SCRIPT = `
+window.__m10zBeforeSend = function (type, payload) {
+    try {
+        var url = new URL(payload.url, window.location.origin);
+        if (url.pathname === '/preview' || url.pathname.indexOf('/preview/') === 0) return false;
+    } catch (e) {}
+    return payload;
+};
+`;
+
 export default function UmamiAnalytics(): React.ReactElement {
     const pathname = usePathname();
     const websiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
@@ -34,11 +49,16 @@ export default function UmamiAnalytics(): React.ReactElement {
 
     return (
         <>
+            <script
+                id="umami-before-send"
+                dangerouslySetInnerHTML={{__html: UMAMI_BEFORE_SEND_SCRIPT}}
+            />
             <Script
                 async
                 src={`${umamiUrl}/script.js`}
                 data-website-id={websiteId}
                 data-do-not-track="true"
+                data-before-send="__m10zBeforeSend"
                 // Never send the query string: a preview token must not reach analytics.
                 data-exclude-search="true"
             />
@@ -50,6 +70,7 @@ export default function UmamiAnalytics(): React.ReactElement {
                 data-mask-level={maskLevel}
                 data-max-duration={maxDuration}
                 data-do-not-track="true"
+                data-before-send="__m10zBeforeSend"
                 data-exclude-search="true"
             />
         </>

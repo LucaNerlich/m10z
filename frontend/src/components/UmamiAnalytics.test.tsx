@@ -12,7 +12,7 @@ vi.mock('next/script', () => ({
     ),
 }));
 
-import UmamiAnalytics from './UmamiAnalytics';
+import UmamiAnalytics, {UMAMI_BEFORE_SEND_SCRIPT} from './UmamiAnalytics';
 
 (globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -72,5 +72,19 @@ describe('UmamiAnalytics', () => {
             delete (window as unknown as {umami?: unknown}).umami;
             Object.defineProperty(window, 'location', {configurable: true, value: originalLocation});
         }
+    });
+});
+
+describe('UMAMI_BEFORE_SEND_SCRIPT', () => {
+    test('drops preview pageviews and passes everything else through', () => {
+        new Function(UMAMI_BEFORE_SEND_SCRIPT)();
+        const beforeSend = (window as unknown as {
+            __m10zBeforeSend: (type: string, payload: {url: string}) => unknown;
+        }).__m10zBeforeSend;
+
+        const normal = {url: '/artikel/erstes-spiel'};
+        expect(beforeSend('pageview', normal)).toBe(normal);
+        expect(beforeSend('pageview', {url: '/preview/artikel/erstes-spiel'})).toBe(false);
+        expect(beforeSend('pageview', {url: 'https://m10z.de/preview'})).toBe(false);
     });
 });
