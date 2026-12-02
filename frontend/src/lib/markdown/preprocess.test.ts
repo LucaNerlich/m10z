@@ -2,6 +2,26 @@ import {describe, expect, test} from 'vitest';
 
 import {preprocessMarkdown} from './preprocess';
 
+describe('preprocessMarkdown literal delimiters', () => {
+    test('leaves C++ version prose alone', () => {
+        expect(preprocessMarkdown('Erst C++20, dann C++23.')).toBe('Erst C++20, dann C++23.');
+        expect(preprocessMarkdown('Wir nutzen C++ und C++/CLI')).toBe(
+            'Wir nutzen C++ und C++/CLI',
+        );
+    });
+
+    test('does not pair delimiters across spaces', () => {
+        expect(preprocessMarkdown('a == b == c')).toBe('a == b == c');
+        expect(preprocessMarkdown('a ^ b ^ c')).toBe('a ^ b ^ c');
+    });
+
+    test('leaves bare URLs with delimiter characters alone', () => {
+        expect(preprocessMarkdown('see https://example.com/?a==b== for details')).toBe(
+            'see https://example.com/?a==b== for details',
+        );
+    });
+});
+
 describe('preprocessMarkdown', () => {
     test('converts ==mark== to <mark>', () => {
         expect(preprocessMarkdown('==highlight==')).toBe('<mark>highlight</mark>');
