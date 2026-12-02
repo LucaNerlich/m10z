@@ -104,7 +104,13 @@
 }
 
 .contentCard {
+    gap: 16px;
     grid-template-columns: 1fr minmax(240px, 280px);
+}
+
+/* A state panel is the only child of the two-column page grid. */
+.statePanel {
+    grid-column: 1 / -1;
 }
 
 @media (max-width: 1080px) {

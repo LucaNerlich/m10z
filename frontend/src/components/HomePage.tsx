@@ -77,7 +77,7 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
         console.error(`HomePage: failed to build content feed for page ${page}:`, getErrorMessage(error));
         return (
             <div className={styles.page}>
-                <Card variant="empty">
+                <Card variant="empty" className={styles.statePanel}>
                     <p>Fehler beim Laden der Inhalte.</p>
                     <Link href="/" style={{marginTop: '1rem', padding: '0.5rem 1rem', display: 'inline-block'}}>
                         Erneut versuchen
@@ -90,7 +90,7 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
     if (data && data.items.length === 0 && data.pagination.total > 0 && page > data.pagination.pageCount) {
         return (
             <div className={styles.page}>
-                <Card variant="empty">
+                <Card variant="empty" className={styles.statePanel}>
                     <p>Diese Seite existiert nicht.</p>
                     <Link href="/" style={{marginTop: '1rem', padding: '0.5rem 1rem', display: 'inline-block'}}>
                         Zur ersten Seite
@@ -103,7 +103,7 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
     if (!data || data.items.length === 0) {
         return (
             <div className={styles.page}>
-                <Card variant="empty">Keine Inhalte gefunden.</Card>
+                <Card variant="empty" className={styles.statePanel}>Keine Inhalte gefunden.</Card>
             </div>
         );
     }
@@ -161,7 +161,7 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
                     const anchor = `${item.type}-${item.slug}`;
 
                     return (
-                        <Card key={anchor} id={anchor} className={styles.contentCard}>
+                        <Card key={anchor} id={anchor} layout="feed" className={styles.contentCard}>
                             <div className={styles.media}>
                                 <Link
                                     href={item.href}

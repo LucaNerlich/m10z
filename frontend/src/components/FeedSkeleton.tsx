@@ -25,7 +25,7 @@ export function FeedSkeleton() {
 
             <section className={styles.feed} aria-label="Neueste Inhalte">
                 {Array.from({length: 10}).map((_, index) => (
-                    <Card key={index}>
+                    <Card key={index} layout="feed">
                         <div className={styles.media}>
                             <div className={`${cardStyles.loadingMedia} ${styles.cover}`} />
                             <div className={`${cardStyles.loadingMedia} ${styles.banner}`} />

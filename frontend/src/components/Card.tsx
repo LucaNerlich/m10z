@@ -6,12 +6,15 @@ type CardProps = {
     children: ReactNode;
     className?: string;
     variant?: 'default' | 'empty';
+    /** `feed` lays out a media column beside the body; block stacks children. */
+    layout?: 'block' | 'feed';
     id?: string;
 };
 
-export function Card({children, className, variant = 'default', id}: CardProps) {
+export function Card({children, className, variant = 'default', layout = 'block', id}: CardProps) {
     const classes = [
         styles.card,
+        layout === 'feed' && styles.feedCard,
         variant === 'empty' && styles.empty,
         className,
     ]
