@@ -65,5 +65,9 @@ export function parseWichtelnStorage(value: unknown): {
         assignments.push({giverId, receiverId});
     }
 
+    // A draw is all-or-nothing: the pre-draw state has none, a completed draw
+    // assigns every participant. Anything in between is corrupt.
+    if (assignments.length !== 0 && assignments.length !== participants.length) return null;
+
     return {participants, assignments};
 }

@@ -27,6 +27,15 @@ describe('parseWichtelnStorage', () => {
         expect(parsed?.assignments).toEqual([]);
     });
 
+    test('rejects a partial assignment set', () => {
+        expect(
+            parseWichtelnStorage({
+                ...validPayload,
+                assignments: [{giverId: 'a', receiverId: 'b'}],
+            }),
+        ).toBeNull();
+    });
+
     test('migrates legacy participants without ids and with steamProfileUrl', () => {
         const parsed = parseWichtelnStorage({
             participants: [{name: 'Anna', steamProfileUrl: 'https://steamcommunity.com/id/anna'}],
