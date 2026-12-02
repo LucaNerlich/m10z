@@ -17,13 +17,25 @@ export function getStrapiApiBaseUrl(): URL {
         );
     }
 
+    let url: URL;
     try {
-        return new URL(raw);
+        url = new URL(raw);
     } catch {
         throw new Error(
             `Invalid STRAPI_URL: "${raw}". Expected a valid absolute URL like "http://localhost:1337".`,
         );
     }
+
+    // `localhost:1337` parses as a URL with protocol `localhost:`, and any other
+    // scheme parses too; the transport needs http(s) or the request fails later
+    // with an opaque Invalid URL outside the retry/diagnostic path.
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        throw new Error(
+            `Invalid STRAPI_URL: "${raw}". Expected an http(s) origin like "http://localhost:1337".`,
+        );
+    }
+
+    return url;
 }
 
 // Cache directives are part of the interface, not hidden inside callers.
