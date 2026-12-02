@@ -14,7 +14,6 @@ function toMonthlyParticipation(months: M12GMonthWithWinner[]): M12GMonthPartici
     return months.map((month) => ({
         month: month.month,
         totalVotes: month.games.reduce((sum, g) => sum + g.votes, 0),
-        gameCount: month.games.length,
     }));
 }
 
@@ -27,7 +26,6 @@ function toWinnerTimeline(
             month: month.month,
             gameName: winner.name,
             slug: slugByName.get(winner.name) ?? gameSlug(winner.name),
-            gameLink: winner.link,
             votes: winner.votes,
         })),
     );

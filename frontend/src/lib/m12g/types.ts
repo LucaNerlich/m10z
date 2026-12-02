@@ -33,14 +33,12 @@ export interface M12GGameIndexEntry extends M12GLeaderboardEntry {
 export interface M12GMonthParticipation {
     month: string;
     totalVotes: number;
-    gameCount: number;
 }
 
 export interface M12GWinnerEntry {
     month: string;
     gameName: string;
     slug: string;
-    gameLink: string;
     votes: number;
 }
 
