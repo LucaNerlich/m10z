@@ -36,7 +36,19 @@ if (!targetOriginRaw) {
 const targetOrigin = targetOriginRaw.replace(/\/+$/, '');
 const allowHttp = String(process.env.ALLOW_HTTP ?? '').toLowerCase() === 'true' || process.env.ALLOW_HTTP === '1';
 
-if (!allowHttp && !targetOrigin.startsWith('https://')) {
+/** A target on the loopback interface, where a self-signed cert is expected. */
+function isLocalTarget(origin) {
+  try {
+    const host = new URL(origin).hostname;
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
+const localTarget = isLocalTarget(targetOrigin);
+
+if (!allowHttp && !localTarget && !targetOrigin.startsWith('https://')) {
   console.error('TARGET_ORIGIN must start with https:// (set ALLOW_HTTP=true to override for non-prod testing).');
   process.exit(2);
 }
@@ -74,9 +86,13 @@ const passEnv = [
 ];
 for (const key of passEnv) {
   const v = process.env[key];
-  if (v != null && String(v).length > 0) {
-    dockerArgs.push('-e', `${key}=${v}`);
+  if (v == null || String(v).length === 0) continue;
+  // Certificate verification must never be disabled for a non-local target.
+  if (key === 'K6_INSECURE_SKIP_TLS_VERIFY' && !localTarget) {
+    console.warn('Ignoring K6_INSECURE_SKIP_TLS_VERIFY: TARGET_ORIGIN is not a loopback target.');
+    continue;
   }
+  dockerArgs.push('-e', `${key}=${v}`);
 }
 
 dockerArgs.push(
