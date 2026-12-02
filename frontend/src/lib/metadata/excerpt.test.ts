@@ -20,6 +20,10 @@ describe('deriveExcerpt', () => {
         expect(deriveExcerpt('![alt text](https://x/y.png) caption')).toBe('caption');
     });
 
+    test('keeps literal underscores, asterisks and tildes', () => {
+        expect(deriveExcerpt('snake_case und 3*4 und ~10')).toBe('snake_case und 3*4 und ~10');
+    });
+
     test('returns short text unchanged', () => {
         expect(deriveExcerpt('Short and sweet')).toBe('Short and sweet');
     });
