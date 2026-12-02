@@ -8,8 +8,8 @@ const {buildContentFeed} = vi.hoisted(() => ({buildContentFeed: vi.fn()}));
 
 vi.mock('@/src/lib/contentFeed', () => ({buildContentFeed}));
 
-function makeRequest(search: string): Request {
-    return new Request(`https://m10z.de/api/contentfeed${search}`, {method: 'GET'});
+function makeRequest(search: string, headers?: HeadersInit): Request {
+    return new Request(`https://m10z.de/api/contentfeed${search}`, {method: 'GET', headers});
 }
 
 function feedFor(page: number, pageSize: number) {
@@ -39,6 +39,7 @@ describe('GET /api/contentfeed', () => {
         ['?page=-Infinity', 1],
         ['?page=1e400', 1], // Number('1e400') === Infinity
         ['?page=1e309', 1],
+        ['?page=999', 50], // clamped to the feed page cap
     ])('%s → pagination.page %i', async (search, page) => {
         const response = await GET(makeRequest(search));
 
@@ -67,6 +68,19 @@ describe('GET /api/contentfeed', () => {
 
         expect(response.status).toBe(200);
         expect(response.headers.get('Cache-Control')).toBe('public, s-maxage=60, stale-while-revalidate=300');
+    });
+
+    test('returns 429 with no-store after 60 requests in a window', async () => {
+        const headers = {'x-forwarded-for': '203.0.113.250'};
+        for (let i = 0; i < 60; i++) {
+            await GET(makeRequest('', headers));
+        }
+
+        const response = await GET(makeRequest('', headers));
+
+        expect(response.status).toBe(429);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+        expect(response.headers.get('Retry-After')).toBeTruthy();
     });
 
     test('returns a 500 JSON payload when the feed build fails', async () => {

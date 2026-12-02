@@ -1,7 +1,16 @@
 import {recordDiagnosticEvent} from '@/src/lib/diagnostics/runtimeDiagnostics';
 import {buildContentFeed, type ContentFeedResponse} from '@/src/lib/contentFeed';
+import {clampContentFeedPageSize} from '@/src/lib/contentFeed/mergeFeedItems';
+import {getClientIp} from '@/src/lib/net/getClientIp';
 import {parsePageParam} from '@/src/lib/params';
+import {createRateLimiter} from '@/src/lib/security/rateLimit';
 import {HOME_PAGE_TAG} from '@/src/lib/shared/contracts/strapi-contract/tags';
+
+/** Same depth as the home feed: a valid deep page still reads the archive. */
+const MAX_CONTENT_FEED_PAGE = 50;
+
+// Own bucket store, so another endpoint's limiter filling up cannot fail this one closed.
+const contentFeedLimiter = createRateLimiter({windowMs: 60_000, max: 60});
 /**
  * Serve a merged, paginated content feed of articles and podcasts.
  *
@@ -11,9 +20,26 @@ import {HOME_PAGE_TAG} from '@/src/lib/shared/contracts/strapi-contract/tags';
  * @returns The combined content feed JSON on success, or `{ error: 'Failed to fetch content feed' }` with status 500 on failure
  */
 export async function GET(request: Request) {
+    const limit = contentFeedLimiter.check(getClientIp(request));
+    if (!limit.ok) {
+        return Response.json(
+            {error: 'Too Many Requests'},
+            {
+                status: 429,
+                headers: {
+                    'Retry-After': String(limit.retryAfterSeconds),
+                    'Cache-Control': 'no-store',
+                },
+            },
+        );
+    }
+
     const {searchParams} = new URL(request.url);
-    const page = parsePageParam({page: searchParams.get('page') ?? undefined});
-    const pageSize = Math.max(1, Math.min(100, Math.floor(Number(searchParams.get('pageSize')) || 10)));
+    const page = parsePageParam(
+        {page: searchParams.get('page') ?? undefined},
+        {maxPage: MAX_CONTENT_FEED_PAGE},
+    );
+    const pageSize = clampContentFeedPageSize(Number(searchParams.get('pageSize')));
     const startedAt = Date.now();
 
     try {
