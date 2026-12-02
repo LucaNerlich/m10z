@@ -12,6 +12,7 @@ import {
     SearchIndexValidationError,
     stripRecordContent,
 } from '@/src/lib/search/searchIndexService';
+import {getStaticPageRecords} from '@/src/lib/search/staticPages';
 
 // Own bucket store, so another endpoint's limiter filling up cannot fail this one closed.
 const searchLimiter = createRateLimiter({windowMs: 60_000, max: 100});
@@ -140,7 +141,10 @@ export async function GET(request: Request) {
 
         const index = await loadSearchIndex();
         const augmented = augmentIndexWithStaticPages(index);
-        const etagSeed = `${trimmedQuery}:${augmented.version}:${augmented.generatedAt}`;
+        // Static page records are code-defined, so a deploy can change the body
+        // without moving the Strapi index version. Include them in the validator.
+        const staticRecordsHash = sha256Hex(JSON.stringify(getStaticPageRecords()));
+        const etagSeed = `${trimmedQuery}:${augmented.version}:${augmented.generatedAt}:${staticRecordsHash}`;
         const etag = `"${sha256Hex(etagSeed)}"`;
 
         const ifNoneMatch = request.headers.get('if-none-match');
