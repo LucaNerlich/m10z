@@ -26,6 +26,31 @@ import {
 import {CACHE_REVALIDATE_UMAMI} from '@/src/lib/cache/constants';
 import {getErrorMessage} from '@/src/lib/errors';
 
+/**
+ * How long a failed upstream is remembered. Successful reads keep the full
+ * `CACHE_REVALIDATE_UMAMI`; this only stops every request from retrying a
+ * known-down Umami (10s login + 15s stats each). Short enough to recover.
+ */
+const FAILURE_TTL_MS = 30_000;
+let failureUntilMs = 0;
+
+/** Test hook: clear the process-wide failure memo. */
+export function __resetUmamiFailureMemo(): void {
+    failureUntilMs = 0;
+}
+
+function isFailing(): boolean {
+    return Date.now() < failureUntilMs;
+}
+
+function markFailure(): void {
+    failureUntilMs = Date.now() + FAILURE_TTL_MS;
+}
+
+function markSuccess(): void {
+    failureUntilMs = 0;
+}
+
 function createLoggedClient() {
     return createUmamiStatsClient({
         log: {
@@ -80,9 +105,14 @@ export const getUmamiTrafficStats = cache(async (): Promise<UmamiTrafficStats | 
         return null;
     }
 
+    if (isFailing()) return null;
+
     try {
-        return await getCachedUmamiTrafficStats();
+        const stats = await getCachedUmamiTrafficStats();
+        markSuccess();
+        return stats;
     } catch (error) {
+        markFailure();
         console.warn('[umami-stats] Failed to load traffic stats:', getErrorMessage(error));
         return null;
     }
@@ -97,9 +127,14 @@ export const getUmamiReachDetailStats = cache(async (): Promise<UmamiReachDetail
         return null;
     }
 
+    if (isFailing()) return null;
+
     try {
-        return await getCachedUmamiReachDetailStats();
+        const stats = await getCachedUmamiReachDetailStats();
+        markSuccess();
+        return stats;
     } catch (error) {
+        markFailure();
         console.warn('[umami-stats] Failed to load reach detail stats:', getErrorMessage(error));
         return null;
     }

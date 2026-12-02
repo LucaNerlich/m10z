@@ -59,16 +59,24 @@ describe('getUmamiTrafficStats', () => {
         expect(getTrafficStats).toHaveBeenCalledTimes(1);
     });
 
-    test('a transient failure is soft-failed and NOT cached, so the next request retries', async () => {
-        const {getUmamiTrafficStats} = await loadSource();
-        getTrafficStats.mockRejectedValueOnce(new Error('umami 503'));
-        getTrafficStats.mockResolvedValue(STATS);
+    test('a failure short-circuits for the memo TTL, then retries', async () => {
+        vi.useFakeTimers();
+        try {
+            const {getUmamiTrafficStats} = await loadSource();
+            getTrafficStats.mockRejectedValueOnce(new Error('umami 503'));
+            getTrafficStats.mockResolvedValue(STATS);
 
-        // First request: soft-fail, no throw to the page.
-        expect(await getUmamiTrafficStats()).toBeNull();
-        // Second request: retried (a cached null before the fix) and recovers.
-        expect(await getUmamiTrafficStats()).toEqual(STATS);
-        expect(getTrafficStats).toHaveBeenCalledTimes(2);
+            expect(await getUmamiTrafficStats()).toBeNull();
+            // Within the TTL the next request does not hit Umami again.
+            expect(await getUmamiTrafficStats()).toBeNull();
+            expect(getTrafficStats).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(30_001);
+            expect(await getUmamiTrafficStats()).toEqual(STATS);
+            expect(getTrafficStats).toHaveBeenCalledTimes(2);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     test('an unconfigured deploy soft-fails without touching Umami', async () => {
@@ -81,13 +89,22 @@ describe('getUmamiTrafficStats', () => {
 });
 
 describe('getUmamiReachDetailStats', () => {
-    test('a transient failure is soft-failed and NOT cached, so the next request retries', async () => {
-        const {getUmamiReachDetailStats} = await loadSource();
-        getReachDetailStats.mockRejectedValueOnce(new Error('umami timeout'));
-        getReachDetailStats.mockResolvedValue({ranges: []});
+    test('a failure short-circuits for the memo TTL, then retries', async () => {
+        vi.useFakeTimers();
+        try {
+            const {getUmamiReachDetailStats} = await loadSource();
+            getReachDetailStats.mockRejectedValueOnce(new Error('umami timeout'));
+            getReachDetailStats.mockResolvedValue({ranges: []});
 
-        expect(await getUmamiReachDetailStats()).toBeNull();
-        expect(await getUmamiReachDetailStats()).toEqual({ranges: []});
-        expect(getReachDetailStats).toHaveBeenCalledTimes(2);
+            expect(await getUmamiReachDetailStats()).toBeNull();
+            expect(await getUmamiReachDetailStats()).toBeNull();
+            expect(getReachDetailStats).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(30_001);
+            expect(await getUmamiReachDetailStats()).toEqual({ranges: []});
+            expect(getReachDetailStats).toHaveBeenCalledTimes(2);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
