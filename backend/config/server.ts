@@ -37,6 +37,16 @@ export function configureServerTimeouts(server: Server): void {
 export default ({env}: any) => ({
     host: env('HOST', '0.0.0.0'),
     port: env.int('PORT', 1337),
+    /**
+     * Trust the reverse proxy that terminates TLS. Koa then reads the
+     * proxy-appended X-Forwarded-For hop and X-Forwarded-Proto, so rate-limit
+     * keys are per client and `ctx.request.secure` is true. Gated so a directly
+     * reachable Strapi port cannot be told a spoofed IP or protocol; set
+     * TRUST_PROXY=true (the default in production) only behind that proxy.
+     */
+    proxy: env.bool('TRUST_PROXY', process.env.NODE_ENV === 'production')
+        ? {koa: true, ipHeader: 'X-Forwarded-For', maxIpsCount: 1}
+        : false,
     app: {
         keys: env.array('APP_KEYS'),
     },
