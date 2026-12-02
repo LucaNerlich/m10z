@@ -411,6 +411,8 @@ async function buildIndex(strapi: SearchIndexStrapi): Promise<{index: SearchInde
         {items: authorsRaw, ms: authorsFetchMs},
         {items: categoriesRaw, ms: categoriesFetchMs},
     ] = await Promise.all([articlesPromise, podcastsPromise, authorsPromise, categoriesPromise]);
+    // All four fetches started together, so their overlap makes the sum wrong.
+    const fetchTotalMs = Date.now() - articlesStartedAt;
 
     strapi.log.info(`searchIndexFetch type=article count=${articlesRaw.length} fetchMs=${articlesFetchMs}`);
     strapi.log.info(`searchIndexFetch type=podcast count=${podcastsRaw.length} fetchMs=${podcastsFetchMs}`);
@@ -438,7 +440,6 @@ async function buildIndex(strapi: SearchIndexStrapi): Promise<{index: SearchInde
         records,
     };
 
-    const fetchTotalMs = articlesFetchMs + podcastsFetchMs + authorsFetchMs + categoriesFetchMs;
     const metrics: SearchIndexMetrics = {
         buildMs: Date.now() - buildStartedAt,
         fetchMs: {
