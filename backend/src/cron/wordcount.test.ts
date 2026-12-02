@@ -105,7 +105,7 @@ describe('generateMissingWordCounts (published backfill)', () => {
 });
 
 describe('generateMissingWordCounts (never-published drafts)', () => {
-    test('updates the draft and publishes when the scheduled date is due', async () => {
+    test('updates the draft and never publishes, even when the date is due', async () => {
         const {strapi, update, publish, updateMany} = makeStrapi({
             draftDocs: [
                 {
@@ -123,25 +123,9 @@ describe('generateMissingWordCounts (never-published drafts)', () => {
             documentId: 'draft-1',
             data: {wordCount: 2},
         });
-        expect(publish).toHaveBeenCalledWith({documentId: 'draft-1'});
-        expect(updateMany).not.toHaveBeenCalled();
-    });
-
-    test('updates the draft but does not publish when the date is still in the future', async () => {
-        const {strapi, update, publish} = makeStrapi({
-            draftDocs: [
-                {
-                    documentId: 'draft-1',
-                    slug: 'future-article',
-                    content: 'Hallo Welt',
-                    date: '2099-01-01T00:00:00.000Z',
-                },
-            ],
-        });
-
-        await generateMissingWordCounts({strapi});
-
-        expect(update).toHaveBeenCalledTimes(1);
+        // The 15-minute scheduled-publish cron is the only publisher; this job
+        // must not race it into a duplicate published row.
         expect(publish).not.toHaveBeenCalled();
+        expect(updateMany).not.toHaveBeenCalled();
     });
 });

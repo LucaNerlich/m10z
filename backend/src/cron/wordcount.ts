@@ -2,18 +2,15 @@
  * Cronjob to backfill wordCount for articles and podcasts missing it.
  *
  * Published entries are patched in place on the published row (query engine)
- * so `publishedAt` / History stay untouched. Never-published drafts are
- * updated via Document Service; those whose root `date` is due are then
- * published (same helper as the scheduled-publish cron).
+ * so `publishedAt` / History stay untouched. Never-published drafts are updated
+ * via Document Service. Publishing stays solely with the 15-minute
+ * scheduled-publish cron, so this job can never race it into a duplicate row.
  */
 
 import {countWords, extractTextFromRichtext} from '../middlewares/wordCount';
 import {documentServicePage} from '../utils/documentServicePage';
 import type {ContentDocument, StrapiInstance} from '../types/middleware';
-import {
-    type ContentUid,
-    publishDraftIfScheduledDateReached,
-} from './scheduledPublish';
+import {type ContentUid} from './scheduledPublish';
 
 export const WORDCOUNT_BATCH_SIZE = 50;
 
@@ -82,24 +79,19 @@ async function backfillWordCountsForUid({
     label,
     richtextField,
     status,
-    publishAfterIfDue,
 }: {
     strapi: StrapiInstance;
     uid: ContentUid;
     label: string;
     richtextField: RichtextField;
     status: 'published' | 'draft';
-    publishAfterIfDue: boolean;
-}): Promise<{processed: number; successful: number; failed: number; published: number}> {
+}): Promise<{processed: number; successful: number; failed: number}> {
     let processed = 0;
     let successful = 0;
     let failed = 0;
-    let published = 0;
 
     try {
-        const fields: string[] = publishAfterIfDue
-            ? ['slug', richtextField, 'date']
-            : ['slug', richtextField, 'updatedAt'];
+        const fields: string[] = ['slug', richtextField, 'updatedAt'];
 
         const findParams: Record<string, unknown> = {
             filters: WORDCOUNT_MISSING_FILTER,
@@ -115,7 +107,7 @@ async function backfillWordCountsForUid({
         const docs = await strapi.documents(uid).findMany(findParams);
 
         if (!docs || docs.length === 0) {
-            return {processed, successful, failed, published};
+            return {processed, successful, failed};
         }
 
         strapi.log.info(
@@ -151,20 +143,6 @@ async function backfillWordCountsForUid({
 
                 successful++;
                 strapi.log.debug(`Updated wordCount for ${label}: ${doc.slug} (${wordCount} words)`);
-
-                if (publishAfterIfDue && status === 'draft') {
-                    const didPublish = await publishDraftIfScheduledDateReached({
-                        strapi,
-                        uid,
-                        documentId,
-                        date: doc.date,
-                        slug: doc.slug,
-                        label,
-                    });
-                    if (didPublish) {
-                        published++;
-                    }
-                }
             } catch (error) {
                 failed++;
                 strapi.log.error(`Error processing ${label} ${doc.documentId || doc.id}:`, error);
@@ -179,15 +157,15 @@ async function backfillWordCountsForUid({
         );
     }
 
-    return {processed, successful, failed, published};
+    return {processed, successful, failed};
 }
 
 /**
  * Backfills missing wordCount fields for articles and podcasts by computing and updating them.
  *
  * Processes up to 50 published + 50 draft articles and the same for podcasts per invocation.
- * Published rows are patched in place (no `publish()`). Never-published drafts whose
- * `date` is due are published after wordCount is set.
+ * Published rows are patched in place (no `publish()`); draft rows only get their
+ * wordCount updated. Scheduling publishing belongs to the dedicated cron.
  */
 export async function generateMissingWordCounts({strapi}: {strapi: StrapiInstance}): Promise<void> {
     try {
@@ -196,7 +174,6 @@ export async function generateMissingWordCounts({strapi}: {strapi: StrapiInstanc
         let totalProcessed = 0;
         let totalSuccessful = 0;
         let totalFailed = 0;
-        let totalPublishedAfter = 0;
 
         const runs = [
             () =>
@@ -206,7 +183,6 @@ export async function generateMissingWordCounts({strapi}: {strapi: StrapiInstanc
                     label: 'article',
                     richtextField: 'content',
                     status: 'published',
-                    publishAfterIfDue: false,
                 }),
             () =>
                 backfillWordCountsForUid({
@@ -215,7 +191,6 @@ export async function generateMissingWordCounts({strapi}: {strapi: StrapiInstanc
                     label: 'article',
                     richtextField: 'content',
                     status: 'draft',
-                    publishAfterIfDue: true,
                 }),
             () =>
                 backfillWordCountsForUid({
@@ -224,7 +199,6 @@ export async function generateMissingWordCounts({strapi}: {strapi: StrapiInstanc
                     label: 'podcast',
                     richtextField: 'shownotes',
                     status: 'published',
-                    publishAfterIfDue: false,
                 }),
             () =>
                 backfillWordCountsForUid({
@@ -233,7 +207,6 @@ export async function generateMissingWordCounts({strapi}: {strapi: StrapiInstanc
                     label: 'podcast',
                     richtextField: 'shownotes',
                     status: 'draft',
-                    publishAfterIfDue: true,
                 }),
         ];
 
@@ -242,17 +215,13 @@ export async function generateMissingWordCounts({strapi}: {strapi: StrapiInstanc
             totalProcessed += r.processed;
             totalSuccessful += r.successful;
             totalFailed += r.failed;
-            totalPublishedAfter += r.published;
         }
 
         if (totalProcessed === 0) {
             strapi.log.debug('No articles or podcasts missing wordCount found');
         } else {
             strapi.log.info(
-                `WordCount backfill completed: ${totalProcessed} processed, ${totalSuccessful} successful, ${totalFailed} failed` +
-                    (totalPublishedAfter > 0
-                        ? `, ${totalPublishedAfter} never-published draft(s) published after backfill`
-                        : ''),
+                `WordCount backfill completed: ${totalProcessed} processed, ${totalSuccessful} successful, ${totalFailed} failed`,
             );
         }
     } catch (error) {
