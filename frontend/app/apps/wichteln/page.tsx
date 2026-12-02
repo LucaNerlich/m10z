@@ -222,20 +222,34 @@ export default function WichtelnPage() {
         removeItem(STORAGE_KEY);
     }, []);
 
-    if (!hydrated) return null;
+    const header = (
+        <header className={styles.header}>
+            <h1 className={styles.title}>Wichteln</h1>
+            <p className={styles.subtitle}>
+                Organisiere deine Wichtelrunde — Teilnehmer verwalten,
+                zufällig zuordnen und Ergebnisse exportieren.
+            </p>
+        </header>
+    );
+
+    if (!hydrated) {
+        // The storage-backed form needs the browser, but the page itself does
+        // not: render the heading (and a hint) so crawlers and no-JS readers
+        // do not get an empty main.
+        return (
+            <div className={styles.page}>
+                {header}
+                <p className={styles.subtitle}>Teilnehmerliste und Auslosung benötigen JavaScript.</p>
+            </div>
+        );
+    }
 
     // Duplicate names make the name-based assignment list and export ambiguous.
     const hasDuplicateNames = duplicateNameError(participants.map((p) => p.name)) !== null;
 
     return (
         <div className={styles.page}>
-            <header className={styles.header}>
-                <h1 className={styles.title}>Wichteln</h1>
-                <p className={styles.subtitle}>
-                    Organisiere deine Wichtelrunde — Teilnehmer verwalten,
-                    zufällig zuordnen und Ergebnisse exportieren.
-                </p>
-            </header>
+            {header}
 
             {error && (
                 <div className={styles.errorBanner} role="alert">

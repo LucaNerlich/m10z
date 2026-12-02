@@ -237,3 +237,14 @@ describe('WichtelnPage destructive reset confirmation', () => {
         confirmSpy.mockRestore();
     });
 });
+
+describe('WichtelnPage server render', () => {
+    test('renders the header before hydration', async () => {
+        const {renderToStaticMarkup} = await import('react-dom/server');
+        const markup = renderToStaticMarkup(<WichtelnPage />);
+
+        expect(markup).toContain('<h1');
+        expect(markup).toContain('Wichteln');
+        expect(markup).toContain('JavaScript');
+    });
+});
