@@ -17,6 +17,11 @@ async function collectPublishedSlugs(
     tags: string[],
     requireComplete: boolean,
 ): Promise<PublishedSlugEntry[]> {
+    // A CMS-less build (CI) has nothing to fetch; keep prerendering. A
+    // configured but failing CMS is the case that must not cache truncation.
+    const cmsConfigured = Boolean(
+        process.env.STRAPI_URL || process.env.NEXT_PUBLIC_STRAPI_URL,
+    );
     const pageSize = 100;
     let page = 1;
     const entries: PublishedSlugEntry[] = [];
@@ -34,7 +39,7 @@ async function collectPublishedSlugs(
                 revalidate: CACHE_REVALIDATE_DEFAULT,
             });
         } catch (error) {
-            if (requireComplete) throw error;
+            if (requireComplete && cmsConfigured) throw error;
             // CMS unreachable: callers that must keep a partial list (static
             // params) degrade to the entries collected so far.
             console.error(`fetchPublishedSlugs(${endpoint}): ${getErrorMessage(error)}`);

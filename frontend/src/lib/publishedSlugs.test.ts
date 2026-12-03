@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, test} from 'vitest';
+import {afterEach, describe, expect, test, vi} from 'vitest';
 
 import {fetchPublishedSlugs, fetchPublishedSlugsStrict} from './publishedSlugs';
 import {__resetStrapiTransport, __setStrapiTransport, type StrapiRequest} from './strapiTransport';
@@ -105,6 +105,7 @@ describe('fetchPublishedSlugs', () => {
 
 describe('fetchPublishedSlugsStrict', () => {
     test('rejects when a later page fails instead of returning a prefix', async () => {
+        vi.stubEnv('STRAPI_URL', 'http://localhost:1337');
         __setStrapiTransport(async <T>(req: StrapiRequest): Promise<T> => {
             const page = Number(req.path.match(/pagination\[page\]=(\d+)/)?.[1] ?? 1);
             if (page === 2) throw new Error('cms down');
@@ -114,21 +115,24 @@ describe('fetchPublishedSlugsStrict', () => {
             } as T;
         });
 
-        await expect(fetchPublishedSlugsStrict('articles', ['t'])).rejects.toThrow('cms down');
+        try {
+            await expect(fetchPublishedSlugsStrict('articles', ['t'])).rejects.toThrow('cms down');
+        } finally {
+            vi.unstubAllEnvs();
+        }
     });
 
-    test('the degrading variant still returns the prefix', async () => {
-        __setStrapiTransport(async <T>(req: StrapiRequest): Promise<T> => {
-            const page = Number(req.path.match(/pagination\[page\]=(\d+)/)?.[1] ?? 1);
-            if (page === 2) throw new Error('cms down');
-            return {
-                data: [{slug: 'a', publishedAt: '2025-01-01'}],
-                meta: {pagination: {page, pageSize: 100, pageCount: 2, total: 2}},
-            } as T;
+    test('degrades instead of throwing when the CMS is not configured', async () => {
+        vi.stubEnv('STRAPI_URL', '');
+        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', '');
+        __setStrapiTransport(async () => {
+            throw new Error('Missing STRAPI_URL');
         });
 
-        await expect(fetchPublishedSlugs('articles', ['t'])).resolves.toEqual([
-            {slug: 'a', lastModified: '2025-01-01'},
-        ]);
+        try {
+            await expect(fetchPublishedSlugsStrict('articles', ['t'])).resolves.toEqual([]);
+        } finally {
+            vi.unstubAllEnvs();
+        }
     });
 });
