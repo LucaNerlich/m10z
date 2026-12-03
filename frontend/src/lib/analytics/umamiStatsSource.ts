@@ -7,9 +7,10 @@
  * Only *successful* reads are cached. The cached callbacks deliberately let a
  * fetch failure throw: catching inside them would cache the `null` for
  * `CACHE_REVALIDATE_UMAMI` and blank the panel for every visitor until the
- * window expired. The outer `cache()` wrappers catch per request instead, so the
- * next request retries. Unconfigured deploys skip `unstable_cache` entirely so
- * adding secrets later is not stuck behind a cached null from build time.
+ * window expired. The outer `cache()` wrappers catch per request and remember
+ * the failure per operation for `FAILURE_TTL_MS`, so a known-down Umami is not
+ * retried by every request. Unconfigured deploys skip `unstable_cache` entirely
+ * so adding secrets later is not stuck behind a cached null from build time.
  */
 import 'server-only';
 
@@ -32,24 +33,10 @@ import {getErrorMessage} from '@/src/lib/errors';
  * known-down Umami (10s login + 15s stats each). Short enough to recover.
  */
 const FAILURE_TTL_MS = 30_000;
-let failureUntilMs = 0;
-
-/** Test hook: clear the process-wide failure memo. */
-export function __resetUmamiFailureMemo(): void {
-    failureUntilMs = 0;
-}
-
-function isFailing(): boolean {
-    return Date.now() < failureUntilMs;
-}
-
-function markFailure(): void {
-    failureUntilMs = Date.now() + FAILURE_TTL_MS;
-}
-
-function markSuccess(): void {
-    failureUntilMs = 0;
-}
+// One memo per operation: a healthy traffic read must not clear a reach-detail
+// failure (the pages are separate routes and hit different Umami endpoints).
+let trafficFailureUntilMs = 0;
+let reachDetailFailureUntilMs = 0;
 
 function createLoggedClient() {
     return createUmamiStatsClient({
@@ -105,14 +92,14 @@ export const getUmamiTrafficStats = cache(async (): Promise<UmamiTrafficStats | 
         return null;
     }
 
-    if (isFailing()) return null;
+    if (Date.now() < trafficFailureUntilMs) return null;
 
     try {
         const stats = await getCachedUmamiTrafficStats();
-        markSuccess();
+        trafficFailureUntilMs = 0;
         return stats;
     } catch (error) {
-        markFailure();
+        trafficFailureUntilMs = Date.now() + FAILURE_TTL_MS;
         console.warn('[umami-stats] Failed to load traffic stats:', getErrorMessage(error));
         return null;
     }
@@ -127,14 +114,14 @@ export const getUmamiReachDetailStats = cache(async (): Promise<UmamiReachDetail
         return null;
     }
 
-    if (isFailing()) return null;
+    if (Date.now() < reachDetailFailureUntilMs) return null;
 
     try {
         const stats = await getCachedUmamiReachDetailStats();
-        markSuccess();
+        reachDetailFailureUntilMs = 0;
         return stats;
     } catch (error) {
-        markFailure();
+        reachDetailFailureUntilMs = Date.now() + FAILURE_TTL_MS;
         console.warn('[umami-stats] Failed to load reach detail stats:', getErrorMessage(error));
         return null;
     }

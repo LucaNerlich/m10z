@@ -88,6 +88,29 @@ describe('getUmamiTrafficStats', () => {
     });
 });
 
+describe('failure memo isolation', () => {
+    test('a traffic success does not clear a reach-detail failure', async () => {
+        vi.useFakeTimers();
+        try {
+            const {getUmamiTrafficStats, getUmamiReachDetailStats} = await loadSource();
+            getReachDetailStats.mockRejectedValueOnce(new Error('umami timeout'));
+            getReachDetailStats.mockResolvedValue({ranges: []});
+            getTrafficStats.mockResolvedValue(STATS);
+
+            expect(await getUmamiReachDetailStats()).toBeNull();
+            expect(await getUmamiTrafficStats()).toEqual(STATS);
+            // The reach memo must survive the successful traffic read.
+            expect(await getUmamiReachDetailStats()).toBeNull();
+            expect(getReachDetailStats).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(30_001);
+            expect(await getUmamiReachDetailStats()).toEqual({ranges: []});
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
 describe('getUmamiReachDetailStats', () => {
     test('a failure short-circuits for the memo TTL, then retries', async () => {
         vi.useFakeTimers();
