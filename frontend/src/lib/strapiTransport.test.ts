@@ -52,6 +52,12 @@ describe('getStrapiApiBaseUrl', () => {
         expect(() => getStrapiApiBaseUrl()).toThrow(/Invalid STRAPI_URL/);
     });
 
+    test('falls back to NEXT_PUBLIC_STRAPI_URL when STRAPI_URL is empty', () => {
+        vi.stubEnv('STRAPI_URL', '');
+        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', 'https://cms.example');
+        expect(getStrapiApiBaseUrl().toString()).toBe('https://cms.example/');
+    });
+
     test('rejects a non-http(s) scheme', () => {
         vi.stubEnv('STRAPI_URL', 'ftp://cms.example');
         expect(() => getStrapiApiBaseUrl()).toThrow(/Invalid STRAPI_URL/);

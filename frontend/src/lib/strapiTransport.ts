@@ -10,7 +10,8 @@ import {type StrapiPopulate} from '@/src/lib/strapi-queries/populate';
 export function getStrapiApiBaseUrl(): URL {
     // Prefer server-only env var (not bundled into client JS); fall back to NEXT_PUBLIC_* for
     // backward compatibility and for client components that need the URL for image resolution.
-    const raw = process.env.STRAPI_URL ?? process.env.NEXT_PUBLIC_STRAPI_URL;
+    // An empty value means unset, so it must not shadow the public fallback.
+    const raw = process.env.STRAPI_URL?.trim() || process.env.NEXT_PUBLIC_STRAPI_URL;
     if (!raw) {
         throw new Error(
             'Missing STRAPI_URL (or NEXT_PUBLIC_STRAPI_URL). Set it (e.g. STRAPI_URL=http://localhost:1337).',
