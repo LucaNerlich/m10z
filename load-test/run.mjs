@@ -36,19 +36,48 @@ if (!targetOriginRaw) {
 const targetOrigin = targetOriginRaw.replace(/\/+$/, '');
 const allowHttp = String(process.env.ALLOW_HTTP ?? '').toLowerCase() === 'true' || process.env.ALLOW_HTTP === '1';
 
-/** A target on the loopback interface, where a self-signed cert is expected. */
+/** RFC1918 IPv4, where a self-signed cert is expected on a local test host. */
+function isPrivateIpv4(host) {
+  const parts = host.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+    return false;
+  }
+  return (
+    parts[0] === 10 ||
+    (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+    (parts[0] === 192 && parts[1] === 168)
+  );
+}
+
+/**
+ * A local test target: loopback, the Docker host alias/gateway, .local or a
+ * private IPv4. k6 runs in a container, so loopback alone would exclude a
+ * server on the host (host.docker.internal) or the LAN.
+ */
 function isLocalTarget(origin) {
   try {
-    const host = new URL(origin).hostname;
-    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+    const {hostname} = new URL(origin);
+    if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') return true;
+    if (hostname === 'host.docker.internal' || hostname === 'gateway.docker.internal') return true;
+    if (hostname.endsWith('.local')) return true;
+    return isPrivateIpv4(hostname);
   } catch {
     return false;
   }
 }
 
+const targetUrl = (() => {
+  try {
+    return new URL(targetOrigin);
+  } catch {
+    return null;
+  }
+})();
 const localTarget = isLocalTarget(targetOrigin);
 
-if (!allowHttp && !localTarget && !targetOrigin.startsWith('https://')) {
+// The http bypass needs the http scheme, so a typo like htp://localhost is
+// still rejected here instead of failing later inside k6.
+if (!allowHttp && !(localTarget && targetUrl?.protocol === 'http:') && !targetOrigin.startsWith('https://')) {
   console.error('TARGET_ORIGIN must start with https:// (set ALLOW_HTTP=true to override for non-prod testing).');
   process.exit(2);
 }
