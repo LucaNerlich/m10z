@@ -10,7 +10,12 @@ const MARKDOWN_STRIPPERS: Array<[RegExp, string]> = [
     [/^#{1,6}\s+/gm, ''],
     [/^\s*[-*+]\s+/gm, ''],
     [/^\s*\d+\.\s+/gm, ''],
-    [/[*_~]+/g, ''],
+    [/^[-*_]{3,}\s*$/gm, ' '],
+    [/~~([^~]+)~~/g, '$1'],
+    [/\*\*([\s\S]+?)\*\*/g, '$1'],
+    [/__([\s\S]+?)__/g, '$1'],
+    [/\*([^*]+)\*/g, '$1'],
+    [/(^|[^\w])_([\s\S]+?)_(?![\w])/g, '$1$2'],
 ];
 
 export function stripMarkdown(input: string): string {
