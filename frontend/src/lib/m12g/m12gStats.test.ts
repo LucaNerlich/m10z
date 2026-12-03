@@ -63,8 +63,8 @@ describe('computeM12GStats', () => {
         const m1 = month('2025-01', [game('A', 3), game('B', 1)]);
         const m2 = month('2025-02', [game('A', 5)]);
         expect(stats([m2, m1]).monthlyParticipation).toEqual([
-            {month: '2025-01', totalVotes: 4, gameCount: 2},
-            {month: '2025-02', totalVotes: 5, gameCount: 1},
+            {month: '2025-01', totalVotes: 4},
+            {month: '2025-02', totalVotes: 5},
         ]);
     });
 });
