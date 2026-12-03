@@ -554,7 +554,9 @@ async function main(): Promise<void> {
             proposal,
             update: proposal ? pickUpdates(asset, proposal, args.force) : null,
             applied: false,
-            error: null,
+            // Keep the prepare/analysis failure in the archived manifest; the
+            // apply loop may overwrite this with a write failure later.
+            error: proposal ? null : (failureReasons.get(asset.id) ?? null),
         };
     });
 
