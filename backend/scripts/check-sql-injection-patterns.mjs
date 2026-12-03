@@ -2,11 +2,15 @@
 /**
  * CI guardrail: fail if code builds SQL from dynamic values inside a raw call.
  *
- * Two forms are detected:
+ * Three forms are detected:
  *   - `${...}` interpolation in a raw template literal, e.g. a `connection.raw()`
  *     call whose template body contains `${id}`;
  *   - concatenation into a literal first argument, i.e. a quoted SQL string or
- *     template literal followed by `+ id`, including `whereRaw()`.
+ *     template literal followed by `+ id`, including `whereRaw()`;
+ *   - a hoisted interpolated SQL template later passed to a raw call.
+ *
+ * Raw receivers are matched by suffix (`raw`, `query`, `*Raw`), not limited to
+ * `connection.raw`, so `trx.raw` and aliased handles are covered.
  *
  * Safe: parameterized `db.connection.raw('... ? ...', [v])` or templates with only
  * `?` / `??` placeholders, no `${`.
@@ -172,7 +176,8 @@ function walk(dir) {
 // Optional type arguments (`raw<Row>(\`…\`)`) are legal TypeScript and must not
 // slip past the detector.
 const OPENERS = [
-    {re: /(?:strapi\.db\.)?connection\.raw(?:<[^()]*?>)?\s*\(\s*`/g, label: 'connection.raw(`...`)'},
+    // Any receiver: `connection.raw`, `trx.raw`, `db.raw`, `knex.raw`, ...
+    {re: /\.raw(?:<[^()]*?>)?\s*\(\s*`/g, label: '.raw(`...`)'},
     {re: /\$queryRaw(?:<[^()]*?>)?\s*`/g, label: '$queryRaw`...`'},
     {re: /\$executeRaw(?:<[^()]*?>)?\s*`/g, label: '$executeRaw`...`'},
     {re: /\.query(?:<[^()]*?>)?\s*\(\s*`/g, label: '.query(`...`)'},
@@ -182,12 +187,52 @@ const OPENERS = [
 // Raw calls whose first argument is a string literal — the concatenation form:
 // a raw call taking `'SELECT … WHERE name = '` followed by `+ userInput`.
 const CONCAT_OPENERS = [
-    {re: /(?:strapi\.db\.)?connection\.raw(?:<[^()]*?>)?\s*\(\s*/g, label: 'connection.raw(...)'},
+    {re: /\.raw(?:<[^()]*?>)?\s*\(\s*/g, label: '.raw(...)'},
     {re: /\$queryRaw(?:<[^()]*?>)?\s*\(\s*/g, label: '$queryRaw(...)'},
     {re: /\$executeRaw(?:<[^()]*?>)?\s*\(\s*/g, label: '$executeRaw(...)'},
     {re: /\.query(?:<[^()]*?>)?\s*\(\s*/g, label: '.query(...)'},
     {re: /\.(?:where|select|having|orderBy|groupBy|join)Raw(?:<[^()]*?>)?\s*\(\s*/g, label: '.*Raw(...)'},
 ];
+
+const SQL_KEYWORD_RE = /\b(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b/i;
+const HOISTED_ASSIGNMENT_RE = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]*)?=\s*`/g;
+
+/**
+ * Flag SQL assembled in a hoisted template and passed to a raw call later.
+ *
+ * The inline detectors cannot see this because the raw call's argument is an
+ * identifier. Requires an interpolation, a SQL keyword and a later raw call
+ * that takes the variable, so ordinary hoisted strings (routes, messages,
+ * test fixtures) stay out.
+ */
+function findHoistedSqlTemplates(filePath, text) {
+    const issues = [];
+    HOISTED_ASSIGNMENT_RE.lastIndex = 0;
+    let m;
+    while ((m = HOISTED_ASSIGNMENT_RE.exec(text)) !== null) {
+        const openTick = m.index + m[0].length - 1;
+        const read = readTemplateLiteralBody(text, openTick);
+        if (!read) continue;
+        if (!read.body.includes('${')) continue;
+        if (!SQL_KEYWORD_RE.test(read.body)) continue;
+        // Only a template that is later passed to a raw call is a query. This
+        // keeps fixture strings (and unrelated hoisted templates) out.
+        const name = m[1].replace(/\$/g, '\\$');
+        const usage = new RegExp(
+            `\\.(?:raw|query|whereRaw|selectRaw|havingRaw|orderByRaw|groupByRaw|joinRaw)(?:<[^()]*?>)?\\s*\\(\\s*${name}\\s*[,)]`,
+        );
+        if (!usage.test(text)) continue;
+        const line = text.slice(0, openTick).split('\n').length;
+        issues.push({
+            file: path.relative(ROOT, filePath),
+            line,
+            pattern: 'hoisted SQL template',
+            preview: read.body.replace(/\s+/g, ' ').slice(0, 100),
+            label: 'hoisted SQL template',
+        });
+    }
+    return issues;
+}
 
 /**
  * Run both detectors over a chunk of source text.
@@ -208,6 +253,7 @@ function findSqlInjectionIssues(text, filePath = 'inline') {
             issues.push({...f, label});
         }
     }
+    issues.push(...findHoistedSqlTemplates(filePath, text));
     // A template that interpolates *and* is concatenated matches both detectors;
     // report the line once, keeping the first (interpolation) label.
     const seen = new Set();

@@ -101,6 +101,65 @@ describe('check-sql-injection-patterns', () => {
         expect(findSqlInjectionIssues(source)).toHaveLength(0);
     });
 
+    test('flags an aliased raw receiver with interpolation', () => {
+        const source = `const db = strapi.db.connection; db.raw(${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK})`;
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(1);
+    });
+
+    test('flags a transaction handle receiver with interpolation', () => {
+        const source = `await strapi.db.transaction(async (trx) => trx.raw(${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK}));`;
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(1);
+    });
+
+    test('flags a hoisted interpolated SQL template passed to a raw call', () => {
+        const source = [
+            `const sql = ${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK};`,
+            `await connection.raw(sql);`,
+        ].join('\n');
+
+        const issues = findSqlInjectionIssues(source);
+        expect(issues).toHaveLength(1);
+        expect(issues[0].line).toBe(1);
+    });
+
+    test('passes a hoisted parameterised SQL template', () => {
+        const source = [
+            `const sql = ${TICK}SELECT * FROM t WHERE id = ?${TICK};`,
+            `await connection.raw(sql, [id]);`,
+        ].join('\n');
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(0);
+    });
+
+    test('flags a hoisted template carrying a type annotation', () => {
+        const source = [
+            `const sql: string = ${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK};`,
+            `await connection.raw(sql);`,
+        ].join('\n');
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(1);
+    });
+
+    test('flags a hoisted template passed to a typed raw call', () => {
+        const source = [
+            `const sql = ${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK};`,
+            `await connection.raw<Row>(sql);`,
+        ].join('\n');
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(1);
+    });
+
+    test('flags a hoisted template whose identifier contains $', () => {
+        const source = [
+            `const $sql = ${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK};`,
+            `await connection.raw($sql);`,
+        ].join('\n');
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(1);
+    });
+
     test.skipIf(process.platform === 'win32')('still scans when invoked through a symlinked path', () => {
         // `import.meta.url` is loader-resolved to a realpath while argv[1] keeps
         // the typed path, so a symlinked workspace used to make the guard exit 0
