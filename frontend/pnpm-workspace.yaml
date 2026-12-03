@@ -1,16 +1,13 @@
 packages:
   - .
 
+# Single build policy for pnpm 10.33+ and 11/12: the legacy
+# ignoredBuiltDependencies/onlyBuiltDependencies keys are superseded by
+# allowBuilds and are ignored by newer pnpm.
 allowBuilds:
   esbuild: true
-  sharp: true
-
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
-
-onlyBuiltDependencies:
-  - esbuild
+  sharp: false
+  unrs-resolver: false
 
 minimumReleaseAge: 1440
 blockExoticSubdeps: true
