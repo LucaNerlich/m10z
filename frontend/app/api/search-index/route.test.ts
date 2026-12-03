@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     augmentIndexWithStaticPages: vi.fn(),
     stripRecordContent: vi.fn(),
     getCachedFuse: vi.fn(),
+    staticRecords: [] as unknown[],
 }));
 
 vi.mock('@/src/lib/search/searchIndexService', () => ({
@@ -17,6 +18,10 @@ vi.mock('@/src/lib/search/searchIndexService', () => ({
     getCachedFuse: mocks.getCachedFuse,
     SearchIndexFetchError: class SearchIndexFetchError extends Error {},
     SearchIndexValidationError: class SearchIndexValidationError extends Error {},
+}));
+
+vi.mock('@/src/lib/search/staticPages', () => ({
+    getStaticPageRecords: () => mocks.staticRecords,
 }));
 
 beforeEach(() => {
@@ -29,6 +34,7 @@ beforeEach(() => {
     });
     mocks.augmentIndexWithStaticPages.mockImplementation((index: unknown) => index);
     mocks.stripRecordContent.mockImplementation((records: unknown) => records);
+    mocks.staticRecords = [];
 });
 
 describe('search-index route rate limiting', () => {
@@ -46,6 +52,43 @@ describe('search-index route rate limiting', () => {
         // More than 100 requests per minute from one IP must 429 even without `q`.
         expect(status).toBe(429);
         expect(retryAfter).toBeTruthy();
+    });
+});
+
+describe('search-index ETag', () => {
+    test('changes when a static page record changes', async () => {
+        mocks.getCachedFuse.mockReturnValue({search: () => []});
+        const url = 'https://m10z.de/api/search-index?q=stat';
+
+        const first = await GET(
+            new Request(url, {headers: {'x-forwarded-for': '198.51.100.10'}}),
+        );
+        expect(first.status).toBe(200);
+        const firstEtag = first.headers.get('ETag');
+        expect(firstEtag).toBeTruthy();
+
+        mocks.staticRecords = [{id: 'page:new', type: 'page', slug: 'new', title: 'Neu'}];
+        const second = await GET(
+            new Request(url, {
+                headers: {
+                    'x-forwarded-for': '198.51.100.11',
+                    'if-none-match': firstEtag!,
+                },
+            }),
+        );
+        expect(second.status).toBe(200);
+        const secondEtag = second.headers.get('ETag');
+        expect(secondEtag).not.toBe(firstEtag);
+
+        const third = await GET(
+            new Request(url, {
+                headers: {
+                    'x-forwarded-for': '198.51.100.12',
+                    'if-none-match': secondEtag!,
+                },
+            }),
+        );
+        expect(third.status).toBe(304);
     });
 });
 
