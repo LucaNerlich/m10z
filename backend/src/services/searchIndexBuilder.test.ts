@@ -1,6 +1,6 @@
 import {describe, expect, test, vi} from 'vitest';
 
-import {buildAndPersistSearchIndex} from './searchIndexBuilder';
+import {buildAndPersistSearchIndex, getLastSearchIndexMetrics} from './searchIndexBuilder';
 
 function makeArticle(i: number) {
     return {
@@ -142,6 +142,28 @@ describe('buildAndPersistSearchIndex media urls', () => {
         } finally {
             if (previousDomain === undefined) delete process.env.BASE_DOMAIN;
             else process.env.BASE_DOMAIN = previousDomain;
+        }
+    });
+});
+
+describe('buildAndPersistSearchIndex metrics', () => {
+    test('reports wall-clock fetch time, not the sum of concurrent fetches', async () => {
+        let tick = 0;
+        const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => 1_000_000 + tick++);
+        try {
+            const {strapi} = makeStrapi(1);
+            await buildAndPersistSearchIndex(strapi);
+
+            const metrics = getLastSearchIndexMetrics();
+            expect(metrics).not.toBeNull();
+            const {fetchMs, buildMs} = metrics!;
+            const sum =
+                fetchMs.articles + fetchMs.podcasts + fetchMs.authors + fetchMs.categories;
+
+            expect(fetchMs.total).toBeLessThanOrEqual(buildMs);
+            expect(fetchMs.total).toBeLessThan(sum);
+        } finally {
+            nowSpy.mockRestore();
         }
     });
 });
