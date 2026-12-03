@@ -72,16 +72,20 @@ function describeEvent(event: InvalidationEvent): string {
     return `${event.type}:${event.action}${event.slug ? `:${event.slug}` : ''}`;
 }
 
+export type InvalidationOutcome = 'delivered' | 'retry' | 'drop';
+
 /**
  * POST an entity-level invalidation event to the frontend, with retry.
  *
- * @returns `true` if Next.js responded with 2xx; `false` on misconfiguration, HTTP error, or network failure after retries
+ * `drop` is terminal: the frontend answered a 4xx (or no secret is configured),
+ * so the same event will never be accepted. `retry` is transient: 5xx or a
+ * network failure after the attempts.
  */
 export async function postInvalidationEvent(
     event: InvalidationEvent,
     logger?: Logger,
     maxRetries: number = 3,
-): Promise<boolean> {
+): Promise<InvalidationOutcome> {
     const log = {
         info: (msg: string) => (logger?.info ? logger.info(msg) : console.log(msg)),
         warn: (msg: string) => (logger?.warn ? logger.warn(msg) : console.warn(msg)),
@@ -91,7 +95,7 @@ export async function postInvalidationEvent(
     const secret = getSecret();
     if (!secret) {
         log.warn('Missing STRAPI_INVALIDATION_SECRET; skipping Next invalidation');
-        return false;
+        return 'drop';
     }
 
     const url = `${base}/api/invalidate`;
@@ -115,17 +119,21 @@ export async function postInvalidationEvent(
             });
 
             if (!res.ok) {
-                if (res.status >= 500 && attempt < maxRetries - 1) {
-                    log.warn(`Next invalidation failed (${label}): ${res.status} ${res.statusText}. Retrying in ${delayFor(attempt)}ms...`);
-                    await delay(delayFor(attempt));
-                    continue;
+                if (res.status >= 500) {
+                    if (attempt < maxRetries - 1) {
+                        log.warn(`Next invalidation failed (${label}): ${res.status} ${res.statusText}. Retrying in ${delayFor(attempt)}ms...`);
+                        await delay(delayFor(attempt));
+                        continue;
+                    }
+                    log.warn(`Next invalidation failed (${label}): ${res.status} ${res.statusText}`);
+                    return 'retry';
                 }
                 log.warn(`Next invalidation failed (${label}): ${res.status} ${res.statusText}`);
-                return false;
+                return 'drop';
             }
 
             log.info(`Next invalidation successful (${label})`);
-            return true;
+            return 'delivered';
         } catch (err) {
             if (attempt < maxRetries - 1) {
                 log.warn(
@@ -135,9 +143,9 @@ export async function postInvalidationEvent(
                 continue;
             }
             log.warn(`Next invalidation request failed after ${maxRetries} attempts (${label}). Cause: ${formatErrorForLog(err)}`);
-            return false;
+            return 'retry';
         }
     }
 
-    return false;
+    return 'retry';
 }

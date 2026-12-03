@@ -39,7 +39,7 @@ async function enqueueOne(): Promise<void> {
 
 describe('cacheInvalidationQueue', () => {
     test('keeps retrying an outage instead of dead-lettering the event', async () => {
-        mocks.postInvalidationEvent.mockResolvedValue(false);
+        mocks.postInvalidationEvent.mockResolvedValue('retry');
         await enqueueOne();
 
         // Six backoff windows: the queue must still be retrying, and nothing may
@@ -52,8 +52,20 @@ describe('cacheInvalidationQueue', () => {
         expect(mocks.removePending).not.toHaveBeenCalled();
     });
 
+    test('drops a permanently rejected event and removes its row', async () => {
+        mocks.postInvalidationEvent.mockResolvedValue('drop');
+        await enqueueOne();
+        await vi.advanceTimersByTimeAsync(6000);
+
+        expect(mocks.postInvalidationEvent).toHaveBeenCalledTimes(1);
+        expect(mocks.removePending).toHaveBeenCalledWith(strapi, 1);
+
+        await vi.advanceTimersByTimeAsync(120_000);
+        expect(mocks.postInvalidationEvent).toHaveBeenCalledTimes(1);
+    });
+
     test('removes the durable row once the event is delivered', async () => {
-        mocks.postInvalidationEvent.mockResolvedValue(true);
+        mocks.postInvalidationEvent.mockResolvedValue('delivered');
         await enqueueOne();
         await vi.advanceTimersByTimeAsync(6000);
 
