@@ -155,3 +155,30 @@
     margin-top: auto;
 }
 
+
+/* Match the loaded home card: body left, media right at wide widths. */
+.skeletonCard {
+    display: grid;
+    grid-template-columns: minmax(240px, 280px) 1fr;
+    gap: 16px;
+}
+
+@media (min-width: 1081px) {
+    .skeletonCard {
+        grid-template-columns: 1fr minmax(240px, 280px);
+    }
+
+    .media {
+        order: 2;
+    }
+
+    .cardBody {
+        order: 1;
+    }
+}
+
+@media (max-width: 1080px) {
+    .skeletonCard {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,13 +1,16 @@
 .card {
-    display: grid;
-    grid-template-columns: minmax(240px, 280px) 1fr;
-    gap: 16px;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--border-radius);
     box-shadow: var(--shadow-soft);
     overflow: hidden;
     scroll-margin-top: 85px;
+}
+
+.feedCard {
+    display: grid;
+    grid-template-columns: minmax(240px, 280px) 1fr;
+    gap: 16px;
 }
 
 .empty {
@@ -18,7 +21,7 @@
 
 /* Tablet and mobile: Single column layout */
 @media (max-width: 1080px) {
-    .card {
+    .feedCard {
         grid-template-columns: 1fr;
     }
 }
