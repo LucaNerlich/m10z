@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-03
+
+### Fixed
+- Uploads require a verified admin session, users-permissions JWT, or a content-API token with upload scope before the 2 GB multipart body is buffered; read-only tokens are rejected.
+- Proxy headers are trusted only with `TRUST_PROXY=true`; behind the proxy, rate-limit keys are per client and the admin refresh cookie is `Secure`.
+- Permanently rejected cache-invalidation events (4xx or a missing secret) stop retrying and delete their durable row; 5xx and network failures still retry.
+- The word-count backfill no longer publishes drafts, so it cannot race the scheduled-publish cron into duplicate published rows.
+- Search-index metrics report wall-clock fetch time.
+- The SQL-injection guard catches aliased receivers, hoisted SQL, typed receivers, and identifiers containing `$`.
+- The caption manifest records prepare/analysis failures.
+- The admin typecheck resolves `@strapi/design-system` through pnpm's stable hoist path.
+
+### Changed
+- Added the `TRUST_PROXY` and `ADMIN_COOKIE_SECURE` environment options, documented in `.env.example`.
+- Updated dependencies.
+
+### Removed
+- The unused `publishDraftIfScheduledDateReached` helper and its tests.
+
 ## [2.0.2] - 2026-11-27
 
 ### Fixed
