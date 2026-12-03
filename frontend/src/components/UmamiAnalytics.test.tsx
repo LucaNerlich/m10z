@@ -12,7 +12,7 @@ vi.mock('next/script', () => ({
     ),
 }));
 
-import UmamiAnalytics, {UMAMI_BEFORE_SEND_SCRIPT} from './UmamiAnalytics';
+import UmamiAnalytics, {umamiBeforeSend} from './UmamiAnalytics';
 
 (globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -75,16 +75,18 @@ describe('UmamiAnalytics', () => {
     });
 });
 
-describe('UMAMI_BEFORE_SEND_SCRIPT', () => {
+describe('umamiBeforeSend', () => {
     test('drops preview pageviews and passes everything else through', () => {
-        new Function(UMAMI_BEFORE_SEND_SCRIPT)();
-        const beforeSend = (window as unknown as {
-            __m10zBeforeSend: (type: string, payload: {url: string}) => unknown;
-        }).__m10zBeforeSend;
-
         const normal = {url: '/artikel/erstes-spiel'};
-        expect(beforeSend('pageview', normal)).toBe(normal);
-        expect(beforeSend('pageview', {url: '/preview/artikel/erstes-spiel'})).toBe(false);
-        expect(beforeSend('pageview', {url: 'https://m10z.de/preview'})).toBe(false);
+        expect(umamiBeforeSend('pageview', normal)).toBe(normal);
+        expect(umamiBeforeSend('pageview', {url: '/preview/artikel/erstes-spiel'})).toBe(false);
+        expect(umamiBeforeSend('pageview', {url: 'https://m10z.de/preview'})).toBe(false);
+    });
+
+    test('is assigned on a preview-first document', async () => {
+        await renderAt('/preview/artikel/erstes-spiel');
+        expect(
+            typeof (window as unknown as {__m10zBeforeSend?: unknown}).__m10zBeforeSend,
+        ).toBe('function');
     });
 });
