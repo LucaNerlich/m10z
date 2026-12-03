@@ -39,49 +39,6 @@ export function getSchedulePublishCutoffIso(): string {
     return new Date(Date.now() + SCHEDULE_PUBLISH_LEEWAY_MS).toISOString();
 }
 
-/**
- * Publishes a draft document when its root `date` is at or before the schedule cutoff.
- * Used by the scheduled-publish cron and by the wordCount backfill after fixing drafts.
- *
- * @returns `true` if publish was attempted and succeeded
- */
-export async function publishDraftIfScheduledDateReached({
-    strapi,
-    uid,
-    documentId,
-    date,
-    slug,
-    label,
-}: {
-    strapi: StrapiInstance;
-    uid: ContentUid;
-    documentId: string | number;
-    date: string | null | undefined;
-    slug: string | null | undefined;
-    label: string;
-}): Promise<boolean> {
-    const cutoffIso = getSchedulePublishCutoffIso();
-    if (!date) {
-        return false;
-    }
-    if (new Date(date) > new Date(cutoffIso)) {
-        return false;
-    }
-    try {
-        await strapi.documents(uid).publish({documentId});
-        strapi.log.info(
-            `publishDraftIfScheduledDateReached: published ${label} "${slug}" (${documentId}) — date <= ${cutoffIso}`,
-        );
-        return true;
-    } catch (error) {
-        strapi.log.error(
-            `publishDraftIfScheduledDateReached: failed ${label} "${slug}" (${documentId}):`,
-            error,
-        );
-        return false;
-    }
-}
-
 const CONTENT_TYPES: {uid: ContentUid; label: string}[] = [
     {uid: 'api::article.article', label: 'article'},
     {uid: 'api::podcast.podcast', label: 'podcast'},
