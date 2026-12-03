@@ -55,9 +55,9 @@ type KoaLikeContext = {
  * Extract the client IP from a Koa-like context.
  *
  * Prefers the Koa-computed `request.ip` (the socket peer, or the client address
- * from `x-forwarded-for` only when `server.proxy` explicitly marks the reverse
- * proxy as trusted). The raw `x-forwarded-for` header is client-spoofable, so it
- * is only used as a last-resort fallback when no socket IP is available.
+ * from `x-forwarded-for` when `server.proxy` marks the reverse proxy trusted).
+ * The raw `x-forwarded-for` header is client-spoofable, so it is only used as a
+ * last-resort fallback when no socket IP is available.
  */
 export function getClientIp(ctx: KoaLikeContext | null | undefined): string {
     const socketIp = ctx?.request?.ip ?? ctx?.ip;
