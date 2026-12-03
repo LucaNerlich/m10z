@@ -1,6 +1,6 @@
 {
   "scripts": {
-    "setup": "npm install",
-    "run": "npm run dev"
+    "setup": "pnpm --dir frontend install",
+    "run": "pnpm --dir frontend dev"
   }
 }
