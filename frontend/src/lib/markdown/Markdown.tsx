@@ -14,6 +14,7 @@ import {Anchor} from '@/src/components/markdown/Anchor';
 import {Code} from '@/src/components/markdown/Code';
 import {FancyboxClient} from '@/src/components/markdown/FancyboxClient';
 import {Heading} from '@/src/components/markdown/Heading';
+import {Pre} from '@/src/components/markdown/Pre';
 import {Image, type ImageProps} from '@/src/components/markdown/Image';
 import {
     enrichMarkdownImages,
@@ -39,6 +40,7 @@ const REMARK_PLUGINS = [remarkBreaks, remarkGfm, remarkSmartypants];
 
 const COMPONENTS = {
     h1: Heading,
+    pre: Pre,
     code: Code,
     img: Image,
     a: Anchor,
