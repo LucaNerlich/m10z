@@ -26,9 +26,23 @@ type UploadAuthStrapi = {
     };
     service?: (uid: string) => {
         hash?: (token: string) => string;
-        getByAccessKey?: (hash: string) => Promise<{expiresAt?: string | null} | null>;
+        getByAccessKey?: (hash: string) => Promise<{
+            expiresAt?: string | null;
+            type?: string | null;
+            permissions?: string[] | null;
+        } | null>;
     } | null;
+    plugin?: (name: string) => {
+        service?: (name: string) => {verify?: (token: string) => unknown} | null;
+    } | null;
+    db?: {
+        query?: (uid: string) => {
+            findOne?: (args: unknown) => Promise<{blocked?: boolean; confirmed?: boolean} | null>;
+        } | null;
+    };
 };
+
+const UPLOAD_ACTION = 'plugin::upload.content-api.upload';
 
 /**
  * Paths allowed to carry a multipart body. The content-API upload endpoint is
@@ -68,7 +82,8 @@ function getStrapi(): UploadAuthStrapi | undefined {
 }
 
 /**
- * Verify the bearer token against the admin session manager first, then the
+ * Verify the bearer token against the admin session manager, the
+ * users-permissions JWT (the Authenticated role may upload), and finally the
  * content-API token store. Anything unverifiable is rejected before the body
  * parser runs, so an anonymous caller cannot force the 2 GB buffer.
  */
@@ -90,13 +105,37 @@ export async function hasVerifiedUploadCredential(token: string | null): Promise
         }
     }
 
+    const jwtService = strapi.plugin?.('users-permissions')?.service?.('jwt');
+    if (jwtService?.verify) {
+        try {
+            const payload = jwtService.verify(token) as {id?: string | number} | null;
+            const id = payload?.id;
+            if (id !== undefined && id !== null) {
+                const user = await strapi.db
+                    ?.query?.('plugin::users-permissions.user')
+                    ?.findOne?.({where: {id}});
+                if (user && user.blocked !== true && user.confirmed !== false) return true;
+            }
+        } catch {
+            // Not a users-permissions JWT; fall through to the API-token check.
+        }
+    }
+
     const apiTokenService = strapi.service?.('admin::api-token-content-api');
     if (apiTokenService?.hash && apiTokenService.getByAccessKey) {
         try {
             const apiToken = await apiTokenService.getByAccessKey(apiTokenService.hash(token));
             if (!apiToken) return false;
-            if (!apiToken.expiresAt) return true;
-            return new Date(apiToken.expiresAt).getTime() > Date.now();
+            if (apiToken.expiresAt && new Date(apiToken.expiresAt).getTime() <= Date.now()) {
+                return false;
+            }
+            // A read-only token must not buy the multi-gigabyte buffer.
+            const mayUpload =
+                apiToken.type === 'full-access' ||
+                (apiToken.type === 'custom' &&
+                    Array.isArray(apiToken.permissions) &&
+                    apiToken.permissions.includes(UPLOAD_ACTION));
+            return mayUpload;
         } catch {
             return false;
         }
