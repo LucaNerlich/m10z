@@ -51,6 +51,27 @@ describe('generateArticleJsonLd', () => {
         expect(jsonLd.author?.[0]?.name).toBe('Jane');
     });
 
+    test('uses updatedAt for dateModified and falls back to publishedAt', () => {
+        const updated = generateArticleJsonLd({
+            ...article,
+            updatedAt: '2026-05-01T10:00:00.000Z',
+        });
+        expect(updated.dateModified).toBe('2026-05-01T10:00:00.000Z');
+
+        const fallback = generateArticleJsonLd(article);
+        expect(fallback.dateModified).toBe('2026-04-20T09:00:00.000Z');
+    });
+
+    test('never emits dateModified before the effective publish date', () => {
+        const jsonLd = generateArticleJsonLd({
+            ...article,
+            date: '2026-11-28T10:00:00.000Z',
+            updatedAt: '2026-11-28T09:29:37.765Z',
+        });
+        expect(jsonLd.datePublished).toBe('2026-11-28T10:00:00.000Z');
+        expect(jsonLd.dateModified).toBe('2026-11-28T10:00:00.000Z');
+    });
+
     test('derives a description from content when none is provided', () => {
         const jsonLd = generateArticleJsonLd({...article, description: undefined, content: 'Derived body text'});
         expect(jsonLd.description).toBe('Derived body text');

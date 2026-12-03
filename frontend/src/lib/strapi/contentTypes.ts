@@ -11,6 +11,7 @@ export type StrapiArticle = StrapiContentMedia & {
     id: number;
     slug: string;
     publishedAt: string | null;
+    updatedAt?: string | null;
     categories?: StrapiCategoryRef[];
     authors?: StrapiAuthor[];
     youtube?: StrapiYoutube[];
