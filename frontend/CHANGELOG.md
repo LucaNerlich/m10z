@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.0] - 2026-12-03
+
+### Fixed
+- Search results and selection follow the current query: results clear during the debounce and a new query resets the highlight even when the match count is unchanged.
+- Preview visits are dropped at the analytics tracker, including on a document that first loads `/preview`, and the recorder is torn down on the reload.
+- A failing Umami upstream is remembered per operation for 30 seconds instead of retrying on every stats request.
+- `/api/contentfeed` is rate-limited and capped at 50 pages, with matching `pageCount`/`hasNextPage`.
+- The sitemap keeps the previous cached render when a configured CMS fails, and still builds when no CMS is configured.
+- The search-index ETag includes the static page records, and a late feed-cache disk read can no longer replace a fresh feed.
+- `STRAPI_URL` must be http(s); an empty value falls back to `NEXT_PUBLIC_STRAPI_URL`.
+- Markdown preserves literal `C++` and spaced `==`/`^` delimiters, protects bare URLs, keeps literal `_ * ~` in excerpts, renders one `<pre>` per code block, and shows the image load-error warning again, including before hydration.
+- The article table of contents is built from the rendered headings, so anchors and text always match; the client no longer bundles the markdown pipeline.
+- Paginated article, podcast, author and home feeds self-canonicalize, and out-of-range list pages return 404.
+- BlogPosting `dateModified` uses `updatedAt` and is never earlier than `datePublished`.
+- M12G fails loudly on misnamed months and malformed game lines, ignores unrelated markdown, and drops two unused projection fields.
+- Wichteln rejects incomplete assignment sets and server-renders its heading.
+- The home feed skeleton matches the loaded card layout, and `/apps` cards no longer reserve an empty column.
+
+### Changed
+- Removed the generated OG image routes, which the explicit cover/logo metadata already shadowed.
+- Removed the unused `github-slugger` dependency and the unreferenced Poppins-Bold TTF.
+- One pnpm build allowlist; `jean.json` points at the frontend workspace.
+
+### Removed
+- `/llms.txt` is gone. The endpoint walked four paginated collections per uncached request and its `force-dynamic` directive bypassed the fetch cache; the sitemap and feeds remain.
+
 ## [1.18.2] - 2026-11-27
 
 ### Fixed
