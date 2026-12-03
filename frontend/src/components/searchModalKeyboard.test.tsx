@@ -286,7 +286,7 @@ describe('SearchModal query change', () => {
             isValidating: false,
             effectiveQuery: 'a',
         });
-        const onClose = await renderModal();
+        await renderModal();
 
         await press('ArrowDown');
         expect(selectedTitles()[0]).toContain('Zwei');
@@ -300,7 +300,7 @@ describe('SearchModal query change', () => {
             effectiveQuery: 'b',
         });
         await act(async () => {
-            root.render(<SearchModal onClose={onClose} />);
+            root.render(<SearchModal onClose={() => {}} />);
         });
         await press('Enter');
 
