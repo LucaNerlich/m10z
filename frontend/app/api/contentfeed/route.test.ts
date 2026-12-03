@@ -70,6 +70,20 @@ describe('GET /api/contentfeed', () => {
         expect(response.headers.get('Cache-Control')).toBe('public, s-maxage=60, stale-while-revalidate=300');
     });
 
+    test('caps pageCount and hasNextPage to the same page limit', async () => {
+        buildContentFeed.mockResolvedValueOnce({
+            items: [],
+            pagination: {page: 50, pageSize: 4, total: 1000, pageCount: 250},
+            hasNextPage: true,
+        });
+
+        const response = await GET(makeRequest('?page=50'));
+        const body = await response.json();
+
+        expect(body.pagination.pageCount).toBe(50);
+        expect(body.hasNextPage).toBe(false);
+    });
+
     test('returns 429 with no-store after 60 requests in a window', async () => {
         const headers = {'x-forwarded-for': '203.0.113.250'};
         for (let i = 0; i < 60; i++) {

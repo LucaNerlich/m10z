@@ -14,10 +14,10 @@ const contentFeedLimiter = createRateLimiter({windowMs: 60_000, max: 60});
 /**
  * Serve a merged, paginated content feed of articles and podcasts.
  *
- * Accepts `page` and `pageSize` query parameters to select the page (defaults: page=1, pageSize=10; pageSize capped at 100). On success returns the combined feed JSON and sets caching headers; on failure returns a 500 JSON error payload.
+ * Accepts `page` and `pageSize` query parameters to select the page (defaults: page=1, pageSize=10; pageSize capped at 100, page capped at 50). On success returns the combined feed JSON and sets caching headers; a client over the limit gets 429 with `Retry-After`, and a build failure returns a 500 JSON error payload.
  *
  * @param request - Incoming request whose URL query may include `page` and `pageSize`
- * @returns The combined content feed JSON on success, or `{ error: 'Failed to fetch content feed' }` with status 500 on failure
+ * @returns The combined content feed JSON on success, `{ error: 'Too Many Requests' }` with 429 over the limit, or `{ error: 'Failed to fetch content feed' }` with status 500 on failure
  */
 export async function GET(request: Request) {
     const limit = contentFeedLimiter.check(getClientIp(request));
@@ -43,7 +43,15 @@ export async function GET(request: Request) {
     const startedAt = Date.now();
 
     try {
-        const response: ContentFeedResponse = await buildContentFeed(page, pageSize, {tags: [HOME_PAGE_TAG]});
+        const built: ContentFeedResponse = await buildContentFeed(page, pageSize, {tags: [HOME_PAGE_TAG]});
+        // The request page is clamped; report the same clamp so a client paging
+        // by pageCount or hasNextPage does not loop on page 50.
+        const pageCount = Math.min(built.pagination.pageCount, MAX_CONTENT_FEED_PAGE);
+        const response: ContentFeedResponse = {
+            ...built,
+            pagination: {...built.pagination, pageCount},
+            hasNextPage: built.pagination.page < pageCount,
+        };
 
         const durationMs = Date.now() - startedAt;
         if (durationMs >= 500) {
