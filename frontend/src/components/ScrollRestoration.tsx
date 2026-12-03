@@ -33,8 +33,12 @@ export function ScrollRestoration(): null {
     }, []);
 
     useEffect(() => {
-        if (popStatePath.current === pathname) {
-            popStatePath.current = null;
+        // Consume the marker on the next pathname change, whether or not it
+        // matches: a hash-only popstate must not stay armed for a later visit
+        // to the same path.
+        const fromPopState = popStatePath.current === pathname;
+        popStatePath.current = null;
+        if (fromPopState) {
             return;
         }
         if (window.location.hash) {
