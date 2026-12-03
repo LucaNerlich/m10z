@@ -95,7 +95,7 @@ export function buildListQuery(args: {
 }
 
 /**
- * Build a paginated slug-index query (sitemap, static params, llms.txt).
+ * Build a paginated slug-index query (sitemap, static params).
  *
  * Without an explicit order, two identical offset queries can come back in a
  * different row order, which makes a page walk drop or repeat an entry. A fixed

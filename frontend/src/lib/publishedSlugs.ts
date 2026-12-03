@@ -76,7 +76,7 @@ export function fetchPublishedSlugs(
 }
 
 /**
- * Strict read: throws when a page fails, so the sitemap/llms.txt render can
+ * Strict read: throws when a page fails, so the sitemap render can
  * keep the previous cached artifact instead of caching a truncated list.
  */
 export function fetchPublishedSlugsStrict(
