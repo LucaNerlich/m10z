@@ -70,10 +70,10 @@ describe('TableOfContentsClient heading resolution', () => {
             root.render(
                 <TableOfContentsClient
                     headings={[
-                        {text: 'Intro', depth: 2},
-                        {text: 'Teil', depth: 2},
-                        {text: 'Intro', depth: 2},
-                        {text: 'Fazit', depth: 2},
+                        {id: 'intro', text: 'Intro', depth: 2},
+                        {id: 'teil', text: 'Teil', depth: 2},
+                        {id: 'intro-1', text: 'Intro', depth: 2},
+                        {id: 'fazit', text: 'Fazit', depth: 2},
                     ]}
                 />,
             );
@@ -86,10 +86,10 @@ describe('TableOfContentsClient heading resolution', () => {
 
 describe('TableOfContentsClient active heading', () => {
     const HEADINGS = [
-        {text: 'Intro', depth: 2},
-        {text: 'Teil', depth: 2},
-        {text: 'Intro', depth: 2},
-        {text: 'Fazit', depth: 2},
+        {id: 'intro', text: 'Intro', depth: 2},
+        {id: 'teil', text: 'Teil', depth: 2},
+        {id: 'intro-1', text: 'Intro', depth: 2},
+        {id: 'fazit', text: 'Fazit', depth: 2},
     ];
 
     async function renderToc(headings = HEADINGS) {
@@ -129,11 +129,24 @@ describe('TableOfContentsClient active heading', () => {
         expect(activeText()).toBe('Teil');
 
         observer = await renderToc([
-            {text: 'Intro', depth: 2},
-            {text: 'Teil', depth: 2},
+            {id: 'intro', text: 'Intro', depth: 2},
+            {id: 'teil', text: 'Teil', depth: 2},
         ]);
         await act(async () => observer.trigger([], observer.elements));
 
         expect(activeText()).toBeNull();
+    });
+});
+
+describe('TableOfContentsClient server render', () => {
+    test('emits real hrefs before hydration', async () => {
+        const {renderToStaticMarkup} = await import('react-dom/server');
+        const html = renderToStaticMarkup(
+            <TableOfContentsClient
+                headings={[{id: 'intro', text: 'Intro', depth: 2}]}
+            />,
+        );
+
+        expect(html).toContain('href="#intro"');
     });
 });

@@ -2,8 +2,7 @@
 
 import {useEffect, useState} from 'react';
 
-import {type HeadingItem, renderedHeadingDepth} from '@/src/lib/markdown/extractHeadings';
-import {createHeadingSlugger} from '@/src/lib/markdown/headingSlug';
+import {type HeadingItem, renderedHeadingDepth} from '@/src/lib/markdown/headingTypes';
 
 import styles from './TableOfContents.module.css';
 
@@ -12,14 +11,12 @@ type TableOfContentsClientProps = {
 };
 
 /**
- * Client-side TOC interactivity: resolves heading IDs from the DOM the same
- * way rehype-slug assigned them (document-order slugging with duplicate
- * suffixes), tracks the active heading via IntersectionObserver, and renders
- * clickable links with active-state highlighting.
+ * Client-side TOC interactivity: the server already knows each rendered
+ * heading id, so links are real anchors in the first HTML. This component
+ * tracks the active heading via IntersectionObserver and highlights it.
  */
 export function TableOfContentsClient({headings}: TableOfContentsClientProps) {
     const [activeIndex, setActiveIndex] = useState(-1);
-    const [headingEls, setHeadingEls] = useState<Array<HTMLElement | null>>([]);
 
     useEffect(() => {
         // Find heading elements in the rendered markdown content. Markdown
@@ -30,32 +27,14 @@ export function TableOfContentsClient({headings}: TableOfContentsClientProps) {
         // observer's first batch may be empty when no heading is in the band yet.
         setActiveIndex(-1);
 
+        // Heading ids come from the same remark/rehype pipeline as the render.
+        // Keep the lookup inside the article body so a slug that collides with
+        // a page-level id (for example main-content) cannot steal the observer.
         const container = document.querySelector('.markdown-content');
-        if (!container) return;
-
-        // Rebuild the ID assignment rehype-slug performed on the document:
-        // slug every DOM heading in order (raw-HTML and setext headings
-        // included), then resolve each extracted heading by its generated
-        // slug. Positional index mapping breaks when the DOM contains
-        // headings extractHeadings does not see (or when h1s are demoted).
-        const slugger = createHeadingSlugger();
-        const slugQueues = new Map<string, HTMLElement[]>();
-        const domHeadings = Array.from(container.querySelectorAll<HTMLElement>('h2, h3, h4, h5, h6'));
-        for (const el of domHeadings) {
-            const slug = slugger.slug(el.textContent ?? '');
-            const queue = slugQueues.get(slug) ?? [];
-            queue.push(el);
-            slugQueues.set(slug, queue);
-        }
-
-        const tocSlugger = createHeadingSlugger();
         const resolved = headings.map((heading) => {
-            const slug = tocSlugger.slug(heading.text);
-            const queue = slugQueues.get(slug);
-            if (!queue || queue.length === 0) return null;
-            return queue.shift() ?? null;
+            const el = document.getElementById(heading.id);
+            return el && (!container || container.contains(el)) ? el : null;
         });
-        setHeadingEls(resolved);
 
         const elements = resolved.filter((el): el is HTMLElement => el !== null);
         if (elements.length === 0) return;
@@ -111,8 +90,7 @@ export function TableOfContentsClient({headings}: TableOfContentsClientProps) {
             <p className={styles.title}>Inhalt</p>
             <ol className={styles.list}>
                 {headings.map((heading, index) => {
-                    const el = headingEls[index];
-                    const href = el?.id ? `#${el.id}` : undefined;
+                    const href = `#${heading.id}`;
                     const renderedDepth = renderedHeadingDepth(heading.depth);
                     const depthClass =
                         renderedDepth === 2

@@ -1,74 +1,89 @@
 /**
- * Extract ATX headings from a markdown string.
+ * Extract the headings a Markdown render will actually produce.
  *
- * Parses lines starting with `#` characters (ATX headings) and returns
- * an array of heading objects with text and depth. The `maxDepth` parameter
- * controls how deep to extract (e.g. 3 means h1/h2/h3).
+ * Runs the same remark/rehype pipeline as the renderer (minus the React
+ * component overrides), so heading ids, text and duplicate suffixes match the
+ * DOM exactly. The old regex parser saw raw Markdown: `--`, entities and inline
+ * HTML produced a different slug than rehype-slug, and the TOC entry lost its
+ * href.
  *
  * Note: h1 headings in article markdown are demoted to h2 by the Heading
- * component, so depth values here reflect the raw markdown levels.
+ * component; `depth` here is the raw Markdown level before that demotion.
  */
 
-const HEADING_REGEX = /^ {0,3}(#{1,6})\s+(.+)$/;
+import rehypeExternalLinks from 'rehype-external-links';
+import rehypeRaw from 'rehype-raw';
+import rehypeSanitize from 'rehype-sanitize';
+import rehypeSlug from 'rehype-slug';
+import rehypeUnwrapImages from 'rehype-unwrap-images';
+import remarkBreaks from 'remark-breaks';
+import remarkGfm from 'remark-gfm';
+import remarkRehype from 'remark-rehype';
+import remarkSmartypants from 'remark-smartypants';
+import remarkParse from 'remark-parse';
+import {unified} from 'unified';
 
-export type HeadingItem = {
-    text: string;
-    depth: number;
+import {
+    REHYPE_EXTERNAL_LINKS_OPTIONS,
+    REHYPE_SANITIZE_SCHEMA,
+    REMARK_REHYPE_OPTIONS,
+} from './plugins';
+import {type HeadingItem} from './headingTypes';
+import {preprocessMarkdown} from './preprocess';
+
+type HastNode = {
+    type?: string;
+    tagName?: string;
+    value?: unknown;
+    properties?: Record<string, unknown>;
+    children?: HastNode[];
 };
 
-/**
- * Parse ATX headings from markdown source.
- *
- * @param markdown - Raw markdown string
- * @param maxDepth - Maximum heading depth to include (default: 3, meaning h1-h3)
- * @returns Array of heading items with text and depth
- */
-import {markCodeFenceLines} from './codeFences';
+// Same plugin order as `Markdown.tsx`, including the raw-HTML pass, so the
+// generated ids cannot drift from the rendered article.
+const processor = unified()
+    .use(remarkParse)
+    .use(remarkBreaks)
+    .use(remarkGfm)
+    .use(remarkSmartypants)
+    .use(remarkRehype, {...REMARK_REHYPE_OPTIONS, allowDangerousHtml: true})
+    .use(rehypeSlug)
+    .use(rehypeExternalLinks, REHYPE_EXTERNAL_LINKS_OPTIONS)
+    .use(rehypeRaw)
+    .use(rehypeSanitize, REHYPE_SANITIZE_SCHEMA)
+    .use(rehypeUnwrapImages);
 
-export function extractHeadings(markdown: string, maxDepth = 3): HeadingItem[] {
-    const headings: HeadingItem[] = [];
+function textOf(node: HastNode): string {
+    if (node.type === 'text') return typeof node.value === 'string' ? node.value : '';
+    if (!node.children) return '';
+    return node.children.map(textOf).join('');
+}
 
-    for (const {line, inCode} of markCodeFenceLines(markdown)) {
-        if (inCode) continue;
-
-        const match = HEADING_REGEX.exec(line);
-        if (!match) continue;
-
-        const depth = match[1].length;
-        if (depth > maxDepth) continue;
-
-        // CommonMark drops an optional closing sequence (e.g. `## Fazit ##`).
-        const headingText = match[2].replace(/\s+#+\s*$/, '');
-
-        // Strip inline markdown formatting from heading text
-        const text = headingText
-            .replace(/\*\*(.+?)\*\*/g, '$1') // bold
-            .replace(/__(.+?)__/g, '$1') // bold alt
-            .replace(/\*(.+?)\*/g, '$1') // italic
-            .replace(/(?<!\w)_(.+?)_(?!\w)/g, '$1') // italic alt (preserve snake_case)
-            .replace(/`(.+?)`/g, '$1') // inline code
-            .replace(/~~(.+?)~~/g, '$1') // strikethrough
-            .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // links
-            .trim();
-
-        if (text) {
-            headings.push({text, depth});
+function collect(node: HastNode, out: HeadingItem[], maxDepth: number): void {
+    if (node.type === 'element' && typeof node.tagName === 'string' && /^h[1-6]$/.test(node.tagName)) {
+        const depth = Number(node.tagName.slice(1));
+        const id = node.properties?.id;
+        const text = textOf(node).trim();
+        if (depth <= maxDepth && typeof id === 'string' && id.length > 0 && text.length > 0) {
+            out.push({id, text, depth});
         }
     }
+    for (const child of node.children ?? []) {
+        collect(child, out, maxDepth);
+    }
+}
 
+/**
+ * @param markdown - Raw CMS markdown
+ * @param maxDepth - Maximum rendered heading depth to include (default: 3)
+ */
+export function extractHeadings(markdown: string, maxDepth = 3): HeadingItem[] {
+    const tree = processor.runSync(
+        processor.parse(preprocessMarkdown(markdown)),
+    ) as unknown as HastNode;
+    const headings: HeadingItem[] = [];
+    collect(tree, headings, maxDepth);
     return headings;
 }
 
-/**
- * Depth a heading extracted by `extractHeadings` actually renders at.
- *
- * The Markdown renderer demotes `h1` to `h2` so the page keeps a single `h1`
- * (the article title) and leaves deeper levels untouched. A raw markdown
- * depth of 1 therefore renders as `h2`, the same level as a raw depth of 2.
- *
- * @param markdownDepth - Raw ATX heading depth (1-6) as returned by `extractHeadings`
- * @returns Rendered heading depth (2-6)
- */
-export function renderedHeadingDepth(markdownDepth: number): number {
-    return Math.max(markdownDepth, 2);
-}
+export {type HeadingItem, renderedHeadingDepth} from './headingTypes';
