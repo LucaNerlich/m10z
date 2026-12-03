@@ -10,10 +10,11 @@ const MONTH_FILE_EXTENSION = /\.md$/i;
 async function loadMonthsFromFilesystem(): Promise<M12GMonthWithWinner[]> {
     const dataDir = path.join(process.cwd(), 'public', 'm12g');
     const entries = await fs.readdir(dataDir);
-    // Pass every markdown file to parseMonth, which validates the month id and
-    // throws. Pre-filtering the filename silently dropped a misnamed month.
+    // Pass every month-like markdown file (stem starts with a digit) to
+    // parseMonth, which validates the month id and throws. A README in the same
+    // directory is ignored; `2026-1.md` still fails loudly.
     const monthFiles = entries
-        .filter((entry) => MONTH_FILE_EXTENSION.test(entry))
+        .filter((entry) => MONTH_FILE_EXTENSION.test(entry) && /^\d/.test(entry))
         .map((fileName) => ({
             fileName,
             monthId: fileName.replace(MONTH_FILE_EXTENSION, ''),
