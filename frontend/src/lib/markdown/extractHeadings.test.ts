@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
-import {extractHeadings, renderedHeadingDepth} from './extractHeadings';
+import {extractHeadings} from './extractHeadings';
+import {renderedHeadingDepth} from './headingTypes';
 
 describe('extractHeadings', () => {
     test('extracts rendered headings with their ids and depth', () => {
@@ -63,6 +64,12 @@ describe('extractHeadings', () => {
     test('drops an optional closing hash sequence like CommonMark', () => {
         expect(extractHeadings('## Fazit ##').map((h) => h.text)).toEqual(['Fazit']);
         expect(extractHeadings('### Teil ###').map((h) => h.text)).toEqual(['Teil']);
+    });
+
+    test('renders inline HTML as text', () => {
+        expect(extractHeadings('## The <abbr title="HTML">HTML</abbr> spec')).toEqual([
+            {id: 'the-html-spec', text: 'The HTML spec', depth: 2},
+        ]);
     });
 
     test('includes setext headings the regex parser missed', () => {

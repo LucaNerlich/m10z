@@ -8,7 +8,7 @@
  * href.
  *
  * Note: h1 headings in article markdown are demoted to h2 by the Heading
- * component; `depth` here is the rendered tree level.
+ * component; `depth` here is the raw Markdown level before that demotion.
  */
 
 import rehypeExternalLinks from 'rehype-external-links';
@@ -28,16 +28,8 @@ import {
     REHYPE_SANITIZE_SCHEMA,
     REMARK_REHYPE_OPTIONS,
 } from './plugins';
+import {type HeadingItem} from './headingTypes';
 import {preprocessMarkdown} from './preprocess';
-
-export type HeadingItem = {
-    /** The id rehype-slug assigned to the rendered heading. */
-    id: string;
-    /** Rendered text content (entities decoded, formatting applied). */
-    text: string;
-    /** Heading level in the rendered tree (1-6). */
-    depth: number;
-};
 
 type HastNode = {
     type?: string;
@@ -94,16 +86,4 @@ export function extractHeadings(markdown: string, maxDepth = 3): HeadingItem[] {
     return headings;
 }
 
-/**
- * Depth a heading extracted by `extractHeadings` actually renders at.
- *
- * The Markdown renderer demotes `h1` to `h2` so the page keeps a single `h1`
- * (the article title) and leaves deeper levels untouched. A raw markdown
- * depth of 1 therefore renders as `h2`, the same level as a raw depth of 2.
- *
- * @param markdownDepth - Raw ATX heading depth (1-6) as returned by `extractHeadings`
- * @returns Rendered heading depth (2-6)
- */
-export function renderedHeadingDepth(markdownDepth: number): number {
-    return markdownDepth === 1 ? 2 : markdownDepth;
-}
+export {type HeadingItem, renderedHeadingDepth} from './headingTypes';

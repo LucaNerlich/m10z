@@ -1,4 +1,4 @@
-import {type HeadingItem} from '@/src/lib/markdown/extractHeadings';
+import {type HeadingItem} from '@/src/lib/markdown/headingTypes';
 
 import {TableOfContentsClient} from './TableOfContentsClient';
 

@@ -2,7 +2,7 @@
 
 import {useEffect, useState} from 'react';
 
-import {type HeadingItem, renderedHeadingDepth} from '@/src/lib/markdown/extractHeadings';
+import {type HeadingItem, renderedHeadingDepth} from '@/src/lib/markdown/headingTypes';
 
 import styles from './TableOfContents.module.css';
 
@@ -27,9 +27,14 @@ export function TableOfContentsClient({headings}: TableOfContentsClientProps) {
         // observer's first batch may be empty when no heading is in the band yet.
         setActiveIndex(-1);
 
-        // Heading ids come from the same remark/rehype pipeline as the render,
-        // so each one resolves to exactly one element.
-        const resolved = headings.map((heading) => document.getElementById(heading.id));
+        // Heading ids come from the same remark/rehype pipeline as the render.
+        // Keep the lookup inside the article body so a slug that collides with
+        // a page-level id (for example main-content) cannot steal the observer.
+        const container = document.querySelector('.markdown-content');
+        const resolved = headings.map((heading) => {
+            const el = document.getElementById(heading.id);
+            return el && (!container || container.contains(el)) ? el : null;
+        });
 
         const elements = resolved.filter((el): el is HTMLElement => el !== null);
         if (elements.length === 0) return;

@@ -137,3 +137,16 @@ describe('TableOfContentsClient active heading', () => {
         expect(activeText()).toBeNull();
     });
 });
+
+describe('TableOfContentsClient server render', () => {
+    test('emits real hrefs before hydration', async () => {
+        const {renderToStaticMarkup} = await import('react-dom/server');
+        const html = renderToStaticMarkup(
+            <TableOfContentsClient
+                headings={[{id: 'intro', text: 'Intro', depth: 2}]}
+            />,
+        );
+
+        expect(html).toContain('href="#intro"');
+    });
+});
