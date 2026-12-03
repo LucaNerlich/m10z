@@ -17,20 +17,41 @@
 import {markCodeFenceLines} from './codeFences';
 
 const RAW_BR_RE = /<br\s*\/?>/gi;
-const MARK_RE = /==([^=\n]+)==/g;
-const INS_RE = /\+\+([^+\n]+)\+\+/g;
+// Content must start and end on non-space, so `a == b == c` stays literal.
+// `++` also requires a non-word character around it, so `C++` stays literal.
+const MARK_RE = /==(?=\S)([^=\n]+?)(?<=\S)==/g;
+const INS_RE = /(?<![\w+.])\+\+(?=\S)([^+\n]+?)(?<=\S)\+\+(?![\w+])/g;
 // Negative lookbehind avoids matching footnote refs like [^1]
-const SUP_RE = /(?<!\[)\^([^\^\n]+)\^/g;
+const SUP_RE = /(?<!\[)\^(?=\S)([^\^\n]+?)(?<=\S)\^/g;
 // Negative lookbehind/ahead avoids colliding with GFM `~~strike~~`
 const SUB_RE = /(?<!~)~([^~\n]+)~(?!~)/g;
 
+/** Sentinel for a bare URL; distinct from the protected-region MASK. */
+const URL_MASK = '\u0001';
+// Stop before a delimiter run so a pair like `==see https://x==` keeps its
+// closer, but still mask query strings and balanced parentheses inside the URL.
+const BARE_URL_RE = /(?<![A-Za-z0-9])https?:\/\/[^\s<>]*[^\s<>=+^~]/gi;
+
 function applyTransforms(line: string): string {
-    return line
+    // Bare URLs are not protected by the link-destination masker, so a query
+    // string like `?a==b==` would otherwise be rewritten. Stash them verbatim.
+    const urls: string[] = [];
+    const masked = line.replace(BARE_URL_RE, (url) => {
+        urls.push(url);
+        return `${URL_MASK}${urls.length - 1}${URL_MASK}`;
+    });
+
+    const transformed = masked
         .replace(RAW_BR_RE, '')
         .replace(MARK_RE, '<mark>$1</mark>')
         .replace(INS_RE, '<ins>$1</ins>')
         .replace(SUP_RE, '<sup>$1</sup>')
         .replace(SUB_RE, '<sub>$1</sub>');
+
+    return transformed.replace(
+        new RegExp(`${URL_MASK}(\\d+)${URL_MASK}`, 'g'),
+        (_, index: string) => urls[Number(index)] ?? '',
+    );
 }
 
 /**
