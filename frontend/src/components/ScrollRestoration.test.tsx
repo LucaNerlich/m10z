@@ -89,6 +89,20 @@ describe('ScrollRestoration', () => {
         expect(scrollTo).toHaveBeenCalledTimes(1);
     });
 
+    test('the hash-only marker does not survive a later visit to the same path', async () => {
+        await navigateTo('/a');
+        scrollTo.mockClear();
+
+        await popStateTo('/a#section');
+        await navigateTo('/b');
+        scrollTo.mockClear();
+
+        // Returning to /a is a normal navigation now, not the old popstate.
+        await navigateTo('/a');
+
+        expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
+
     test('does not scroll when the target URL has a hash', async () => {
         await navigateTo('/a');
         scrollTo.mockClear();
