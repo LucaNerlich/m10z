@@ -1,5 +1,6 @@
 import {type ReactNode} from 'react';
 import Link from 'next/link';
+import {notFound} from 'next/navigation';
 
 import {ContentGrid} from './ContentGrid';
 import {Card} from './Card';
@@ -55,20 +56,11 @@ export async function ContentListPage<TItem extends {slug: string}>({
         );
     }
 
-    // Out-of-range pages (e.g. /artikel?page=999) must not be presented as
-    // "no content found" — that is misleading when content exists.
+    // Out-of-range pages (e.g. /artikel?page=999) must not be presented as a
+    // 200 "no content found"; a 404 keeps the soft 404 out of the index and
+    // stops the self-canonical from pointing at an empty page.
     if (data && data.items.length === 0 && data.pagination.total > 0 && currentPage > data.pagination.pageCount) {
-        return (
-            <section data-list-page>
-                <h1>{title}</h1>
-                <Card variant="empty">
-                    <p>Diese Seite existiert nicht.</p>
-                    <Link href={basePath} style={{marginTop: '1rem', padding: '0.5rem 1rem', display: 'inline-block'}}>
-                        Zur ersten Seite
-                    </Link>
-                </Card>
-            </section>
-        );
+        notFound();
     }
 
     if (!data || data.items.length === 0) {

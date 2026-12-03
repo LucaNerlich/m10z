@@ -3,16 +3,24 @@ import {Suspense} from 'react';
 
 import {ContentListSkeleton} from '@/src/components/ContentListSkeleton';
 import {PodcastListPage} from '@/src/components/PodcastListPage';
-import {type PageSearchParams} from '@/src/lib/params';
+import {parsePageParam, type PageSearchParams} from '@/src/lib/params';
 import {buildStaticListMetadata} from '@/src/lib/metadata/staticListMetadata';
 
-export const metadata: Metadata = buildStaticListMetadata({
-    title: 'Podcasts',
-    description:
-        'Alle Podcast-Episoden von Mindestens 10 Zeichen. Hören Sie unsere Diskussionen zu Gaming, Organisationskultur und mehr.',
-    path: '/podcasts',
-    ogImageAlt: 'Podcasts von Mindestens 10 Zeichen',
-});
+export async function generateMetadata({
+    searchParams,
+}: {
+    searchParams?: Promise<PageSearchParams>;
+}): Promise<Metadata> {
+    const sp = await Promise.resolve(searchParams ?? {});
+    const page = parsePageParam(sp);
+    return buildStaticListMetadata({
+        title: 'Podcasts',
+        description:
+            'Alle Podcast-Episoden von Mindestens 10 Zeichen. Hören Sie unsere Diskussionen zu Gaming, Organisationskultur und mehr.',
+        path: page > 1 ? `/podcasts?page=${page}` : '/podcasts',
+        ogImageAlt: 'Podcasts von Mindestens 10 Zeichen',
+    });
+}
 
 /**
  * Render the podcasts listing page.
