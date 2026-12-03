@@ -12,10 +12,16 @@ type StrapiSlugItem = {
 
 export type PublishedSlugEntry = {slug: string; lastModified?: string};
 
-export async function fetchPublishedSlugs(
+async function collectPublishedSlugs(
     endpoint: string,
     tags: string[],
+    requireComplete: boolean,
 ): Promise<PublishedSlugEntry[]> {
+    // A CMS-less build (CI) has nothing to fetch; keep prerendering. A
+    // configured but failing CMS is the case that must not cache truncation.
+    const cmsConfigured = Boolean(
+        process.env.STRAPI_URL || process.env.NEXT_PUBLIC_STRAPI_URL,
+    );
     const pageSize = 100;
     let page = 1;
     const entries: PublishedSlugEntry[] = [];
@@ -33,8 +39,9 @@ export async function fetchPublishedSlugs(
                 revalidate: CACHE_REVALIDATE_DEFAULT,
             });
         } catch (error) {
-            // CMS unreachable: degrade to the entries collected so far instead of
-            // failing the whole sitemap/llms.txt generation.
+            if (requireComplete && cmsConfigured) throw error;
+            // CMS unreachable: callers that must keep a partial list (static
+            // params) degrade to the entries collected so far.
             console.error(`fetchPublishedSlugs(${endpoint}): ${getErrorMessage(error)}`);
             break;
         }
@@ -55,4 +62,26 @@ export async function fetchPublishedSlugs(
     }
 
     return entries;
+}
+
+/**
+ * Degrading read: returns the entries collected before the first failure. Use
+ * it where a partial list is better than none (static params).
+ */
+export function fetchPublishedSlugs(
+    endpoint: string,
+    tags: string[],
+): Promise<PublishedSlugEntry[]> {
+    return collectPublishedSlugs(endpoint, tags, false);
+}
+
+/**
+ * Strict read: throws when a page fails, so the sitemap/llms.txt render can
+ * keep the previous cached artifact instead of caching a truncated list.
+ */
+export function fetchPublishedSlugsStrict(
+    endpoint: string,
+    tags: string[],
+): Promise<PublishedSlugEntry[]> {
+    return collectPublishedSlugs(endpoint, tags, true);
 }

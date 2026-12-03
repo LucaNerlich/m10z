@@ -1,6 +1,6 @@
-import {afterEach, describe, expect, test} from 'vitest';
+import {afterEach, describe, expect, test, vi} from 'vitest';
 
-import {fetchPublishedSlugs} from './publishedSlugs';
+import {fetchPublishedSlugs, fetchPublishedSlugsStrict} from './publishedSlugs';
 import {__resetStrapiTransport, __setStrapiTransport, type StrapiRequest} from './strapiTransport';
 
 type SlugRow = {slug?: string; updatedAt?: string | null; publishedAt?: string | null};
@@ -100,5 +100,39 @@ describe('fetchPublishedSlugs', () => {
 
         const entries = await fetchPublishedSlugs('articles', ['t']);
         expect(entries).toEqual([]);
+    });
+});
+
+describe('fetchPublishedSlugsStrict', () => {
+    test('rejects when a later page fails instead of returning a prefix', async () => {
+        vi.stubEnv('STRAPI_URL', 'http://localhost:1337');
+        __setStrapiTransport(async <T>(req: StrapiRequest): Promise<T> => {
+            const page = Number(req.path.match(/pagination\[page\]=(\d+)/)?.[1] ?? 1);
+            if (page === 2) throw new Error('cms down');
+            return {
+                data: [{slug: 'a', publishedAt: '2025-01-01'}],
+                meta: {pagination: {page, pageSize: 100, pageCount: 2, total: 2}},
+            } as T;
+        });
+
+        try {
+            await expect(fetchPublishedSlugsStrict('articles', ['t'])).rejects.toThrow('cms down');
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
+
+    test('degrades instead of throwing when the CMS is not configured', async () => {
+        vi.stubEnv('STRAPI_URL', '');
+        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', '');
+        __setStrapiTransport(async () => {
+            throw new Error('Missing STRAPI_URL');
+        });
+
+        try {
+            await expect(fetchPublishedSlugsStrict('articles', ['t'])).resolves.toEqual([]);
+        } finally {
+            vi.unstubAllEnvs();
+        }
     });
 });

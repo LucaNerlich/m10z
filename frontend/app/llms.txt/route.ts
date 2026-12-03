@@ -1,5 +1,5 @@
 import {absoluteRoute, routes} from '@/src/lib/routes';
-import {fetchPublishedSlugs} from '@/src/lib/publishedSlugs';
+import {fetchPublishedSlugsStrict} from '@/src/lib/publishedSlugs';
 import {sitemapTag, typeTag} from '@/src/lib/shared/contracts/strapi-contract/tags';
 export const runtime = 'nodejs';
 
@@ -17,10 +17,10 @@ function buildLinkList(
 
 export async function GET() {
     const [articles, podcasts, categories, authors] = await Promise.all([
-        fetchPublishedSlugs('articles', [typeTag('article')]),
-        fetchPublishedSlugs('podcasts', [typeTag('podcast')]),
-        fetchPublishedSlugs('categories', [sitemapTag('categories')]),
-        fetchPublishedSlugs('authors', [sitemapTag('authors')]),
+        fetchPublishedSlugsStrict('articles', [typeTag('article')]),
+        fetchPublishedSlugsStrict('podcasts', [typeTag('podcast')]),
+        fetchPublishedSlugsStrict('categories', [sitemapTag('categories')]),
+        fetchPublishedSlugsStrict('authors', [sitemapTag('authors')]),
     ]);
 
     const lines = [
