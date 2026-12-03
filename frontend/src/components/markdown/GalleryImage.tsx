@@ -1,6 +1,6 @@
 'use client';
 
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import Image from 'next/image';
 import {isImageHostnameAllowed, resolveStrapiImageUrl} from '@/src/lib/image';
 import {ImageWarning} from '@/src/components/ImageWarning';
@@ -20,12 +20,22 @@ export type GalleryImageProps = React.ComponentProps<typeof Image> & {
 export function GalleryImage({src, alt = '', style, caption, blurhash, ...props}: GalleryImageProps) {
     // Track which src failed, so a revalidated image in the same slot retries.
     const [failedSrc, setFailedSrc] = useState<string | null>(null);
+    const anchorRef = useRef<HTMLAnchorElement | null>(null);
 
-    if (!src || typeof src !== 'string') return null;
+    const source = typeof src === 'string' && src.length > 0 ? src : null;
+    const url = source ? resolveStrapiImageUrl(source) : null;
 
-    const url = resolveStrapiImageUrl(src);
+    // A 404 that completes before hydration never fires this component's
+    // onError. Check the already-loaded image once after mount and on src change.
+    useEffect(() => {
+        if (!url || failedSrc === url || /\.svg(\?|$)/i.test(url)) return;
+        const img = anchorRef.current?.querySelector('img');
+        if (img?.getAttribute('src') && img.complete && img.naturalWidth === 0) {
+            setFailedSrc(url);
+        }
+    }, [url, failedSrc]);
 
-    if (!isImageHostnameAllowed(url)) {
+    if (!url || !isImageHostnameAllowed(url)) {
         return null;
     }
 
@@ -47,6 +57,7 @@ export function GalleryImage({src, alt = '', style, caption, blurhash, ...props}
 
     return (
         <a
+            ref={anchorRef}
             href={url}
             data-fancybox="article-gallery"
             aria-label={ariaLabel}
