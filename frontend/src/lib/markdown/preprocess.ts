@@ -28,7 +28,9 @@ const SUB_RE = /(?<!~)~([^~\n]+)~(?!~)/g;
 
 /** Sentinel for a bare URL; distinct from the protected-region MASK. */
 const URL_MASK = '\u0001';
-const BARE_URL_RE = /\bhttps?:\/\/[^\s<>()]+/gi;
+// Stop before a delimiter run so a pair like `==see https://x==` keeps its
+// closer, but still mask query strings and balanced parentheses inside the URL.
+const BARE_URL_RE = /(?<![A-Za-z0-9])https?:\/\/[^\s<>]*[^\s<>=+^~]/gi;
 
 function applyTransforms(line: string): string {
     // Bare URLs are not protected by the link-destination masker, so a query

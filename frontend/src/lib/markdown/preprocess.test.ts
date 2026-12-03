@@ -19,6 +19,21 @@ describe('preprocessMarkdown literal delimiters', () => {
         expect(preprocessMarkdown('see https://example.com/?a==b== for details')).toBe(
             'see https://example.com/?a==b== for details',
         );
+        expect(preprocessMarkdown('_https://example.com/?a==b==_')).toBe(
+            '_https://example.com/?a==b==_',
+        );
+        expect(
+            preprocessMarkdown('https://en.wikipedia.org/wiki/Foo_(bar)?a==b=='),
+        ).toBe('https://en.wikipedia.org/wiki/Foo_(bar)?a==b==');
+    });
+
+    test('keeps a delimiter pair whose content ends in a URL', () => {
+        expect(preprocessMarkdown('==Update: see https://example.com==')).toBe(
+            '<mark>Update: see https://example.com</mark>',
+        );
+        expect(preprocessMarkdown('++Neu: https://example.com++')).toBe(
+            '<ins>Neu: https://example.com</ins>',
+        );
     });
 });
 
