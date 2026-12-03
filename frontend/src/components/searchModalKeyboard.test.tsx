@@ -276,3 +276,34 @@ describe('SearchModal backdrop', () => {
         expect(onClose).not.toHaveBeenCalled();
     });
 });
+
+describe('SearchModal query change', () => {
+    test('resets the selection when a new query returns the same result count', async () => {
+        useSearchQuery.mockReturnValue({
+            results: RESULTS,
+            total: RESULTS.length,
+            isLoading: false,
+            isValidating: false,
+            effectiveQuery: 'a',
+        });
+        await renderModal();
+
+        await press('ArrowDown');
+        expect(selectedTitles()[0]).toContain('Zwei');
+
+        // Same two results, but a new effective query: selection must go back to the first.
+        useSearchQuery.mockReturnValue({
+            results: RESULTS,
+            total: RESULTS.length,
+            isLoading: false,
+            isValidating: false,
+            effectiveQuery: 'b',
+        });
+        await act(async () => {
+            root.render(<SearchModal onClose={() => {}} />);
+        });
+        await press('Enter');
+
+        expect(push).toHaveBeenCalledWith('/artikel/eins');
+    });
+});

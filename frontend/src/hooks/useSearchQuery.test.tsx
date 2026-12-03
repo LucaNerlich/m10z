@@ -122,6 +122,33 @@ describe('deriveSearchStatus', () => {
     });
 });
 
+describe('useSearchQuery pending debounce', () => {
+    test('clears the previous results while the new query is debouncing', async () => {
+        vi.useFakeTimers();
+        try {
+            await act(async () => {
+                render('ab');
+            });
+            await act(async () => {
+                vi.advanceTimersByTime(200);
+            });
+            await act(async () => {
+                await Promise.resolve();
+            });
+            expect(latest?.results).toHaveLength(1);
+
+            await act(async () => {
+                render('cd');
+            });
+
+            expect(latest?.results).toEqual([]);
+            expect(latest?.effectiveQuery).toBe('ab');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
 describe('useSearchQuery minimum length', () => {
     test('a shortened below-minimum query drops the previous results immediately', async () => {
         vi.useFakeTimers();

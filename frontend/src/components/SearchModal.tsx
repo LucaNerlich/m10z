@@ -167,7 +167,15 @@ export function SearchModal({onClose}: SearchModalProps): React.ReactElement {
         }
     }, [activeIndex, results.length]);
 
-    // Derived state pattern: reset active index when result set changes.
+    // Derived state pattern: reset active index when the query or the result set
+    // changes. A new query can return the same count (often the 20-result cap),
+    // so the length check alone kept the old selection.
+    const [prevEffectiveQuery, setPrevEffectiveQuery] = useState(effectiveQuery);
+    if (effectiveQuery !== prevEffectiveQuery) {
+        setPrevEffectiveQuery(effectiveQuery);
+        setActiveIndex(0);
+    }
+
     // This is intentional state derivation during render (React docs: "You Might Not Need an Effect").
     const [prevResultsLength, setPrevResultsLength] = useState(results.length);
     if (results.length !== prevResultsLength) {

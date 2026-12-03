@@ -63,16 +63,31 @@ export function useSearchQuery(query: string, debounceMs: number = 150) {
         },
     );
 
+    const trimmed = normalizeSearchQuery(query);
+
     // Return empty results immediately below the fetch boundary (before the
     // debounce completes), so a shortened query cannot show the previous
     // query's results.
-    if (query.trim().length < SEARCH_MIN_QUERY_LENGTH) {
+    if (trimmed.length < SEARCH_MIN_QUERY_LENGTH) {
         return {
             results: [],
             total: 0,
             error: undefined,
             isLoading: false,
             isValidating: false,
+            effectiveQuery: debouncedQuery,
+        };
+    }
+
+    // A pending debounce still holds the previous query's data. Never expose it
+    // for the new query: Enter would open a result the user already replaced.
+    if (trimmed !== debouncedQuery) {
+        return {
+            results: [],
+            total: 0,
+            error: undefined,
+            isLoading,
+            isValidating,
             effectiveQuery: debouncedQuery,
         };
     }
