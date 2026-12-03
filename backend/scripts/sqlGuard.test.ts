@@ -133,6 +133,33 @@ describe('check-sql-injection-patterns', () => {
         expect(findSqlInjectionIssues(source)).toHaveLength(0);
     });
 
+    test('flags a hoisted template carrying a type annotation', () => {
+        const source = [
+            `const sql: string = ${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK};`,
+            `await connection.raw(sql);`,
+        ].join('\n');
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(1);
+    });
+
+    test('flags a hoisted template passed to a typed raw call', () => {
+        const source = [
+            `const sql = ${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK};`,
+            `await connection.raw<Row>(sql);`,
+        ].join('\n');
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(1);
+    });
+
+    test('flags a hoisted template whose identifier contains $', () => {
+        const source = [
+            `const $sql = ${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK};`,
+            `await connection.raw($sql);`,
+        ].join('\n');
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(1);
+    });
+
     test.skipIf(process.platform === 'win32')('still scans when invoked through a symlinked path', () => {
         // `import.meta.url` is loader-resolved to a realpath while argv[1] keeps
         // the typed path, so a symlinked workspace used to make the guard exit 0

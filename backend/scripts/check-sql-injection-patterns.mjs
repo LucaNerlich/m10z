@@ -2,11 +2,15 @@
 /**
  * CI guardrail: fail if code builds SQL from dynamic values inside a raw call.
  *
- * Two forms are detected:
+ * Three forms are detected:
  *   - `${...}` interpolation in a raw template literal, e.g. a `connection.raw()`
  *     call whose template body contains `${id}`;
  *   - concatenation into a literal first argument, i.e. a quoted SQL string or
- *     template literal followed by `+ id`, including `whereRaw()`.
+ *     template literal followed by `+ id`, including `whereRaw()`;
+ *   - a hoisted interpolated SQL template later passed to a raw call.
+ *
+ * Raw receivers are matched by suffix (`raw`, `query`, `*Raw`), not limited to
+ * `connection.raw`, so `trx.raw` and aliased handles are covered.
  *
  * Safe: parameterized `db.connection.raw('... ? ...', [v])` or templates with only
  * `?` / `??` placeholders, no `${`.
@@ -191,7 +195,7 @@ const CONCAT_OPENERS = [
 ];
 
 const SQL_KEYWORD_RE = /\b(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b/i;
-const HOISTED_ASSIGNMENT_RE = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*`/g;
+const HOISTED_ASSIGNMENT_RE = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]*)?=\s*`/g;
 
 /**
  * Flag SQL assembled in a hoisted template and passed to a raw call later.
@@ -213,9 +217,9 @@ function findHoistedSqlTemplates(filePath, text) {
         if (!SQL_KEYWORD_RE.test(read.body)) continue;
         // Only a template that is later passed to a raw call is a query. This
         // keeps fixture strings (and unrelated hoisted templates) out.
-        const name = m[1];
+        const name = m[1].replace(/\$/g, '\\$');
         const usage = new RegExp(
-            `\\.(?:raw|query|whereRaw|selectRaw|havingRaw|orderByRaw|groupByRaw|joinRaw)\\s*\\(\\s*${name}\\s*[,)]`,
+            `\\.(?:raw|query|whereRaw|selectRaw|havingRaw|orderByRaw|groupByRaw|joinRaw)(?:<[^()]*?>)?\\s*\\(\\s*${name}\\s*[,)]`,
         );
         if (!usage.test(text)) continue;
         const line = text.slice(0, openTick).split('\n').length;
