@@ -22,6 +22,22 @@ describe('deriveExcerpt', () => {
 
     test('keeps literal underscores, asterisks and tildes', () => {
         expect(deriveExcerpt('snake_case und 3*4 und ~10')).toBe('snake_case und 3*4 und ~10');
+        expect(deriveExcerpt('my_long_name and other_value')).toBe(
+            'my_long_name and other_value',
+        );
+        expect(deriveExcerpt('https://example.com/foo_bar_baz')).toBe(
+            'https://example.com/foo_bar_baz',
+        );
+    });
+
+    test('still strips emphasis with nested markers and emphasis wrapping snake_case', () => {
+        expect(deriveExcerpt('**bold and *italic* text**')).toBe('bold and italic text');
+        expect(deriveExcerpt('_snake_case_')).toBe('snake_case');
+    });
+
+    test('strips horizontal-rule marker lines', () => {
+        expect(deriveExcerpt('a\n\n***\n\nb')).toBe('a b');
+        expect(deriveExcerpt('a\n\n___\n\nb')).toBe('a b');
     });
 
     test('returns short text unchanged', () => {
