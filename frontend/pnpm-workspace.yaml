@@ -1,15 +1,13 @@
 packages:
   - .
 
-# pnpm 10 build allowlist (packageManager is pinned to pnpm@10). pnpm 11+
-# replaces these three keys with `allowBuilds`; do not keep both generations,
-# or the manifest resolves differently depending on the local pnpm version.
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
-
-onlyBuiltDependencies:
-  - esbuild
+# Single build policy for pnpm 10.33+ and 11/12: the legacy
+# ignoredBuiltDependencies/onlyBuiltDependencies keys are superseded by
+# allowBuilds and are ignored by newer pnpm.
+allowBuilds:
+  esbuild: true
+  sharp: false
+  unrs-resolver: false
 
 minimumReleaseAge: 1440
 blockExoticSubdeps: true
