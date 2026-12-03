@@ -81,7 +81,7 @@ describe('postInvalidationEvent', () => {
         }
     });
 
-    test('retries on network errors and resolves false after exhausting attempts', async () => {
+    test('retries on network errors and resolves retry after exhausting attempts', async () => {
         vi.useFakeTimers();
         try {
             stubConfiguredEnv();
