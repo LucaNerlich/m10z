@@ -1,7 +1,7 @@
 {
     "version": 2,
     "baseUrl": "https://cms.m10z.de",
-    "generatedAt": "2026-11-30T13:20:50.454Z",
+    "generatedAt": "2026-12-07T13:02:55.220Z",
     "entries": {
         "uploads/01_5ec66cf3a6.png": {
             "alt": "Screenshot eines Retro-Ego-Shooters mit HUD-Anzeige, Munition, Gesundheit und Gegnern im Korridor.",
@@ -1038,6 +1038,9 @@
             "caption": "Adrian als Pixel-Art-Porträt.",
             "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAABGElEQVR4nGP4////PzD4////79+/fv/+BRb5+x8MGCASr5493rJkRnWse1mYw7kje0Aq/oJUMPz////N6xctGcG+6lyuKtzemkJx1oon922FqABJT2+rtpPjzPW1mFCQdH7NwoY4bxctyfdv30B1X71wOtnbdlpJ2rmVc8+tmDMxP7EyJeLTxw9Q6X///+9ZOuvh7g2PDu14fHjXna2rdiyeCXEyA8SRx/dsvrZ+4ZXlC66vWnx60dR5fS1Q6b9gF376+OHavu3P9m15vm/rhR3r37159f///78Qp716+XrK7AUzujrOL5l+duGU6R3tk2fOe/UKpIJh7oIlsUnp9m6+NYVFj/dseLR7fXVhob2bb2xS+twFSwCBxt3Y7gnLzAAAAABJRU5ErkJggg=="
         },
+        "uploads/another_crabs_treasure_52fbdbad19.jpg": {
+            "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAABQUlEQVQYlQE2Acn+AJD4+Kf6+aL4+Lj8+sH8+cL6+pv4+oT393D19j/19QA+6e9F7PJJ7fFX8PVT7vRR8PY56PMy4+4X3egAzuIAS9DkbNrqdtzrcN3udtztS97sFNDpAMLhCsLdFrXbAHvT6KDe7pbk8Wvc7nbe8H7a7WTW7XXT6nHM5nPH5QCN1euL1uyt5vNt1+532u+G3/GC1e170uyG1Ox1yOYAXr7igtHrq+XzcNTtgNrwiuf3it/5ctP0qN/xf8XmAG7D6JHU7LPl83/b9qLR3J3O1Yefn26ir7Hm+o3D5gAxmM9Nvud8oaZ2x+GYnZV1bFZBOiNMaWxbwOVfrdwAJKDFMLncW8/bYqm0mDopaEEzd42JeqShK7jLJq3AAKi6YJ2jjYuju6PMx7uyoL6qnsHNvdala5qxom3Dr+dEzyiXR3gfAAAAAElFTkSuQmCC"
+        },
         "uploads/aquapark_tycoon_cf330c8e94.jpg": {
             "alt": "Logo von Aquapark Tycoon über einer bunten Wasserpark-Szene mit Rutschen, Becken und Besuchern.",
             "caption": "Aquapark Tycoon zeigt eine bunte Wasserpark-Szene mit Rutschen und Becken.",
@@ -1312,6 +1315,9 @@
             "alt": "Screenshot der Seite „RSS-Feeds“ mit Anleitung für Podcast-Apps sowie öffentlichem und privatem Feed-Link zum Kopieren.",
             "caption": "Die Feed-Seite erklärt, wie der Podcast in Apps wie Apple Podcasts oder Overcast abonniert wird.",
             "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsSAAALEgHS3X78AAAAnklEQVR4nE2OgYoEMQhD+/+/ervMdqrVqJk7OuWGDQ9FEiTN9JRx6PhM6Srd9MwwFjbNtOuyjyldxgHTSn9oY/QMkEUmmVWRiarYZ3u/fs7eAYcDQNwi+XuryThVxlTZuNtOAL7sqRKBAK5H5N7LjoDbdJtwY9VF3j1uqlr/HHDzLzLjurhpKlKZmbFmBCv3j02L1dn+mZUrUSsdlfEHUGUkJOsfV/gAAAAASUVORK5CYII="
+        },
+        "uploads/dennis_9f62ba270e.jpeg": {
+            "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAABQUlEQVQYlQE2Acn+AIGq3IGr3YCq3H6o2nWf0XCZy3GZyWGMvluFuFiCtAB4pNV5pNZ5pNZ2otNyns9tl8lmkMJijL1gibpchbYAdaHSdaHSdKDRcp7PbpnMaJPGapTFZZDCYIy9YYy9AHSfz3Wfz3Oez3CbzXmi0KjA2aK40JWvynyexGaMuAB8p9N3o9B4o9Bzn82ApcqduM+itsiYqryPqL90krAArcTYpsXen8HdmbjUmbTOfqPForrPt8fTp77RlK3DAExUYGl3hoKet4Kft52wwJmuwIeiuXiVr3udunycuAAxNUAzOEUrN0cdLD8fLD4ZKDwnMkIRIDQjOVJObY0ASElPSkpSQkJLPD1INTdDLzI/LTE+Jys6FSAwIS9CACArNjE5RBwlNRQgMxIdMBQdMBIbLhwmOB0lNhsjMhz5lkg9xk+FAAAAAElFTkSuQmCC"
         },
         "uploads/dgw_banner_27217389e0.jpg": {
             "alt": "Mikrofon auf einem aufgeschlagenen Buch, flankiert von Kerze, Bücherstapel und Kaffeetasse, mit dem Schriftzug „Das gesprochene Wort“.",
@@ -2278,6 +2284,9 @@
             "caption": "Die Statistik nach Runde 58 zeigt Kills, Schaden und Heilung der einzelnen Brudis im Überblick.",
             "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAABLklEQVR4nCXQz0vCUBwA8O97T4zo16FQ/PFmbs63mZu6OW2pYzrd1GzJFNFZFNFVCQ8e6tY9omunoH80Kvj8BR8AwIAwQggTjBBGGGNEAKNoNNI6r8CLyz+pfGirc1eZ+r3Ad+4awquc2Wry/cIEf2i5phaMuuN+c3ZpTAbGdGQtPWdkXfQ9G1SjcSYL9ZpeqZQ4ml5Pc5tFYXNb2oaC16mB2bJcp9VpW13H9nrtxbiznLjhxH0MB0FwBbLEDK1M06lYLHaa4XhBzOeZJMksz7KiDEwU6kZ1/+AQkejO7h5HKaXpVDKZSMSPjlPQt/WZ31SEpEhPZC6uFgRVEasa05VcWRHh+7n4OWdvOv9u5T7q2bVZeLgubW6UVVD8WkmAMEaAEZB/EUTIb9DfDyY/OXk3nKpQ5LYAAAAASUVORK5CYII="
         },
+        "uploads/strayed_lights_06882f8ae9.jpg": {
+            "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAABQUlEQVQYlQE2Acn+ACYKLiUQJBwPRRUHVxsGTRkVVChZizcjbGZMmKeLywCINTW9dl8EAicYEF4pFmkdDlINClFJMH9yVqqwmOEALA8dWyssBQIaAAAcJh9cbVmaQzR/WUSSmHzQuKT5AFBBi2BRh0s7dl5Qi3JjlpeBx5B6wnFeso1528Kt/wCpj8zAqNqslceynNGNd7iQeruahcFrXbWUfs6fcZsAg3KlbVqZgm6nfWekg3OxpJPGjHzAeGvUtZLPZUyNAGNTk00+hl5OjWRUj0JAjjE1mU1Gso+E6oB/8DMhdwBxZphlWoNJPnNeU4w4NHIDDWtDP6yPgul2cOtYOooACAg9AgI7AQRDChRhBhBeChdtJiqORD+3TD/DNiiSAAELUgISZQMRYgEQXAEPWwMQXQELUAwHcioZmjsni82Ncpy7Ef/rAAAAAElFTkSuQmCC"
+        },
         "uploads/sundayprojects_9d1b5a0e3b.jpg": {
             "alt": "Laptop mit buntem Programmcode in einem goldgelben Feld, darüber der Schriftzug „Sunday Projects“.",
             "caption": "Die Illustration zeigt einen Laptop mit Code in einer warmen Abendlandschaft – passend für Sonntagsprojekte.",
@@ -2414,6 +2423,12 @@
         "uploads/tribunal_11_cover_72561de2da.png": {
             "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAA7DAAAOwwHHb6hkAAABQUlEQVQYlQE2Acn+ACQYEjEgFBYQChEQFmNPOYlkNS4hEgAABAIBBgMCBgBIN0RQOTknGhZUSULetH6oknJCNiYAAAIDAgoIBgsAgUYmfFxhVUBXfmBC0J5bnXZDNCcbAAADAgIIAQEGAHxIHUYzJSUbHFNIP5qCYJGCbB4jKwAAAgICBQEBAwAkGiI+LTVDLyuGjZK4yNOxyth8l6hKRkdfYGRPT1EAUDlFWUFOYUVPkKO4tbWpsL62hqOzWVZXY2VpbW1vAFA7SF1EUmhMYpSerLrAuuDYqGx3eQAAABYHCUU2NABPPlFnU2p/YYGDlqifvM6wy9ZbcH4HAABSODZAOTcAVkZRRT9GSTdAeJ/Cicf1ktT/TnGMAAAAOz5CLzA1ADgrLDMnJBUNBlFtiGqWvW+bwztTagAAAAICBAQECF4oXiXUcE1yAAAAAElFTkSuQmCC"
         },
+        "uploads/tribunal_12_banner_0eee139dc3.png": {
+            "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAA7DAAAOwwHHb6hkAAABQUlEQVQYlQE2Acn+AAUEBBsiI3itr4uxsZCwsYOur3C3t0KKjzkoWXVhkAAQCgoYMTJb+P1w/f9v+/5m+P1R/v82v85fQ422negAFRITIDM3bNbmadrrYNfoM9joBM3qCZ26gGWruKX5ABoaGSItL4bc7G/c7nzb7HHV6W/c8V+pwXVjuL+q/wAoKSg0NziX3e1w1uyA3O+H2+xu1/BwrsmGbrOcdJ8ANC0qYl9dlN3vcdTrkd3sjuX1bdTvgbjTl3m6XkiQACkwMTE4OpnI1YTf9aDFxY6in1dsanyfrHNr1kcwigAbHh8TLDRdoq5rqLeKVUlOPTJLVVBBiKRcVsVOO5gAGBocHS82c8/ejby8qWpcnZeXv9C/h4yDJyCZPDCgABgiJCIlK2xIZIBzdZOJcYh2ZXVZPHBQQxAKWhsSVwsxlo6U7Y3VAAAAAElFTkSuQmCC"
+        },
+        "uploads/tribunal_12_crab_d9a96cde7b.png": {
+            "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAA7DAAAOwwHHb6hkAAABQUlEQVQYlQE2Acn+AA8NDRYUFAwLC3ubm6rY2Z7V1GuZq5R2prqo0JGAngALDA0QEBETEhJNubxn/P9U+/5eudXLqNv86+WtlrwASSQdSCgiDAkJUaSxdOL0Md3rQajTy6TUxqCfmoi7AJ5dT3E9NTExMkKjs4Hk93Pa6nOz3aZ3tDsbUFNIkwCba2BrR0NMTk09nLKE4/eJ5fSNpblEJFceG19CMYUAWCMcUTYyMTMzNJaumOT0jPD7f5nCFQk7DAo9MSBxAB4NDhsPDyAkJlSovajS1pavqVhVbzccZU9AsFclWwAXEA8ZFRUaJCdNhJORaFxWRTEzKTRhTa95cPJsTZoADg0NJjE0IDU5ZIOFpmVbmo6Gb4GaQzSydmjiSUCbABAUFhcfIR0pLnRxcq2fh6yWfFRHTyAUdxsSYgQBJkNVfNuQzuLsAAAAAElFTkSuQmCC"
+        },
         "uploads/tribunal_1_banner_b931cdb4eb.png": {
             "alt": "Banner mit drei Szenen: Hotelgebäude, Mann mit Hut im Schatten, goldener Ring im Pixelstil",
             "caption": "Drei Motive aus Tribunal 1: das Hotel, ein Ermittler und ein goldener Ring.",
@@ -2543,6 +2558,9 @@
             "alt": "Screenshot einer Kategorienliste mit 26 Einträgen, Status offen oder verwendet und Zuordnungen wie Coop.",
             "caption": "Die Kategorienübersicht des Tribunal-Formats mit offenen und verwendeten Kategorien.",
             "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAnklEQVR4nG3POw6DMAyAYe5RO9T4ETsJRUBFu/T+16qgU6VY3r7Bv4fmO0+GiKqaUsL/GR7lxZMjQs65x/XttqSUzKzDxdc5DtMqwh1usbstE6mIdLj6XvJGxP20uRzr/DEpVxoC3M5FAISL6zvyer+zuzOrcjFtRDqONKZxqL6ZVIDzsfC5+dNtUQ6ZgkjOcuFATO45vIWtRPI7gQhf/9IobiRoY88AAAAASUVORK5CYII="
+        },
+        "uploads/valor_mortis_1cf3544e18.jpg": {
+            "blurhash": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAABP0lEQVQYlWMQEhLi5eUVEBDk4eHl5uOXk5Z2NTNxNNBz1NPxMNRlEBUVFRYS4uHh5uZgFxSX8Hd3TXSyjrMzTXCwiLc1ZRDi4ZGVlxcUEtVTk3axVNPTMywKcki0M060Mkq0NWCwtbIRFxUVFpPUNLPMivdwDPQuD/NoDLOv9rWu8DZnCAqLUJCTl5GWktHUjYkPqCyPq6ovrw207wh3LPezYjAysbDU027Nze0vSm7JDMjwd26rTCnxskmz0k5zNGBQ09EzNDM30NCqy47f1ps9MSlkfUdiT4xTiZNhc4w9g4yyqoKGDpeAiJWpzvSi8DVNqatb01Y0ZCwoiG4Oc2JQNjQVl5AUEhLR0FDOC3SfGO09OyN4S1HC/sLYJUEODKrmVpJKqjJqGmKyCgoa2kqqGupqGoYaGj56mpnG6gCRe00BAvz8aAAAAABJRU5ErkJggg=="
         },
         "uploads/verse_c60e01ccdb.jpg": {
             "alt": "Schreibtisch mit Retro-Spielen, Controllern und Notizblock, darüber der Schriftzug Virtuelle Verse.",
