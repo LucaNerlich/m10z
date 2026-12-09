@@ -47,7 +47,7 @@
         "yaml": "^2.9.1"
     },
     "devDependencies": {
-        "@types/node": "^25.9.12",
+        "@types/node": "^26.6.11",
         "@types/qs": "^6.15.1",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
