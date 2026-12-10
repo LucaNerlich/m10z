@@ -28,10 +28,6 @@ export default ({env}: any) => {
         cookie: {
             sameSite: 'lax',
             path: '/admin',
-            // A proxy-terminated deployment marks the request secure only when
-            // `server.proxy` is trusted; pin the flag in production so the
-            // refresh cookie is never issued without `Secure`.
-            secure: env.bool('ADMIN_COOKIE_SECURE', process.env.NODE_ENV === 'production'),
             // Bare cookie host (a Set-Cookie `Domain` must be a suffix of the
             // admin host). Empty means a host-only cookie, which keeps local
             // logins on localhost working. Kept separate from `BASE_DOMAIN`,

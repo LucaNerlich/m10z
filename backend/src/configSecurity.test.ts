@@ -1,6 +1,5 @@
-import {afterEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
-import adminConfig from '../config/admin';
 import serverConfig from '../config/server';
 
 type EnvValues = Record<string, string | undefined>;
@@ -37,31 +36,5 @@ describe('server proxy config', () => {
             ipHeader: 'X-Forwarded-For',
             maxIpsCount: 1,
         });
-    });
-});
-
-describe('admin cookie config', () => {
-    afterEach(() => {
-        vi.unstubAllEnvs();
-    });
-
-    test('marks the refresh cookie Secure in production by default', () => {
-        vi.stubEnv('NODE_ENV', 'production');
-        const config = adminConfig({env: makeEnv({NODE_ENV: 'production'})});
-        expect(config.auth.cookie.secure).toBe(true);
-    });
-
-    test('honours ADMIN_COOKIE_SECURE=false', () => {
-        vi.stubEnv('NODE_ENV', 'production');
-        const config = adminConfig({
-            env: makeEnv({NODE_ENV: 'production', ADMIN_COOKIE_SECURE: 'false'}),
-        });
-        expect(config.auth.cookie.secure).toBe(false);
-    });
-
-    test('leaves the cookie non-Secure outside production', () => {
-        vi.stubEnv('NODE_ENV', 'development');
-        const config = adminConfig({env: makeEnv({NODE_ENV: 'development'})});
-        expect(config.auth.cookie.secure).toBe(false);
     });
 });
