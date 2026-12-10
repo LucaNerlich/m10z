@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.1] - 2026-12-10
+
+### Fixed
+- Admin login works behind a TLS-terminating reverse proxy again: the refresh cookie is no longer forced `Secure` when Strapi sees the request as plain HTTP, which made Koa abort with "Cannot send secure cookie over unencrypted connection". The cookie now follows Strapi's default and is `Secure` only when the request is.
+
+### Changed
+- Updated dependencies (Strapi 5.65.0, sharp 0.35.6, music-metadata 12.8.5).
+
 ## [2.1.0] - 2026-12-03
 
 ### Fixed
