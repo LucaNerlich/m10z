@@ -1,7 +1,7 @@
 # M10Z Statistik-Snapshot — generiert von `pnpm run snapshot:statistik` (siehe .github/agents/statistik.agent.md).
 # Nicht von Hand bearbeiten.
 version: 1
-generatedAt: 2026-12-07T02:58:04.521Z
+generatedAt: 2026-12-14T09:48:36.568Z
 authors:
   - slug: adrian
     name: Adrian
@@ -2367,3 +2367,13 @@ podcasts:
     categories:
       - tribunal
     duration: 4768
+  - slug: zoz-12
+    title: "Zocken ohne Zaster #12 – Still There und Open RollerCoaster Tycoon 2 – mit unserm Fuchs svenoble!"
+    date: 2026-12-10T18:00:00.000Z
+    authors:
+      - m10zfreundin
+      - marcel
+      - svenoble
+    categories:
+      - zocken-ohne-zaster
+    duration: 4253
