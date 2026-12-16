@@ -18,11 +18,11 @@
         "test:run": "vitest run"
     },
     "dependencies": {
-        "@strapi/plugin-users-permissions": "^5.65.0",
-        "@strapi/provider-email-mailgun": "^5.65.0",
-        "@strapi/strapi": "^5.65.0",
-        "@strapi/utils": "^5.65.0",
-        "form-data": "^4.0.6",
+        "@strapi/plugin-users-permissions": "^5.66.0",
+        "@strapi/provider-email-mailgun": "^5.66.0",
+        "@strapi/strapi": "^5.66.0",
+        "@strapi/utils": "^5.66.0",
+        "form-data": "^4.0.7",
         "markdown-to-txt": "^2.0.1",
         "music-metadata": "^12.8.5",
         "node-fetch": "^3.3.2",
@@ -35,11 +35,11 @@
         "styled-components": "~6.1.19"
     },
     "devDependencies": {
-        "@types/node": "^22.20.7",
-        "@types/react": "^18.3.32",
+        "@types/node": "^22.20.8",
+        "@types/react": "^18.3.33",
         "@types/react-dom": "^18.3.7",
         "dotenv": "^18.0.10",
-        "tsx": "^4.23.15",
+        "tsx": "^4.23.16",
         "typescript": "~5.3.3",
         "vite": "^7.3.8",
         "vitest": "^5.1.2"
