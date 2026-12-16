@@ -53,7 +53,7 @@
         "@types/react-dom": "^19.3.0",
         "@types/serialize-javascript": "^5.0.4",
         "babel-plugin-react-compiler": "^1.0.0",
-        "tsx": "^4.23.15",
+        "tsx": "^4.23.16",
         "typescript": "7.0.2",
         "vitest": "^5.1.2"
     },
