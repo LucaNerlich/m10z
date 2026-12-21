@@ -1,7 +1,7 @@
 # M10Z Statistik-Snapshot — generiert von `pnpm run snapshot:statistik` (siehe .github/agents/statistik.agent.md).
 # Nicht von Hand bearbeiten.
 version: 1
-generatedAt: 2026-12-14T09:48:36.568Z
+generatedAt: 2026-12-21T00:52:57.048Z
 authors:
   - slug: adrian
     name: Adrian
@@ -2377,3 +2377,21 @@ podcasts:
     categories:
       - zocken-ohne-zaster
     duration: 4253
+  - slug: pile-of-joy-021
+    title: "Pile of Joy #021 | Geheimtipps 2026"
+    date: 2026-12-15T09:00:00.000Z
+    authors:
+      - sz
+      - thiberion
+    categories:
+      - pile-of-joy
+    duration: 3338
+  - slug: fundbuero-021
+    title: "Fundbüro #21 | Komplizierte Signale und ein Deckbuilder-Preishammer"
+    date: 2026-12-17T20:15:00.000Z
+    authors:
+      - edgar
+      - yollum
+    categories:
+      - fundbuero
+    duration: 3302
