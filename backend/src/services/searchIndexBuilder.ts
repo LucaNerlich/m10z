@@ -469,7 +469,7 @@ async function buildIndex(strapi: SearchIndexStrapi): Promise<{index: SearchInde
 // Persists the index as a Strapi single-type document with monotonically increasing version.
 async function saveIndex(strapi: SearchIndexStrapi, index: SearchIndexFile): Promise<SearchIndexFile> {
     const svc = strapi.documents('api::search-index.search-index');
-    const current = (await svc.findFirst()) as ExistingIndexDoc | null;
+    const current = (await svc.findFirst({fields: ['version']})) as ExistingIndexDoc | null;
     const currentVersion = Number(current?.version) || 0;
     const nextVersion = currentVersion + 1;
 
