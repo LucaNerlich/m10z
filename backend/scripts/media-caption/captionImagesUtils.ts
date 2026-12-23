@@ -110,17 +110,27 @@ export function parseArgs(argv: string[]): CaptionArgs {
             return value;
         };
 
+        const takeBoolean = (): void => {
+            if (inline !== null) {
+                throw new Error(`Flag ${flag} does not accept a value`);
+            }
+        };
+
         switch (flag) {
             case '--apply':
+                takeBoolean();
                 args.apply = true;
                 break;
             case '--dry-run':
+                takeBoolean();
                 args.apply = false;
                 break;
             case '--force':
+                takeBoolean();
                 args.force = true;
                 break;
             case '--local':
+                takeBoolean();
                 args.local = true;
                 break;
             case '--limit':

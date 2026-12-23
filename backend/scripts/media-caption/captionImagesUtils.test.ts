@@ -79,6 +79,19 @@ describe('parseArgs', () => {
         expect(parseArgs(['--apply', '--dry-run']).apply).toBe(false);
     });
 
+    it('rejects inline values on boolean flags', () => {
+        expect(() => parseArgs(['--apply=false'])).toThrow(
+            /does not accept a value/
+        );
+        expect(() => parseArgs(['--force=false', '--apply'])).toThrow(
+            /does not accept a value/
+        );
+        expect(() => parseArgs(['--local=1'])).toThrow(/does not accept a value/);
+        expect(() => parseArgs(['--dry-run=true'])).toThrow(
+            /does not accept a value/
+        );
+    });
+
     it('rejects unknown flags and missing or invalid values', () => {
         expect(() => parseArgs(['--nope'])).toThrow(/Unknown argument/);
         expect(() => parseArgs(['--limit'])).toThrow(/Missing value/);
