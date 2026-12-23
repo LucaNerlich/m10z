@@ -32,7 +32,3 @@ export type StrapiCollectionResponse<TData> = {
     meta: StrapiMeta;
 };
 
-export type FetchStrapiOptions = {
-    tags?: string[];
-    revalidate?: number;
-};

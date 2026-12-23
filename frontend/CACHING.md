@@ -176,7 +176,7 @@ All fetch functions support cache configuration with both tags and revalidate pe
 - `buildArticleFeedResponse()` (`src/lib/rss/articleFeedRouteHandler.ts`): Uses `CACHE_REVALIDATE_DEFAULT` for all Strapi fetches
 - `buildAudioFeedResponse()` (`src/lib/rss/audioFeedRouteHandler.ts`): Uses `CACHE_REVALIDATE_DEFAULT` for all Strapi fetches
 
-All functions maintain backward compatibility - revalidate is optional and can be overridden via options.
+Most fetch helpers accept an optional `revalidate` override; the single-type getters (`getAbout`, `getImprint`, `getPrivacy`, `getFeedsInfo`) take no arguments and use their fixed tag/revalidate defaults.
 
 ### Invalidation Flow
 
