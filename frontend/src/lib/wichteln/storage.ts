@@ -1,5 +1,7 @@
 import {type Assignment, type Participant} from '@/app/apps/wichteln/types';
 
+import {validateProfileUrl} from './validation';
+
 /**
  * Normalize one persisted participant record. Older app versions stored
  * `steamProfileUrl` instead of `profileUrl` and may lack participant IDs;
@@ -15,11 +17,15 @@ function normalizeParticipant(value: unknown): Participant | null {
 
     const rawProfileUrl = profileUrl ?? steamProfileUrl;
     if (rawProfileUrl !== undefined && typeof rawProfileUrl !== 'string') return null;
+    const trimmedProfileUrl = typeof rawProfileUrl === 'string' ? rawProfileUrl.trim() : '';
+    const safeProfileUrl = trimmedProfileUrl && validateProfileUrl(trimmedProfileUrl) === null
+        ? trimmedProfileUrl
+        : '';
 
     return {
         id: typeof id === 'string' ? id : crypto.randomUUID(),
         name,
-        profileUrl: typeof rawProfileUrl === 'string' ? rawProfileUrl : '',
+        profileUrl: safeProfileUrl,
     };
 }
 
