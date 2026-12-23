@@ -119,7 +119,7 @@ export class AsyncTaskQueue<T, S extends StrapiLike = StrapiLike> {
         this.clearTimer();
         const base = this.options.debounceMs ?? DEFAULT_DEBOUNCE_MS;
         const delay =
-            this.consecutiveFailures > 0
+            this.backoffFailures > 0
                 ? Math.min(base * Math.pow(2, this.backoffFailures), MAX_BACKOFF_MS)
                 : base;
 
@@ -188,6 +188,7 @@ export class AsyncTaskQueue<T, S extends StrapiLike = StrapiLike> {
                     );
                     this.notifyAbandoned(failedItems, strapi);
                     this.consecutiveFailures = 0;
+                    this.backoffFailures = 0;
                 } else {
                     // Re-queue failed items for the next (backed-off) run, merging into any
                     // newer enqueue of the same key rather than silently dropping either side.
