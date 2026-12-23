@@ -32,7 +32,7 @@ function makeStrapi(articleCount: number) {
         log: {info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn()},
     };
 
-    return {strapi, articleFindMany, create};
+    return {strapi, articleFindMany, create, findFirst};
 }
 
 describe('buildAndPersistSearchIndex pagination', () => {
@@ -66,6 +66,14 @@ describe('buildAndPersistSearchIndex pagination', () => {
         for (const [params] of articleFindMany.mock.calls) {
             expect(params.sort).toBe('documentId:asc');
         }
+    });
+
+    test('loads only the version field when reading the current index', async () => {
+        const {strapi, findFirst} = makeStrapi(1);
+
+        await buildAndPersistSearchIndex(strapi as any);
+
+        expect(findFirst).toHaveBeenCalledWith({fields: ['version']});
     });
 });
 
