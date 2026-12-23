@@ -20,4 +20,4 @@ jobs:
         with:
           node-version: '24.x'
       - name: Check for unsafe SQL string building in raw calls
-        run: node scripts/check-sql-injection-patterns.mjs
+        run: node backend/scripts/check-sql-injection-patterns.mjs

@@ -21,7 +21,7 @@
  * absence.
  *
  * Usage: node backend/scripts/check-sql-injection-patterns.mjs
- * CI entry point: `scripts/check-sql-injection-patterns.mjs` at the repo root.
+ * CI entry point: `.github/workflows/security-sql-patterns.yml`.
  */
 
 import fs from 'fs';
