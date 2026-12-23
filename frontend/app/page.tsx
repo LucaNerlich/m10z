@@ -1,8 +1,6 @@
-import {Suspense} from 'react';
 import {type Metadata} from 'next';
 
 import {HomePage} from '@/src/components/HomePage';
-import {FeedSkeleton} from '@/src/components/FeedSkeleton';
 import {parsePageParam, type PageSearchParams} from '@/src/lib/params';
 import {buildStaticListMetadata} from '@/src/lib/metadata/staticListMetadata';
 
@@ -24,18 +22,18 @@ export async function generateMetadata({
 }
 
 /**
- * Wraps the HomePage component in a Suspense boundary and provides a skeleton fallback.
+ * Resolves the home feed before rendering so `notFound()` for an out-of-range
+ * page throws before any response shell is flushed (a Suspense boundary would
+ * commit a 200 shell first).
  *
- * @returns A root element with `data-homepage` containing `HomePage` rendered inside `Suspense` with `FeedSkeleton` as the fallback.
+ * @returns A root element with `data-homepage` containing `HomePage`.
  */
 export default async function HomePageWrapper({searchParams}: {searchParams?: Promise<PageSearchParams>}) {
     const sp = await Promise.resolve(searchParams ?? {});
     const page = parsePageParam(sp, {maxPage: HOME_MAX_PAGE});
     return (
         <div data-homepage>
-            <Suspense fallback={<FeedSkeleton />}>
-                <HomePage page={page} maxPage={HOME_MAX_PAGE} />
-            </Suspense>
+            <HomePage page={page} maxPage={HOME_MAX_PAGE} />
         </div>
     );
 }

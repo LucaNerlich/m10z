@@ -139,6 +139,7 @@ export async function AuthorContentPage<TItem extends {slug: string}>(props: Aut
 
     const {page: currentPage, pageCount, total} = data.pagination;
     const isOutOfRange = total > 0 && page > pageCount;
+    if (isOutOfRange) notFound();
     const prevPage = currentPage > 1 ? currentPage - 1 : null;
     const nextPage = currentPage < pageCount ? currentPage + 1 : null;
 
@@ -168,14 +169,7 @@ export async function AuthorContentPage<TItem extends {slug: string}>(props: Aut
                     </div>
                 ) : null}
 
-                {isOutOfRange ? (
-                    <div>
-                        <EmptyState message="Diese Seite existiert nicht." />
-                        <p>
-                            <Link href={buildHref(1)}>Zur ersten Seite</Link>
-                        </p>
-                    </div>
-                ) : data.items.length === 0 ? (
+                {data.items.length === 0 ? (
                     <div>
                         <EmptyState
                             message={categorySlug ? props.emptyMessageCategoryFilter : props.emptyMessageNoFilter}
