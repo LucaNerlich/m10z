@@ -73,19 +73,21 @@ export function podcastClientLabel(userAgent: string | null | undefined): string
     return capUmamiDataValue(token);
 }
 
-// Match a Range request that does not start at byte 0 (a seek/continuation). The on-site <audio>
-// element issues many such requests while seeking/buffering; counting only initial requests keeps
-// one play (or one download) from inflating the metric.
-const RANGE_CONTINUATION = /^bytes=(?!0\b)\d+-/i;
+// Match an initial Range request that starts at byte 0. The on-site <audio> element issues
+// continuation/seek (e.g. `bytes=500-`) and suffix (`bytes=-500`) requests; counting only
+// initial requests keeps one play (or one download) from inflating the metric.
+const RANGE_STARTS_AT_ZERO = /^bytes=0+\s*-/i;
 
 /**
  * Whether a request with the given `Range` header should count as a download/play. Initial requests
- * (no Range header, or a Range starting at byte 0) count; non-zero Range requests
- * (seeks/continuations) do not.
+ * (no Range header, a non-bytes Range, or a byte Range starting at byte 0) count; continuation and
+ * suffix byte Range requests (seeks/continuations/tail probes) do not.
  */
 export function shouldRecordDownloadForRange(range: string | null | undefined): boolean {
-    if (!range) return true;
-    return !RANGE_CONTINUATION.test(range.trim());
+    const trimmed = range?.trim();
+    if (!trimmed) return true;
+    if (!/^bytes=/i.test(trimmed)) return true;
+    return RANGE_STARTS_AT_ZERO.test(trimmed);
 }
 
 // Media players typically probe with `bytes=0-1`, then fetch `bytes=0-…`, and repeat on
