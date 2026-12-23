@@ -63,9 +63,11 @@ function createUmamiClient({fetchImpl, now, log} = {}) {
         try {
             const response = await fetchFn(url, {method, headers, body, redirect: 'error', signal: controller.signal});
             if (response.status === 401) {
+                await response.body?.cancel().catch(() => {});
                 return {unauthorized: true, data: null};
             }
             if (!response.ok) {
+                await response.body?.cancel().catch(() => {});
                 throw createUpstreamError(response.status);
             }
             const data = await response.json();

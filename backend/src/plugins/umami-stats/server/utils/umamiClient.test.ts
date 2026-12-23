@@ -168,6 +168,28 @@ describe('createUmamiClient.getDashboard', () => {
         await expect(client.getDashboard(CONFIG)).rejects.toMatchObject({code: 'UMAMI_UPSTREAM', status: 502});
     });
 
+    test('cancels discarded Umami response bodies on 401 and 5xx', async () => {
+        const authCancel = vi.fn().mockResolvedValue(undefined);
+        const {fetchImpl: authFetch} = setupFetch((url) => {
+            if (url.endsWith('/api/auth/login')) {
+                return {ok: false, status: 401, body: {cancel: authCancel}};
+            }
+            throw new Error(`unexpected URL: ${url}`);
+        });
+        const authClient = createUmamiClient({fetchImpl: authFetch, now: () => NOW, log: silentLog});
+        await expect(authClient.getDashboard(CONFIG)).rejects.toMatchObject({code: 'UMAMI_AUTH'});
+        expect(authCancel).toHaveBeenCalledTimes(1);
+
+        const upstreamCancel = vi.fn().mockResolvedValue(undefined);
+        const {fetchImpl: upstreamFetch} = setupFetch((url) => {
+            if (url.endsWith('/api/auth/login')) return jsonResponse({token: 'tok-1'});
+            return {ok: false, status: 500, body: {cancel: upstreamCancel}};
+        });
+        const upstreamClient = createUmamiClient({fetchImpl: upstreamFetch, now: () => NOW, log: silentLog});
+        await expect(upstreamClient.getDashboard(CONFIG)).rejects.toMatchObject({code: 'UMAMI_UPSTREAM'});
+        expect(upstreamCancel).toHaveBeenCalled();
+    });
+
     test('rejects with an upstream error on network failures', async () => {
         const fetchImpl = vi.fn(async () => {
             throw new TypeError('fetch failed');

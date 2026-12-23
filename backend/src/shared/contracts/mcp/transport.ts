@@ -156,8 +156,10 @@ export function createMcpTransport(
                 ? {signal: AbortSignal.timeout(options.timeoutMs)}
                 : {}),
         });
-        if (!response.ok)
+        if (!response.ok) {
+            await response.body?.cancel().catch(() => {});
             throw new Error(`MCP ${name} failed with HTTP ${response.status}`);
+        }
 
         const rpc = parseRpcBody(
             await response.text(),

@@ -118,6 +118,8 @@ export async function postInvalidationEvent(
                 redirect: 'error',
             });
 
+            await res.body?.cancel().catch(() => {});
+
             if (!res.ok) {
                 if (res.status >= 500) {
                     if (attempt < maxRetries - 1) {
