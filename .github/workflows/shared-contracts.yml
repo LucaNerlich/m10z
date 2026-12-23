@@ -20,6 +20,7 @@ jobs:
           node-version: '24.x'
       - name: Sync shared contracts into both workspaces
         run: |
+          test -d shared || { echo 'shared/ is missing at the repo root'; exit 1; }
           node frontend/scripts/sync-shared-contracts.mjs
           node backend/scripts/sync-shared-contracts.mjs
       - name: Check that the committed shared-contract copies match shared/
