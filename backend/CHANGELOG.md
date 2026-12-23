@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.2] - 2026-12-23
+
+### Fixed
+- Multipart uploads with a valid users-permissions JWT are accepted again; the pre-body guard now awaits the async token verify.
+- Podcast clones clear the duration when the audio file cannot be read instead of inheriting the source value.
+- Cache-invalidation coalescing unions relation slugs, and AsyncTaskQueue backoff advances after partial-success batches.
+- Caption batches fail fast on gateway errors while empty or whitespace model output still splits; boolean CLI flags reject `--flag=value`.
+- Non-OK MCP, cache-invalidation, and Umami response bodies are cancelled, and search-index saves read only the version field.
+- The SQL-injection guard catches hoisted `$queryRaw`/`$executeRaw` calls, and the redundant root wrapper is removed.
+
+### Changed
+- Updated dependencies (Strapi 5.66.0, form-data 4.0.7, tsx 4.23.16, and related packages).
+
 ## [2.1.1] - 2026-12-10
 
 ### Fixed
