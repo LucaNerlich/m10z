@@ -94,6 +94,21 @@ describe('createMcpTransport', () => {
         vi.unstubAllGlobals();
     });
 
+    test('cancels the response body on a non-OK response before throwing', async () => {
+        const cancel = vi.fn().mockResolvedValue(undefined);
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({ok: false, status: 503, body: {cancel}}),
+        );
+        const transport = createMcpTransport({
+            endpoint: 'https://cms.m10z.de/mcp',
+            token: 't',
+        });
+        await expect(transport.callTool('media_list_assets', {})).rejects.toThrow(/503/);
+        expect(cancel).toHaveBeenCalledTimes(1);
+        vi.unstubAllGlobals();
+    });
+
     test('retries transient failures and reports each retry', async () => {
         const fetchMock = vi
             .fn()
