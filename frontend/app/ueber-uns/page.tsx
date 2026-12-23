@@ -19,9 +19,7 @@ const ABOUT_DESCRIPTION_FALLBACK = 'Von und mit Mindestens 10 Zeichen. Wer wir s
  * @returns A Metadata object containing `title`, `description`, `robots` (index/follow), and `alternates.canonical`
  */
 export async function generateMetadata(): Promise<Metadata> {
-    const about = await getAbout({
-        tags: ['about', 'strapi:about'],
-    });
+    const about = await getAbout();
 
     const title = about.name;
     const description = deriveExcerpt(about.content, 160) ?? ABOUT_DESCRIPTION_FALLBACK;
@@ -42,9 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * @returns The JSX element representing the About Us page
  */
 export default async function AboutUsPage() {
-    const about = await getAbout({
-        tags: ['about', 'strapi:about'],
-    });
+    const about = await getAbout();
 
     const logoMedia = about.logo ? normalizeStrapiMedia(about.logo) : null;
     const optimizedMedia = logoMedia ? getOptimalMediaFormat(logoMedia, 'large') : undefined;

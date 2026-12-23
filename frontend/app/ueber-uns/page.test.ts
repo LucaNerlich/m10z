@@ -20,6 +20,7 @@ describe('About page metadata', () => {
 
         expect(metadata.description).toContain('Mindestens 10 Zeichen');
         expect(metadata.description).not.toContain('!Cover');
+        expect(mocks.getAbout).toHaveBeenLastCalledWith();
     });
 
     test('falls back to the fixed sentence for empty content', async () => {
@@ -30,5 +31,6 @@ describe('About page metadata', () => {
         expect(metadata.description).toBe(
             'Von und mit Mindestens 10 Zeichen. Wer wir sind und was wir machen.',
         );
+        expect(mocks.getAbout).toHaveBeenLastCalledWith();
     });
 });
