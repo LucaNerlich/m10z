@@ -64,6 +64,29 @@ describe('cacheInvalidationQueue', () => {
         expect(mocks.postInvalidationEvent).toHaveBeenCalledTimes(1);
     });
 
+    test('unions relation slugs when same-key events coalesce', async () => {
+        mocks.persistPending.mockReset().mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+        mocks.postInvalidationEvent.mockResolvedValue('delivered');
+        const {queueCacheInvalidation} = await import('./cacheInvalidationQueue');
+        queueCacheInvalidation(
+            {type: 'article', action: 'publish', slug: 'a', relations: {authors: ['old'], categories: ['news']}},
+            strapi as never,
+        );
+        queueCacheInvalidation(
+            {type: 'article', action: 'publish', slug: 'a', relations: {authors: ['new']}},
+            strapi as never,
+        );
+        await vi.advanceTimersByTimeAsync(6000);
+
+        expect(mocks.postInvalidationEvent).toHaveBeenCalledTimes(1);
+        expect(mocks.postInvalidationEvent.mock.calls[0][0].relations).toEqual({
+            authors: ['old', 'new'],
+            categories: ['news'],
+        });
+        expect(mocks.removePending).toHaveBeenCalledWith(strapi, 1);
+        expect(mocks.removePending).toHaveBeenCalledWith(strapi, 2);
+    });
+
     test('removes the durable row once the event is delivered', async () => {
         mocks.postInvalidationEvent.mockResolvedValue('delivered');
         await enqueueOne();

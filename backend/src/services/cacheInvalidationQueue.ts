@@ -14,13 +14,31 @@ function keyOf(item: QueueItem): string {
     return `${type}:${action}:${slug ?? ''}`;
 }
 
+function mergeEvents(existing: InvalidationEvent, incoming: InvalidationEvent): InvalidationEvent {
+    if (!existing.relations && !incoming.relations) return incoming;
+    const relations: Record<string, string[]> = {};
+    for (const source of [existing.relations, incoming.relations]) {
+        if (!source) continue;
+        for (const [field, slugs] of Object.entries(source)) {
+            if (!slugs) continue;
+            const merged = new Set(relations[field] ?? []);
+            for (const slug of slugs) merged.add(slug);
+            relations[field] = [...merged];
+        }
+    }
+    return {...incoming, relations};
+}
+
 const queue = new AsyncTaskQueue<QueueItem, StrapiWithDb>({
     name: 'cache-invalidation',
     keyOf,
     // Repeated events for the same key within the debounce window coalesce into one
     // delivery — but each was persisted as its own row, so every dbId must be kept to
     // be cleaned up on success, not just the most recently enqueued one.
-    merge: (existing, incoming) => ({event: incoming.event, dbIds: [...existing.dbIds, ...incoming.dbIds]}),
+    merge: (existing, incoming) => ({
+        event: mergeEvents(existing.event, incoming.event),
+        dbIds: [...existing.dbIds, ...incoming.dbIds],
+    }),
     run: async (item, strapi) => {
         const outcome = await postInvalidationEvent(item.event, strapi.log);
         // `drop` is terminal (the frontend will never accept this event); report
