@@ -46,7 +46,23 @@ export default function WichtelnPage() {
         if (!hydrated) return;
         const readStoredState = () => {
             try {
-                const parsed = parseWichtelnStorage(getItem<unknown>(STORAGE_KEY));
+                const raw = getItem<unknown>(STORAGE_KEY);
+                const parsed = parseWichtelnStorage(raw);
+                if (parsed) {
+                    // Legacy payloads lack participant ids; persist the generated
+                    // UUIDs once so later readLatest() lookups match hydrated ids.
+                    const rawParticipants = (raw as {participants?: Array<{id?: unknown}>} | null)?.participants;
+                    const needsIds =
+                        Array.isArray(rawParticipants) &&
+                        rawParticipants.some((p) => !p || typeof p.id !== 'string' || p.id === '');
+                    if (needsIds) {
+                        setItem(STORAGE_KEY, {
+                            participants: parsed.participants,
+                            assignments: parsed.assignments,
+                            timestamp: Date.now(),
+                        });
+                    }
+                }
                 setParticipants(parsed ? parsed.participants : []);
                 setAssignments(parsed ? parsed.assignments : []);
                 // State written before duplicate-name validation can hydrate with

@@ -222,6 +222,31 @@ describe('WichtelnPage destructive reset confirmation', () => {
         confirmSpy.mockRestore();
     });
 
+    test('migrates legacy participants without ids so delete still works', async () => {
+        window.localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+                participants: [{name: 'Anna', steamProfileUrl: 'https://steamcommunity.com/id/anna'}],
+                assignments: [],
+                timestamp: 1,
+            }),
+        );
+        await act(async () => {
+            root.render(<WichtelnPage />);
+        });
+        const migrated = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+        expect(typeof migrated.participants[0].id).toBe('string');
+
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+        await act(async () => {
+            click('Anna löschen');
+        });
+
+        expect(window.localStorage.getItem(STORAGE_KEY)).not.toContain('Anna');
+        expect(container.textContent).not.toContain('Anna');
+        confirmSpy.mockRestore();
+    });
+
     test('a delete confirmed after another tab wrote keeps the other tab changes', async () => {
         window.localStorage.setItem(
             STORAGE_KEY,
