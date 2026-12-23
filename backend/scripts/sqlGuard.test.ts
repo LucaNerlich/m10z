@@ -160,6 +160,24 @@ describe('check-sql-injection-patterns', () => {
         expect(findSqlInjectionIssues(source)).toHaveLength(1);
     });
 
+    test('flags a hoisted template passed to $queryRaw', () => {
+        const source = [
+            `const sql = ${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK};`,
+            `await $queryRaw(sql);`,
+        ].join('\n');
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(1);
+    });
+
+    test('flags a hoisted template passed to typed $executeRaw', () => {
+        const source = [
+            `const sql = ${TICK}SELECT * FROM t WHERE id = ${DOLLAR}{id}${TICK};`,
+            `await $executeRaw<Row>(sql);`,
+        ].join('\n');
+
+        expect(findSqlInjectionIssues(source)).toHaveLength(1);
+    });
+
     test.skipIf(process.platform === 'win32')('still scans when invoked through a symlinked path', () => {
         // `import.meta.url` is loader-resolved to a realpath while argv[1] keeps
         // the typed path, so a symlinked workspace used to make the guard exit 0
