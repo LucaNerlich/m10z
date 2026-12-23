@@ -91,16 +91,36 @@ export default function WichtelnPage() {
 
     const clearError = useCallback(() => setError(null), []);
 
+    const readLatest = useCallback((): {participants: Participant[]; assignments: Assignment[]} => {
+        try {
+            const parsed = parseWichtelnStorage(getItem<unknown>(STORAGE_KEY));
+            if (parsed) return parsed;
+        } catch {
+            // Fall back to the in-memory state when storage is unavailable.
+        }
+        return {participants, assignments};
+    }, [participants, assignments]);
+
     const addParticipant = useCallback(() => {
-        const nameError = validateName(newName) ?? validateUniqueName(participants.map((p) => p.name), newName);
+        const current = readLatest();
+        const nameError = validateName(newName) ?? validateUniqueName(current.participants.map((p) => p.name), newName);
         const profileError = validateProfileUrl(newProfileUrl);
         setFormErrors({name: nameError, profileUrl: profileError});
         if (nameError || profileError) return;
 
         if (
-            assignments.length > 0 &&
+            current.assignments.length > 0 &&
             !confirm('Die bestehenden Zuordnungen werden zurückgesetzt. Fortfahren?')
         ) {
+            return;
+        }
+
+        // The confirm dialog blocks; another tab may have written meanwhile.
+        const latest = readLatest();
+        const latestNameError =
+            validateName(newName) ?? validateUniqueName(latest.participants.map((p) => p.name), newName);
+        if (latestNameError) {
+            setFormErrors({name: latestNameError, profileUrl: null});
             return;
         }
 
@@ -109,39 +129,40 @@ export default function WichtelnPage() {
             name: newName.trim(),
             profileUrl: newProfileUrl.trim(),
         };
-        const updated = [...participants, participant];
+        const updated = [...latest.participants, participant];
         setParticipants(updated);
         setAssignments([]);
         persist(updated, []);
         setNewName('');
         setNewProfileUrl('');
         setEditingId(null);
-    }, [newName, newProfileUrl, participants, assignments, persist]);
+    }, [newName, newProfileUrl, readLatest, persist]);
 
     const updateParticipant = useCallback(
         (id: string) => {
+            const latest = readLatest();
             const nameError =
                 validateName(newName) ??
                 validateUniqueName(
-                    participants.filter((p) => p.id !== id).map((p) => p.name),
+                    latest.participants.filter((p) => p.id !== id).map((p) => p.name),
                     newName,
                 );
             const profileError = validateProfileUrl(newProfileUrl);
             setFormErrors({name: nameError, profileUrl: profileError});
             if (nameError || profileError) return;
 
-            const updated = participants.map((p) =>
+            const updated = latest.participants.map((p) =>
                 p.id === id
                     ? {...p, name: newName.trim(), profileUrl: newProfileUrl.trim()}
                     : p
             );
             setParticipants(updated);
-            persist(updated, assignments);
+            persist(updated, latest.assignments);
             setNewName('');
             setNewProfileUrl('');
             setEditingId(null);
         },
-        [newName, newProfileUrl, participants, assignments, persist]
+        [newName, newProfileUrl, readLatest, persist]
     );
 
     const deleteParticipant = useCallback(
@@ -152,7 +173,9 @@ export default function WichtelnPage() {
                 : `"${participant?.name ?? 'Teilnehmer'}" löschen?`;
             if (!confirm(message)) return;
 
-            const updated = participants.filter((p) => p.id !== id);
+            // The confirm dialog blocks; re-read so a concurrent tab's write survives.
+            const latest = readLatest();
+            const updated = latest.participants.filter((p) => p.id !== id);
             setParticipants(updated);
             setAssignments([]);
             persist(updated, []);
@@ -163,7 +186,7 @@ export default function WichtelnPage() {
                 setFormErrors({});
             }
         },
-        [participants, assignments, persist, editingId]
+        [participants, assignments, readLatest, persist, editingId]
     );
 
     const startEdit = useCallback(
@@ -184,20 +207,22 @@ export default function WichtelnPage() {
     }, []);
 
     const handleShuffle = useCallback(() => {
-        const duplicateError = duplicateNameError(participants.map((p) => p.name));
+        const latest = readLatest();
+        const duplicateError = duplicateNameError(latest.participants.map((p) => p.name));
         if (duplicateError) {
             setError(duplicateError);
             return;
         }
         clearError();
-        if (participants.length < 2) {
+        if (latest.participants.length < 2) {
             setError('Mindestens 2 Teilnehmer für die Zuordnung erforderlich.');
             return;
         }
-        const result = shuffleAndAssign(participants);
+        const result = shuffleAndAssign(latest.participants);
+        setParticipants(latest.participants);
         setAssignments(result);
-        persist(participants, result);
-    }, [participants, persist, clearError]);
+        persist(latest.participants, result);
+    }, [readLatest, persist, clearError]);
 
     const handleExport = useCallback(() => {
         downloadMarkdown(participants, assignments);
@@ -205,9 +230,11 @@ export default function WichtelnPage() {
 
     const handleResetAssignments = useCallback(() => {
         if (!confirm('Zuordnungen zurücksetzen?')) return;
+        const latest = readLatest();
+        setParticipants(latest.participants);
         setAssignments([]);
-        persist(participants, []);
-    }, [participants, persist]);
+        persist(latest.participants, []);
+    }, [readLatest, persist]);
 
     const handleClearAll = useCallback(() => {
         if (!confirm('Alle Daten löschen? Dies kann nicht rückgängig gemacht werden.'))

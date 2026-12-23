@@ -222,6 +222,43 @@ describe('WichtelnPage destructive reset confirmation', () => {
         confirmSpy.mockRestore();
     });
 
+    test('a delete confirmed after another tab wrote keeps the other tab changes', async () => {
+        window.localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+                participants: [{id: 'a', name: 'Alice', profileUrl: ''}],
+                assignments: [],
+                timestamp: 1,
+            }),
+        );
+        await act(async () => {
+            root.render(<WichtelnPage />);
+        });
+
+        const confirmSpy = vi.spyOn(window, 'confirm').mockImplementation(() => {
+            window.localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({
+                    participants: [
+                        {id: 'a', name: 'Alice', profileUrl: ''},
+                        {id: 'b', name: 'Bob', profileUrl: ''},
+                    ],
+                    assignments: [],
+                    timestamp: 2,
+                }),
+            );
+            return true;
+        });
+        await act(async () => {
+            click('Alice löschen');
+        });
+
+        const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+        expect(saved.participants.map((p: {name: string}) => p.name)).toEqual(['Bob']);
+        expect(container.textContent).toContain('Bob');
+        confirmSpy.mockRestore();
+    });
+
     test('cancelling a delete keeps the participant and the draw', async () => {
         window.localStorage.setItem(STORAGE_KEY, DRAW);
         await act(async () => {
