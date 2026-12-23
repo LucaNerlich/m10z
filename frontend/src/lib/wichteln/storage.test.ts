@@ -51,6 +51,22 @@ describe('parseWichtelnStorage', () => {
         ]);
     });
 
+    test('clears hydrated profile URLs that fail validation', () => {
+        const parsed = parseWichtelnStorage({
+            participants: [
+                {id: 'a', name: 'Anna', profileUrl: 'https://evil.example/phish'},
+                {id: 'b', name: 'Ben', profileUrl: 'javascript:alert(1)'},
+                {id: 'c', name: 'Cara', profileUrl: 'https://www.gog.com/u/cara'},
+            ],
+            assignments: [],
+        });
+        expect(parsed?.participants.map((participant) => participant.profileUrl)).toEqual([
+            '',
+            '',
+            'https://www.gog.com/u/cara',
+        ]);
+    });
+
     test('rejects non-object payloads', () => {
         expect(parseWichtelnStorage(null)).toBeNull();
         expect(parseWichtelnStorage('nope')).toBeNull();
