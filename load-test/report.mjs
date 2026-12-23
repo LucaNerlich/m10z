@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises';
 
+import {ENDPOINT_NAMES, failureMetricKey} from './lib/endpoints.mjs';
+
 function fmtMs(ms) {
   if (ms == null) return 'n/a';
   const n = Number(ms);
@@ -101,14 +103,7 @@ const approxNon2xx3xx = (total4xx != null || total5xx != null) ? (Number(total4x
 const approxNon2xx3xxRate = (approxNon2xx3xx != null && httpReqs != null) ? (Number(approxNon2xx3xx) / Number(httpReqs)) : null;
 
 // Failures by endpoint name (from explicit counters)
-const failByNameCounters = [
-  {key: 'm10z_fail_home', label: 'home'},
-  {key: 'm10z_fail_articles', label: 'articles'},
-  {key: 'm10z_fail_podcasts', label: 'podcasts'},
-  {key: 'm10z_fail_api_contentfeed', label: 'api_contentfeed'},
-  {key: 'm10z_fail_api_search', label: 'api_search'},
-  {key: 'm10z_fail_audiofeed_xml', label: 'audiofeed_xml'},
-];
+const failByNameCounters = ENDPOINT_NAMES.map((name) => ({key: failureMetricKey(name), label: name}));
 
 const failByNameRows = failByNameCounters
   .map((c) => ({...c, count: getCounterCount(getMetric(metrics, c.key))}))
