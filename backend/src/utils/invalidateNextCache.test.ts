@@ -52,6 +52,32 @@ describe('postInvalidationEvent', () => {
         expect(JSON.parse(init.body)).toEqual(event);
     });
 
+    test('cancels the response body on success and on every retryable error', async () => {
+        stubConfiguredEnv();
+        const successCancel = vi.fn().mockResolvedValue(undefined);
+        const fetchMock = vi.fn().mockResolvedValue({ok: true, status: 200, statusText: 'OK', body: {cancel: successCancel}});
+        vi.stubGlobal('fetch', fetchMock);
+
+        expect(await postInvalidationEvent(event, logger)).toBe('delivered');
+        expect(successCancel).toHaveBeenCalledTimes(1);
+
+        vi.useFakeTimers();
+        try {
+            const errorCancel = vi.fn().mockResolvedValue(undefined);
+            const errorFetch = vi
+                .fn()
+                .mockResolvedValue({ok: false, status: 503, statusText: 'Unavailable', body: {cancel: errorCancel}});
+            vi.stubGlobal('fetch', errorFetch);
+
+            const promise = postInvalidationEvent(event, logger, 3);
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(await promise).toBe('retry');
+            expect(errorCancel).toHaveBeenCalledTimes(3);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test('does not retry on a 4xx client error', async () => {
         stubConfiguredEnv();
         const fetchMock = vi.fn().mockResolvedValue(new Response(null, {status: 404, statusText: 'Not Found'}));
