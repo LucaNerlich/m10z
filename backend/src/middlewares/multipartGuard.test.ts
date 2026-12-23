@@ -82,7 +82,7 @@ describe('multipartGuard middleware', () => {
                 service: (name: string) =>
                     name === 'jwt'
                         ? {
-                              verify: (token: string) =>
+                              verify: async (token: string) =>
                                   token === 'user-token' ? {id: 7} : (() => {
                                       throw new Error('invalid jwt');
                                   })(),

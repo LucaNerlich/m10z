@@ -33,7 +33,7 @@ type UploadAuthStrapi = {
         } | null>;
     } | null;
     plugin?: (name: string) => {
-        service?: (name: string) => {verify?: (token: string) => unknown} | null;
+        service?: (name: string) => {verify?: (token: string) => Promise<unknown> | unknown} | null;
     } | null;
     db?: {
         query?: (uid: string) => {
@@ -108,7 +108,7 @@ export async function hasVerifiedUploadCredential(token: string | null): Promise
     const jwtService = strapi.plugin?.('users-permissions')?.service?.('jwt');
     if (jwtService?.verify) {
         try {
-            const payload = jwtService.verify(token) as {id?: string | number} | null;
+            const payload = (await jwtService.verify(token)) as {id?: string | number} | null;
             const id = payload?.id;
             if (id !== undefined && id !== null) {
                 const user = await strapi.db
