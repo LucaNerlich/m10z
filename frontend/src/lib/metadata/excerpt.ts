@@ -1,9 +1,6 @@
 const DEFAULT_MAX_CHARS = 155;
 
 const MARKDOWN_STRIPPERS: Array<[RegExp, string]> = [
-    [/```[\s\S]*?```/g, ' '],
-    [/!\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)/g, ' '],
-    [/\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, '$1'],
     [/<[^>]+>/g, ' '],
     [/^>+\s?/gm, ''],
     [/^#{1,6}\s+/gm, ''],
@@ -46,9 +43,74 @@ function maskCodeSpans(input: string): {masked: string; spans: string[]} {
     return {masked, spans};
 }
 
+/** Index of the closing `]` for a label starting after `[`, honoring backslash escapes. */
+function findLabelEnd(input: string, start: number): number {
+    for (let i = start; i < input.length; i += 1) {
+        if (input[i] === '\\') {
+            i += 1;
+            continue;
+        }
+        if (input[i] === ']') return i;
+    }
+    return -1;
+}
+
+/** Index of the `)` closing a link destination starting after `(`, honoring nesting and escapes. */
+function findDestinationEnd(input: string, start: number): number {
+    let depth = 1;
+    for (let i = start; i < input.length; i += 1) {
+        const char = input[i];
+        if (char === '\\') {
+            i += 1;
+            continue;
+        }
+        if (char === '(') depth += 1;
+        else if (char === ')') {
+            depth -= 1;
+            if (depth === 0) return i;
+        }
+    }
+    return -1;
+}
+
+/** Replace Markdown links with their label text and drop images, with balanced destinations. */
+function stripLinksAndImages(input: string): string {
+    let out = '';
+    let i = 0;
+    while (i < input.length) {
+        const isImage = input[i] === '!' && input[i + 1] === '[';
+        const isLink = !isImage && input[i] === '[';
+        if (!isImage && !isLink) {
+            out += input[i];
+            i += 1;
+            continue;
+        }
+        const labelStart = isImage ? i + 2 : i + 1;
+        const labelEnd = findLabelEnd(input, labelStart);
+        if (labelEnd === -1 || input[labelEnd + 1] !== '(') {
+            out += input[i];
+            i += 1;
+            continue;
+        }
+        const destinationEnd = findDestinationEnd(input, labelEnd + 2);
+        if (destinationEnd === -1) {
+            out += input[i];
+            i += 1;
+            continue;
+        }
+        if (isLink) out += input.slice(labelStart, labelEnd);
+        else out += ' ';
+        i = destinationEnd + 1;
+    }
+    return out;
+}
+
 export function stripMarkdown(input: string): string {
-    const {masked, spans} = maskCodeSpans(input);
-    let out = masked;
+    // Fenced blocks are stripped before inline-code masking so the triple-backtick
+    // fence is still visible to the fence pattern.
+    const withoutFences = input.replace(/```[\s\S]*?```/g, ' ');
+    const {masked, spans} = maskCodeSpans(withoutFences);
+    let out = stripLinksAndImages(masked);
     for (const [pattern, replacement] of MARKDOWN_STRIPPERS) {
         out = out.replace(pattern, replacement);
     }

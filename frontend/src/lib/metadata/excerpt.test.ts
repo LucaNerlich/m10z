@@ -38,6 +38,12 @@ describe('deriveExcerpt', () => {
         expect(
             deriveExcerpt('[Wikipedia](https://en.wikipedia.org/wiki/Foo_(bar)) Text'),
         ).toBe('Wikipedia Text');
+        expect(deriveExcerpt('[Foo](https://x/a_(b_(c))) Text')).toBe('Foo Text');
+        expect(deriveExcerpt('[Foo](https://x/a_\\(b\\)c) Text')).toBe('Foo Text');
+    });
+
+    test('strips fenced code blocks before masking inline code', () => {
+        expect(deriveExcerpt('Intro\n\n```js\nconst x = 1;\n```\n\nAfter')).toBe('Intro After');
     });
 
     test('still strips emphasis with nested markers and emphasis wrapping snake_case', () => {
