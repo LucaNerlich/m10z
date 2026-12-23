@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 
 import {describe, expect, test} from 'vitest';
 
-// The guard is a plain ESM script in this workspace (the repo-root wrapper
-// `scripts/check-sql-injection-patterns.mjs` is what CI runs); it exports its
+// The guard is a plain ESM script in this workspace; CI runs it directly
+// through `.github/workflows/security-sql-patterns.yml`. It exports its
 // detector and only runs the repo scan when invoked as a script.
 import {findSqlInjectionIssues} from './check-sql-injection-patterns.mjs';
 
