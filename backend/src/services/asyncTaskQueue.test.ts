@@ -63,7 +63,11 @@ describe('AsyncTaskQueue', () => {
 
         // Round 2: 'bad' alone fails -> counter 1. The pre-fix code abandoned here
         // (counter 2), so the call count is the assertion that tells them apart.
-        await vi.advanceTimersByTimeAsync(200);
+        // The failed item must back off 100 * 2^1 = 200ms, not retry at the base
+        // debounce, even though consecutiveFailures reset to 0.
+        await vi.advanceTimersByTimeAsync(199);
+        expect(run).toHaveBeenCalledTimes(2);
+        await vi.advanceTimersByTimeAsync(1);
         expect(run).toHaveBeenCalledTimes(3);
         expect(onAbandoned).not.toHaveBeenCalled();
 
