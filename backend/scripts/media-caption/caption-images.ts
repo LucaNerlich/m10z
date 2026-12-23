@@ -312,6 +312,14 @@ type BatchContext = {
 
 type AssetFailure = {asset: McpAsset; error: string};
 
+/** Model output that could not be parsed; the only failure worth splitting for. */
+class ModelOutputError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'ModelOutputError';
+    }
+}
+
 async function analyzeBatch(
     batch: PreparedImage[],
     ctx: BatchContext
@@ -335,10 +343,15 @@ async function analyzeBatch(
     ctx.usage.completionTokens += result.usage?.completion_tokens ?? 0;
     ctx.usage.requests += 1;
 
-    return {
-        proposals: parseProposals(extractJsonObject(result.text)),
-        truncated: result.finishReason === 'length',
-    };
+    let batchProposals: CaptionProposal[];
+    try {
+        batchProposals = parseProposals(extractJsonObject(result.text));
+    } catch (error) {
+        throw new ModelOutputError(errorMessage(error));
+    }
+
+    const truncated = result.finishReason === 'length';
+    return {proposals: batchProposals, truncated};
 }
 
 /**
@@ -391,6 +404,15 @@ async function analyzeWithSplit(
             queue.unshift(missing.slice(mid));
             queue.unshift(missing.slice(0, mid));
         } catch (error) {
+            if (!(error instanceof ModelOutputError)) {
+                for (const item of current) {
+                    failures.push({
+                        asset: item.asset,
+                        error: errorMessage(error),
+                    });
+                }
+                continue;
+            }
             if (current.length === 1) {
                 failures.push({
                     asset: current[0].asset,
