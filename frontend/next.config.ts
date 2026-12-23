@@ -1,5 +1,6 @@
 import type {NextConfig} from 'next';
 import {allowLocalImageIp, getCspImageSources, getRemotePatterns} from '@/src/lib/image';
+import {deriveDownloadCspOrigins, deriveUmamiCspOrigin} from '@/src/lib/security/cspOrigins';
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -58,6 +59,9 @@ const nextConfig: NextConfig = {
             }
         })();
 
+        const umamiOriginForCsp = deriveUmamiCspOrigin(process.env.NEXT_PUBLIC_UMAMI_URL);
+        const downloadOriginsForCsp = deriveDownloadCspOrigins(process.env.PODCAST_DOWNLOAD_ALLOWED_HOSTS);
+
         // Mirror Next/Image remote hostnames in CSP. In production, we only allow HTTPS sources here.
         // Emit both the bare host and its `*.` form: CSP host-sources are exact, so the
         // bare host alone would block subdomain images the optimizer accepts (Fancybox zoom).
@@ -85,9 +89,9 @@ const nextConfig: NextConfig = {
                 "'self'",
                 "'unsafe-inline'",
                 "'unsafe-eval'",
-                'https://umami.m10z.de',
                 'https://www.youtube.com',
                 'https://s.ytimg.com',
+                ...(umamiOriginForCsp ? [umamiOriginForCsp] : []),
                 ...PODLOVE_CDN_HOSTS,
             ]).join(' ')}`,
             "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com",
@@ -108,7 +112,8 @@ const nextConfig: NextConfig = {
             ]).join(' ')}`,
             `connect-src ${unique([
                 "'self'",
-                'https://umami.m10z.de',
+                ...(umamiOriginForCsp ? [umamiOriginForCsp] : []),
+                ...downloadOriginsForCsp,
                 'https://*.googlevideo.com',
                 // Service workers and fetch() use connect-src (not media-src) when loading Strapi uploads.
                 ...(strapiOriginForCsp ? [strapiOriginForCsp] : []),
@@ -119,6 +124,7 @@ const nextConfig: NextConfig = {
                 "'self'",
                 // Allow media from configured Strapi origin (e.g. http://localhost:1337 in local prod-like setups).
                 ...(strapiOriginForCsp ? [strapiOriginForCsp] : []),
+                ...downloadOriginsForCsp,
                 'https://*.googlevideo.com',
             ]).join(' ')}`,
             `style-src ${unique(["'self'", "'unsafe-inline'", ...PODLOVE_CDN_HOSTS]).join(' ')}`,
