@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import {notFound} from 'next/navigation';
 import {getImageProps} from 'next/image';
 import {BookIcon, MusicNoteIcon} from '@phosphor-icons/react/dist/ssr';
 
@@ -88,16 +89,7 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
     }
 
     if (data && data.items.length === 0 && data.pagination.total > 0 && page > data.pagination.pageCount) {
-        return (
-            <div className={styles.page}>
-                <Card variant="empty" className={styles.statePanel}>
-                    <p>Diese Seite existiert nicht.</p>
-                    <Link href="/" style={{marginTop: '1rem', padding: '0.5rem 1rem', display: 'inline-block'}}>
-                        Zur ersten Seite
-                    </Link>
-                </Card>
-            </div>
-        );
+        notFound();
     }
 
     if (!data || data.items.length === 0) {

@@ -4,6 +4,11 @@ import {afterEach, describe, expect, test, vi} from 'vitest';
 const {buildContentFeed} = vi.hoisted(() => ({buildContentFeed: vi.fn()}));
 
 vi.mock('@/src/lib/contentFeed', () => ({buildContentFeed}));
+vi.mock('next/navigation', () => ({
+    notFound: () => {
+        throw new Error('NEXT_NOT_FOUND');
+    },
+}));
 
 // Render next/image's getImageProps as plain props so the test can inspect
 // which image ends up in which slot.
@@ -61,6 +66,16 @@ describe('HomePage', () => {
         const html = renderToStaticMarkup(await HomePage({page: 1}));
 
         expect(html.match(/<img /g)).toHaveLength(2);
+    });
+
+    test('returns notFound for a page past the end of the feed', async () => {
+        buildContentFeed.mockResolvedValue({
+            items: [],
+            pagination: {page: 50, pageSize: 10, pageCount: 2, total: 12},
+            hasNextPage: false,
+        });
+
+        await expect(HomePage({page: 50})).rejects.toThrow('NEXT_NOT_FOUND');
     });
 
     test('marks only the first card image as eager', async () => {
