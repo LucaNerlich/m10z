@@ -5,7 +5,6 @@ import {CACHE_REVALIDATE_DEFAULT} from '@/src/lib/cache/constants';
 import {routes} from '@/src/lib/routes';
 import {ABOUT_PAGE_TAG, ABOUT_TAG, LEGAL_TAGS, feedSourceTag} from '@/src/lib/shared/contracts/strapi-contract/tags';
 import {fetchStrapiSingle} from '@/src/lib/strapi/contentAccess';
-import {type FetchStrapiOptions} from '@/src/lib/strapi/responses';
 import type {StrapiMediaRef} from '@/src/lib/strapi/media';
 import {transientPageFallback} from '@/src/lib/transientPageFallback';
 
@@ -53,7 +52,6 @@ function assertIsLegalDoc(data: unknown): asserts data is StrapiLegalDoc {
 
 async function getLegalDocWithFallback(
     kind: 'imprint' | 'privacy',
-    options: FetchStrapiOptions = {},
 ): Promise<StrapiLegalDoc> {
     const nowIso = new Date().toISOString();
     const fallback: StrapiLegalDoc = {
@@ -71,8 +69,8 @@ async function getLegalDocWithFallback(
 
     try {
         const res = await fetchStrapiSingle<StrapiLegalDoc>(kind, '', {
-            ...options,
-            tags: options.tags ?? [...LEGAL_TAGS],
+            tags: [...LEGAL_TAGS],
+            revalidate: CACHE_REVALIDATE_DEFAULT,
         });
         assertIsLegalDoc(res.data);
         return res.data;
@@ -88,18 +86,12 @@ async function getLegalDocWithFallback(
     }
 }
 
-export const getImprint = cache(async (options: FetchStrapiOptions = {}) => {
-    return getLegalDocWithFallback('imprint', {
-        ...options,
-        revalidate: options.revalidate ?? CACHE_REVALIDATE_DEFAULT,
-    });
+export const getImprint = cache(async () => {
+    return getLegalDocWithFallback('imprint');
 });
 
-export const getPrivacy = cache(async (options: FetchStrapiOptions = {}) => {
-    return getLegalDocWithFallback('privacy', {
-        ...options,
-        revalidate: options.revalidate ?? CACHE_REVALIDATE_DEFAULT,
-    });
+export const getPrivacy = cache(async () => {
+    return getLegalDocWithFallback('privacy');
 });
 
 function assertIsAbout(data: unknown): asserts data is StrapiAbout {
@@ -114,7 +106,7 @@ function assertIsAbout(data: unknown): asserts data is StrapiAbout {
     }
 }
 
-async function getAboutWithFallback(options: FetchStrapiOptions = {}): Promise<StrapiAbout> {
+async function getAboutWithFallback(): Promise<StrapiAbout> {
     const nowIso = new Date().toISOString();
     const fallback: StrapiAbout = {
         id: -1,
@@ -136,8 +128,8 @@ async function getAboutWithFallback(options: FetchStrapiOptions = {}): Promise<S
             {encodeValuesOnly: true},
         );
         const res = await fetchStrapiSingle<StrapiAbout>('about', query, {
-            ...options,
-            tags: options.tags ?? [ABOUT_TAG, ABOUT_PAGE_TAG],
+            tags: [ABOUT_TAG, ABOUT_PAGE_TAG],
+            revalidate: CACHE_REVALIDATE_DEFAULT,
         });
         assertIsAbout(res.data);
         return res.data;
@@ -147,11 +139,8 @@ async function getAboutWithFallback(options: FetchStrapiOptions = {}): Promise<S
     }
 }
 
-export const getAbout = cache(async (options: FetchStrapiOptions = {}) => {
-    return getAboutWithFallback({
-        ...options,
-        revalidate: options.revalidate ?? CACHE_REVALIDATE_DEFAULT,
-    });
+export const getAbout = cache(async () => {
+    return getAboutWithFallback();
 });
 
 function assertIsFeeds(data: unknown): asserts data is StrapiFeedsInfo {
@@ -172,7 +161,7 @@ function feedsContentToString(content: unknown): string {
     return typeof content === 'string' ? content : '';
 }
 
-async function getFeedsInfoWithFallback(options: FetchStrapiOptions = {}): Promise<StrapiFeedsInfo> {
+async function getFeedsInfoWithFallback(): Promise<StrapiFeedsInfo> {
     // Use the shared site URL: every other site-URL site guards this, and the
     // fallback is exactly when the CMS is unreachable, so an unset
     // NEXT_PUBLIC_DOMAIN must not render literal `undefined/rss.xml` links.
@@ -195,8 +184,8 @@ async function getFeedsInfoWithFallback(options: FetchStrapiOptions = {}): Promi
 
     try {
         const res = await fetchStrapiSingle<StrapiFeedsInfo>('about-feed', '', {
-            ...options,
-            tags: options.tags ?? [feedSourceTag('article')],
+            tags: [feedSourceTag('article')],
+            revalidate: CACHE_REVALIDATE_DEFAULT,
         });
         assertIsFeeds(res.data);
         return {
@@ -209,9 +198,6 @@ async function getFeedsInfoWithFallback(options: FetchStrapiOptions = {}): Promi
     }
 }
 
-export const getFeedsInfo = cache(async (options: FetchStrapiOptions = {}) => {
-    return getFeedsInfoWithFallback({
-        ...options,
-        revalidate: options.revalidate ?? CACHE_REVALIDATE_DEFAULT,
-    });
+export const getFeedsInfo = cache(async () => {
+    return getFeedsInfoWithFallback();
 });

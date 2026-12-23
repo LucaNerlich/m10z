@@ -12,9 +12,7 @@ export const metadata: Metadata = buildStaticListMetadata({
 });
 
 export default async function PrivacyPage() {
-    const privacy = await getPrivacy({
-        tags: ['legal', 'privacy'],
-    });
+    const privacy = await getPrivacy();
 
     return (
         <div data-list-page>

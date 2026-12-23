@@ -11,9 +11,7 @@ export const metadata: Metadata = buildStaticListMetadata({
 });
 
 export default async function ImprintPage() {
-    const imprint = await getImprint({
-        tags: ['legal', 'imprint'],
-    });
+    const imprint = await getImprint();
 
     return (
         <div data-list-page>
