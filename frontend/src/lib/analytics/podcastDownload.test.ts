@@ -76,6 +76,7 @@ describe('shouldRecordDownloadForRange', () => {
         ['bytes=0-1023', true],
         ['bytes=0-50,100-150', true],
         ['  bytes=0-  ', true],
+        ['bytes=-500', false],
         ['bytes=1-', false],
         ['bytes=500-', false],
         ['bytes=1024-2047', false],
