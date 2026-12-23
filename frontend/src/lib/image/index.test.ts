@@ -26,11 +26,11 @@ describe('resolveStrapiImageUrl', () => {
     });
 
     test('falls back to NEXT_PUBLIC_STRAPI_URL when STRAPI_URL is empty', () => {
-        vi.stubEnv('STRAPI_URL', '');
-        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', 'https://cms.m10z.de');
+        vi.stubEnv('STRAPI_URL', '   ');
+        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', 'http://127.0.0.1:1338');
 
-        expect(resolveStrapiImageUrl('/uploads/a.jpg')).toBe('https://cms.m10z.de/uploads/a.jpg');
-        expect(getRemotePatterns().some((pattern) => pattern.hostname === 'cms.m10z.de')).toBe(true);
+        expect(resolveStrapiImageUrl('/uploads/a.jpg')).toBe('http://127.0.0.1:1338/uploads/a.jpg');
+        expect(getRemotePatterns()).toContainEqual({protocol: 'http', hostname: '127.0.0.1', port: '1338'});
     });
 
     test('throws for relative paths when no base URL is configured', () => {

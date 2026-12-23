@@ -13,7 +13,7 @@ import {mediaUrlToAbsolute, normalizeStrapiMedia, type StrapiMediaRef} from '@/s
 // identical and live here once instead of being mirrored per handler.
 
 // One resolution of the public site origin for both feeds.
-export const FEED_SITE_URL = normalizeBaseUrl(process.env.NEXT_PUBLIC_DOMAIN ?? 'https://m10z.de');
+export const FEED_SITE_URL = normalizeBaseUrl(process.env.NEXT_PUBLIC_DOMAIN?.trim() || 'https://m10z.de');
 
 // The channel single-type populate is identical for both feeds.
 export const FEED_CHANNEL_SINGLE_QUERY = qs.stringify(

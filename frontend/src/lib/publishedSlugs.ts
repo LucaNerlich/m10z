@@ -20,7 +20,7 @@ async function collectPublishedSlugs(
     // A CMS-less build (CI) has nothing to fetch; keep prerendering. A
     // configured but failing CMS is the case that must not cache truncation.
     const cmsConfigured = Boolean(
-        process.env.STRAPI_URL || process.env.NEXT_PUBLIC_STRAPI_URL,
+        process.env.STRAPI_URL?.trim() || process.env.NEXT_PUBLIC_STRAPI_URL?.trim(),
     );
     const pageSize = 100;
     let page = 1;
