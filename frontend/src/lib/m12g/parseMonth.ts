@@ -61,6 +61,9 @@ function parseGameLine(line: string, monthId: string): M12GGame {
     const trimmedName = rawName.trim();
     const earlyAccess = EARLY_ACCESS_REGEX.test(trimmedName);
     const name = earlyAccess ? trimmedName.replace(EARLY_ACCESS_REGEX, '') : trimmedName;
+    if (name.trim() === '') {
+        throw new M12GParseError(monthId, `empty game name in line: ${line}`);
+    }
     const votes = voteValue ? Number.parseInt(voteValue, 10) : 0;
     if (Number.isNaN(votes) || votes < 0) {
         throw new M12GParseError(monthId, `invalid vote count for '${name}': ${voteValue}`);
@@ -70,12 +73,18 @@ function parseGameLine(line: string, monthId: string): M12GGame {
 
 function parseGames(body: string, monthId: string): M12GGame[] {
     const games: M12GGame[] = [];
+    const seenNames = new Set<string>();
     for (const line of body.split('\n')) {
         if (line.trim() === '') continue;
         // Every non-blank line must reach parseGameLine so a missing or
         // unsupported marker (`+`, `1.`, no space after `*`) fails loudly:
         // silently skipping it would publish a month with a missing game.
-        games.push(parseGameLine(line, monthId));
+        const game = parseGameLine(line, monthId);
+        if (seenNames.has(game.name)) {
+            throw new M12GParseError(monthId, `duplicate game: '${game.name}'`);
+        }
+        seenNames.add(game.name);
+        games.push(game);
     }
     games.sort((a, b) => b.votes - a.votes);
     return games;
