@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import {absoluteRoute, routes} from './routes';
 
@@ -17,6 +17,18 @@ describe('routes', () => {
         expect(routes.podcast('ep-42')).toBe('/podcasts/ep-42');
         expect(routes.category('news')).toBe('/kategorien/news');
         expect(routes.author('luca')).toBe('/team/luca');
+    });
+
+    test('falls back to the default site URL when NEXT_PUBLIC_DOMAIN is empty', async () => {
+        vi.stubEnv('NEXT_PUBLIC_DOMAIN', '  ');
+        vi.resetModules();
+        try {
+            const fresh = await import('./routes');
+            expect(fresh.routes.siteUrl).toBe('https://m10z.de');
+        } finally {
+            vi.unstubAllEnvs();
+            vi.resetModules();
+        }
     });
 });
 

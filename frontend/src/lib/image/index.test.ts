@@ -25,6 +25,14 @@ describe('resolveStrapiImageUrl', () => {
         expect(resolveStrapiImageUrl('uploads/a.jpg')).toBe('https://cms.m10z.de/uploads/a.jpg');
     });
 
+    test('falls back to NEXT_PUBLIC_STRAPI_URL when STRAPI_URL is empty', () => {
+        vi.stubEnv('STRAPI_URL', '');
+        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', 'https://cms.m10z.de');
+
+        expect(resolveStrapiImageUrl('/uploads/a.jpg')).toBe('https://cms.m10z.de/uploads/a.jpg');
+        expect(getRemotePatterns().some((pattern) => pattern.hostname === 'cms.m10z.de')).toBe(true);
+    });
+
     test('throws for relative paths when no base URL is configured', () => {
         vi.stubEnv('STRAPI_URL', undefined);
         vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', undefined);

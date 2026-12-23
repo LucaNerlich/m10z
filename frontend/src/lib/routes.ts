@@ -1,4 +1,4 @@
-const SITE_URL = (process.env.NEXT_PUBLIC_DOMAIN ?? 'https://m10z.de').replace(/\/+$/, '');
+const SITE_URL = (process.env.NEXT_PUBLIC_DOMAIN?.trim() || 'https://m10z.de').replace(/\/+$/, '');
 
 function ensureLeadingSlash(path: string): string {
     if (!path) return '/';
