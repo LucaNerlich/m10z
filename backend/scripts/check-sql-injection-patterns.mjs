@@ -219,7 +219,7 @@ function findHoistedSqlTemplates(filePath, text) {
         // keeps fixture strings (and unrelated hoisted templates) out.
         const name = m[1].replace(/\$/g, '\\$');
         const usage = new RegExp(
-            `\\.(?:raw|query|whereRaw|selectRaw|havingRaw|orderByRaw|groupByRaw|joinRaw)(?:<[^()]*?>)?\\s*\\(\\s*${name}\\s*[,)]`,
+            `(?:\\.(?:raw|query|whereRaw|selectRaw|havingRaw|orderByRaw|groupByRaw|joinRaw)|\\$(?:query|execute)Raw)(?:<[^()]*?>)?\\s*\\(\\s*${name}\\s*[,)]`,
         );
         if (!usage.test(text)) continue;
         const line = text.slice(0, openTick).split('\n').length;
