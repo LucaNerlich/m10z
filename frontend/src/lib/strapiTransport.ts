@@ -171,6 +171,7 @@ async function fetchOnce<T>(req: StrapiRequest, url: URL, timeout: number): Prom
             code?: string;
             cause?: Error & {
                 code?: string;
+                name?: string;
                 bytesRead?: number;
                 bytesWritten?: number;
                 localAddress?: string;
@@ -178,15 +179,29 @@ async function fetchOnce<T>(req: StrapiRequest, url: URL, timeout: number): Prom
             };
         };
 
+        const TRANSIENT_CODES = new Set([
+            'UND_ERR_SOCKET',
+            'ECONNRESET',
+            'ECONNREFUSED',
+            'UND_ERR_CONNECT_TIMEOUT',
+            'UND_ERR_HEADERS_TIMEOUT',
+            'UND_ERR_BODY_TIMEOUT',
+            'ETIMEDOUT',
+            'EAI_AGAIN',
+        ]);
         const errorCode = err.code || err.cause?.code;
+        const causeText = [err.cause?.name, err.cause?.message].filter(Boolean).join(' ');
         const isSocketError =
-            errorCode === 'UND_ERR_SOCKET' || errorCode === 'ECONNRESET' || errorCode === 'ECONNREFUSED';
+            (errorCode !== undefined && TRANSIENT_CODES.has(errorCode)) ||
+            /und_err_(?:connect|headers|body)_timeout|etimedout|eai_again|connect timeout/i.test(causeText);
+
+        const reportedCode = errorCode ?? 'TRANSIENT_CONNECTION';
 
         if (isSocketError) {
             console.error(
                 JSON.stringify({
                     error: err.message,
-                    errorCode: errorCode || 'UNKNOWN_SOCKET_ERROR',
+                    errorCode: reportedCode,
                     bytesRead: err.cause?.bytesRead,
                     bytesWritten: err.cause?.bytesWritten,
                     localAddress: err.cause?.localAddress,
@@ -204,11 +219,11 @@ async function fetchOnce<T>(req: StrapiRequest, url: URL, timeout: number): Prom
                 durationMs,
                 detail: {
                     path: url.pathname,
-                    error: errorCode || 'UNKNOWN_SOCKET_ERROR',
+                    error: reportedCode,
                     tagCount: tagCountOf(req.cache),
                 },
             });
-            throw new Error(`Strapi connection error (${errorCode}): ${err.message}`);
+            throw new Error(`Strapi connection error (${reportedCode}): ${err.message}`);
         }
 
         if (error instanceof Error) {

@@ -45,7 +45,26 @@ export function getErrorMessage(error: unknown): string {
  * @returns true if the error appears to be a timeout or socket error, false otherwise
  */
 export function isTimeoutOrSocketError(error: unknown): boolean {
-    const message = getErrorMessage(error).toLowerCase();
+    const parts: unknown[] = [error];
+    let current: unknown = error;
+    while (current && typeof current === 'object' && parts.length < 4) {
+        const record = current as {cause?: unknown};
+        if (!record.cause) break;
+        parts.push(record.cause);
+        current = record.cause;
+    }
+
+    const message = parts
+        .flatMap((part) => {
+            if (typeof part === 'string') return [part];
+            if (!part || typeof part !== 'object') return [];
+            const record = part as {message?: unknown; code?: unknown; name?: unknown};
+            return [record.message, record.code, record.name].filter(
+                (value): value is string => typeof value === 'string',
+            );
+        })
+        .join(' ')
+        .toLowerCase();
 
     return (
         message.includes('timeout') ||
@@ -53,7 +72,12 @@ export function isTimeoutOrSocketError(error: unknown): boolean {
         message.includes('connection error') ||
         message.includes('econnreset') ||
         message.includes('econnrefused') ||
-        message.includes('und_err_socket')
+        message.includes('und_err_socket') ||
+        message.includes('und_err_connect_timeout') ||
+        message.includes('und_err_headers_timeout') ||
+        message.includes('und_err_body_timeout') ||
+        message.includes('etimedout') ||
+        message.includes('eai_again')
     );
 }
 
