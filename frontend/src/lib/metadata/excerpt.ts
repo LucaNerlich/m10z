@@ -2,27 +2,60 @@ const DEFAULT_MAX_CHARS = 155;
 
 const MARKDOWN_STRIPPERS: Array<[RegExp, string]> = [
     [/```[\s\S]*?```/g, ' '],
-    [/`([^`]*)`/g, '$1'],
-    [/!\[[^\]]*\]\([^)]*\)/g, ' '],
-    [/\[([^\]]+)\]\([^)]*\)/g, '$1'],
+    [/!\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)/g, ' '],
+    [/\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, '$1'],
     [/<[^>]+>/g, ' '],
     [/^>+\s?/gm, ''],
     [/^#{1,6}\s+/gm, ''],
     [/^\s*[-*+]\s+/gm, ''],
     [/^\s*\d+\.\s+/gm, ''],
     [/^[-*_]{3,}\s*$/gm, ' '],
-    [/~~([^~]+)~~/g, '$1'],
-    [/\*\*([\s\S]+?)\*\*/g, '$1'],
-    [/__([\s\S]+?)__/g, '$1'],
-    [/\*([^*]+)\*/g, '$1'],
-    [/(^|[^\w])_([\s\S]+?)_(?![\w])/g, '$1$2'],
+    [/~~(?=\S)([^~]+?)(?<=\S)~~/g, '$1'],
+    [/\*\*(?=\S)([\s\S]+?)(?<=\S)\*\*/g, '$1'],
+    [/(^|[^\w])__(?=\S)([\s\S]+?)(?<=\S)__(?![\w])/g, '$1$2'],
+    [/\*(?=\S)([^*]+?)(?<=\S)\*/g, '$1'],
+    [/(^|[^\w])_(?=\S)([\s\S]+?)(?<=\S)_(?![\w])/g, '$1$2'],
 ];
 
+const CODE_MASK = '\u0000';
+
+/** Replaces inline code spans with sentinels and returns their raw text. */
+function maskCodeSpans(input: string): {masked: string; spans: string[]} {
+    const spans: string[] = [];
+    let masked = '';
+    let i = 0;
+    while (i < input.length) {
+        if (input[i] !== '`') {
+            masked += input[i];
+            i += 1;
+            continue;
+        }
+        let run = 0;
+        while (input[i + run] === '`') run += 1;
+        const fence = '`'.repeat(run);
+        const close = input.indexOf(fence, i + run);
+        if (close === -1) {
+            masked += input.slice(i, i + run);
+            i += run;
+            continue;
+        }
+        spans.push(input.slice(i + run, close));
+        masked += `${CODE_MASK}${spans.length - 1}${CODE_MASK}`;
+        i = close + run;
+    }
+    return {masked, spans};
+}
+
 export function stripMarkdown(input: string): string {
-    let out = input;
+    const {masked, spans} = maskCodeSpans(input);
+    let out = masked;
     for (const [pattern, replacement] of MARKDOWN_STRIPPERS) {
         out = out.replace(pattern, replacement);
     }
+    out = out.replace(
+        new RegExp(`${CODE_MASK}(\\d+)${CODE_MASK}`, 'g'),
+        (_, index: string) => spans[Number(index)] ?? '',
+    );
     return out.replace(/\s+/g, ' ').trim();
 }
 

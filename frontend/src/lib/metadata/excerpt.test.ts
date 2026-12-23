@@ -30,6 +30,16 @@ describe('deriveExcerpt', () => {
         );
     });
 
+    test('keeps inline code, literal operators and balanced link parentheses', () => {
+        expect(deriveExcerpt('Call `__init__` and use `a < b && c > d`.')).toBe(
+            'Call __init__ and use a < b && c > d.',
+        );
+        expect(deriveExcerpt('Der Wert ist 2 * 3 * 4.')).toBe('Der Wert ist 2 * 3 * 4.');
+        expect(
+            deriveExcerpt('[Wikipedia](https://en.wikipedia.org/wiki/Foo_(bar)) Text'),
+        ).toBe('Wikipedia Text');
+    });
+
     test('still strips emphasis with nested markers and emphasis wrapping snake_case', () => {
         expect(deriveExcerpt('**bold and *italic* text**')).toBe('bold and italic text');
         expect(deriveExcerpt('_snake_case_')).toBe('snake_case');
