@@ -52,8 +52,9 @@ export function useStoredPreference<T extends string>({
     const hydrated = useSyncExternalStore(subscribeNoop, getIsClient, getIsClientServer);
 
     useEffect(() => {
+        if (!hydrated) return;
         apply(value);
-    }, [value, apply]);
+    }, [value, apply, hydrated]);
 
     useEffect(() => {
         if (userValue === null) return;
