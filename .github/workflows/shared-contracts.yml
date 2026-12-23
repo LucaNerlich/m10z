@@ -18,5 +18,16 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.x'
+      - name: Sync shared contracts into both workspaces
+        run: |
+          test -d shared || { echo 'shared/ is missing at the repo root'; exit 1; }
+          node frontend/scripts/sync-shared-contracts.mjs
+          node backend/scripts/sync-shared-contracts.mjs
       - name: Check that the committed shared-contract copies match shared/
-        run: node scripts/check-shared-contracts.mjs
+        run: |
+          if [ -n "$(git status --porcelain -- frontend/src/lib/shared/contracts backend/src/shared/contracts)" ]; then
+            git status --short -- frontend/src/lib/shared/contracts backend/src/shared/contracts
+            git diff -- frontend/src/lib/shared/contracts backend/src/shared/contracts
+            echo 'Committed shared-contract copies differ from shared/. Run the sync scripts and commit the result.'
+            exit 1
+          fi
