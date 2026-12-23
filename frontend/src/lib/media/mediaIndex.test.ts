@@ -296,6 +296,13 @@ describe('enrichMarkdownImages', () => {
         expect(enrichMarkdownImages(once, idx)).toBe(once);
     });
 
+    it('is idempotent for caption-only entries with escaped authored fallbacks', () => {
+        const md = '![a\\b](/uploads/caption-only.jpg "authored title")';
+        const once = enrichMarkdownImages(md, idx);
+        expect(once).toBe('![a\\b](/uploads/caption-only.jpg "Nur Caption")');
+        expect(enrichMarkdownImages(once, idx)).toBe(once);
+    });
+
     it('is a no-op without an index or input', () => {
         expect(enrichMarkdownImages('![x](/uploads/logo.webp)', null)).toBe(
             '![x](/uploads/logo.webp)'

@@ -247,10 +247,10 @@ export function enrichMarkdownImages(
                         const metadata = lookupMediaMetadata(index, url);
                         if (!metadata) return match;
 
-                        const nextAlt = escapeAlt(metadata.alt ?? alt);
-                        const nextTitle = metadata.caption ?? title;
+                        const nextAlt = metadata.alt !== undefined ? escapeAlt(metadata.alt) : alt;
+                        const nextTitle = metadata.caption !== undefined ? escapeTitle(metadata.caption) : title;
                         return nextTitle
-                            ? `![${nextAlt}](${url} "${escapeTitle(nextTitle)}")`
+                            ? `![${nextAlt}](${url} "${nextTitle}")`
                             : `![${nextAlt}](${url})`;
                     }
                 )
