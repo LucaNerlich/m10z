@@ -1,0 +1,92 @@
+# Reusable snapshot refresh: install frontend deps, run a generator script and
+# commit the changed output back to main with the shared push PAT.
+#
+# Secrets:
+#   STRAPI_MCP_ADMIN_TOKEN_PROD — Bearer token for https://cms.m10z.de/mcp
+#   PAT — classic/fine-grained token with contents write
+name: Refresh Snapshot
+
+on:
+    workflow_call:
+        inputs:
+            label:
+                required: true
+                type: string
+            script:
+                required: true
+                type: string
+            output-path:
+                required: true
+                type: string
+            commit-message:
+                required: true
+                type: string
+        secrets:
+            STRAPI_MCP_ADMIN_TOKEN_PROD:
+                required: true
+            PAT:
+                required: true
+
+permissions:
+    contents: read
+
+jobs:
+    refresh:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        # The push below authenticates with the PAT, so the job needs only the
+        # workflow-level contents: read for the checkout.
+        steps:
+            - name: Checkout main
+              # Pinned to a commit SHA (not the mutable v7 tag).
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: main
+                  # The push below carries the PAT itself, so the credential never
+                  # sits in .git/config while pnpm install runs dependency scripts.
+                  persist-credentials: false
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+              with:
+                  # Match frontend/package.json packageManager field.
+                  version: 10.33.4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: '24'
+                  cache: pnpm
+                  cache-dependency-path: frontend/pnpm-lock.yaml
+
+            - name: Install frontend dependencies
+              working-directory: frontend
+              run: pnpm install --frozen-lockfile
+
+            - name: Generate ${{ inputs.label }}
+              working-directory: frontend
+              env:
+                  SCRIPT: ${{ inputs.script }}
+                  STRAPI_MCP_ADMIN_TOKEN_PROD: ${{ secrets.STRAPI_MCP_ADMIN_TOKEN_PROD }}
+              run: pnpm run "$SCRIPT"
+
+            - name: Commit ${{ inputs.label }} to main
+              # The PAT is passed to this one push instead of being installed in
+              # .git/config by actions/checkout, so dependency install scripts cannot
+              # read a credential that can write to main.
+              env:
+                  PAT: ${{ secrets.PAT }}
+                  OUTPUT_PATH: ${{ inputs.output-path }}
+                  COMMIT_MESSAGE: ${{ inputs.commit-message }}
+                  LABEL: ${{ inputs.label }}
+              run: |
+                  set -euo pipefail
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  git add "$OUTPUT_PATH"
+                  if git diff --cached --quiet; then
+                      echo "$LABEL unchanged"
+                      exit 0
+                  fi
+                  git commit -m "$COMMIT_MESSAGE" --author="${GITHUB_ACTOR} <${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com>"
+                  git push "https://x-access-token:${PAT}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
