@@ -58,6 +58,29 @@ const nextConfig: NextConfig = {
             }
         })();
 
+        const umamiOriginForCsp = (() => {
+            const raw = process.env.NEXT_PUBLIC_UMAMI_URL?.trim() || 'https://umami.m10z.de';
+            try {
+                const url = new URL(raw);
+                return url.protocol === 'https:' ? url.origin : null;
+            } catch {
+                return null;
+            }
+        })();
+
+        const downloadOriginsForCsp = (process.env.PODCAST_DOWNLOAD_ALLOWED_HOSTS ?? '')
+            .split(',')
+            .map((entry) => entry.trim())
+            .filter(Boolean)
+            .flatMap((entry) => {
+                try {
+                    const url = new URL(entry.includes('://') ? entry : `https://${entry}`);
+                    return url.protocol === 'https:' || url.protocol === 'http:' ? [url.origin] : [];
+                } catch {
+                    return [];
+                }
+            });
+
         // Mirror Next/Image remote hostnames in CSP. In production, we only allow HTTPS sources here.
         // Emit both the bare host and its `*.` form: CSP host-sources are exact, so the
         // bare host alone would block subdomain images the optimizer accepts (Fancybox zoom).
@@ -85,9 +108,9 @@ const nextConfig: NextConfig = {
                 "'self'",
                 "'unsafe-inline'",
                 "'unsafe-eval'",
-                'https://umami.m10z.de',
                 'https://www.youtube.com',
                 'https://s.ytimg.com',
+                ...(umamiOriginForCsp ? [umamiOriginForCsp] : []),
                 ...PODLOVE_CDN_HOSTS,
             ]).join(' ')}`,
             "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com",
@@ -108,7 +131,8 @@ const nextConfig: NextConfig = {
             ]).join(' ')}`,
             `connect-src ${unique([
                 "'self'",
-                'https://umami.m10z.de',
+                ...(umamiOriginForCsp ? [umamiOriginForCsp] : []),
+                ...downloadOriginsForCsp,
                 'https://*.googlevideo.com',
                 // Service workers and fetch() use connect-src (not media-src) when loading Strapi uploads.
                 ...(strapiOriginForCsp ? [strapiOriginForCsp] : []),
@@ -119,6 +143,7 @@ const nextConfig: NextConfig = {
                 "'self'",
                 // Allow media from configured Strapi origin (e.g. http://localhost:1337 in local prod-like setups).
                 ...(strapiOriginForCsp ? [strapiOriginForCsp] : []),
+                ...downloadOriginsForCsp,
                 'https://*.googlevideo.com',
             ]).join(' ')}`,
             `style-src ${unique(["'self'", "'unsafe-inline'", ...PODLOVE_CDN_HOSTS]).join(' ')}`,
