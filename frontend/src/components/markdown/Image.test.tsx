@@ -26,4 +26,17 @@ describe('markdown Image fallback', () => {
 
         expect(html).toContain('<img src="/uploads/a.jpg"');
     });
+
+    test.each(['/\\\\evil.example/p.jpg', '/\t/evil.example/p.jpg', '/\n/evil.example/p.jpg'])(
+        'blocks same-origin bypass variant %j',
+        (src) => {
+            vi.stubEnv('STRAPI_URL', '');
+            vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', '');
+
+            const html = renderToStaticMarkup(<Image src={src} alt="x" />);
+
+            expect(html).not.toContain('<img');
+            expect(html).toContain('nicht autorisiert');
+        },
+    );
 });

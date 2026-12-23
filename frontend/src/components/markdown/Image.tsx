@@ -29,9 +29,17 @@ export function Image({src, alt = '', title, blurhash}: ImageProps) {
         url = resolveStrapiImageUrl(src);
     } catch {
         // STRAPI_URL (or NEXT_PUBLIC_STRAPI_URL) is unset, so relative media
-        // URLs cannot be resolved. Render same-origin paths unoptimized instead
-        // of crashing the article; protocol-relative/other URLs stay blocked.
-        if (src.startsWith('/') && !src.startsWith('//')) {
+        // URLs cannot be resolved. Render genuinely same-origin paths
+        // unoptimized instead of crashing the article; protocol-relative,
+        // backslash and control-character variants stay blocked.
+        const base = 'https://same-origin.invalid';
+        let sameOrigin = false;
+        try {
+            sameOrigin = src.startsWith('/') && new URL(src, base).origin === base;
+        } catch {
+            sameOrigin = false;
+        }
+        if (sameOrigin) {
             return <img src={src} alt={alt} title={title} />;
         }
         return <ImageWarning src={src} alt={alt} reason="unauthorized" />;
