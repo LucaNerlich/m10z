@@ -28,7 +28,7 @@ jobs:
       - name: Run agent
         # Pinned to a commit SHA (not the mutable v0 tag) because this step is
         # granted id-token:write plus every provider secret below.
-        uses: pullfrog/pullfrog@3207e8e5d5908a538e44a1ccf36ef9e14002e400 # v0.1.152
+        uses: pullfrog/pullfrog@4aeccc0c8870c753276f7abe6a646b3cec818780 # v0.1.193
         with:
           prompt: ${{ inputs.prompt }}
         env:
