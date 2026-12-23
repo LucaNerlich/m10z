@@ -52,6 +52,19 @@ describe('isTimeoutOrSocketError', () => {
         expect(isTimeoutOrSocketError('timeout')).toBe(true);
         expect(isTimeoutOrSocketError(null)).toBe(false);
     });
+
+    test('inspects wrapped cause codes and names', () => {
+        const wrapped = Object.assign(new TypeError('fetch failed'), {
+            cause: Object.assign(new Error('Connect Timeout Error'), {code: 'UND_ERR_CONNECT_TIMEOUT'}),
+        });
+        expect(isTimeoutOrSocketError(wrapped)).toBe(true);
+        expect(
+            isTimeoutOrSocketError(Object.assign(new TypeError('fetch failed'), {cause: {code: 'EAI_AGAIN'}})),
+        ).toBe(true);
+        expect(
+            isTimeoutOrSocketError(Object.assign(new TypeError('fetch failed'), {cause: {code: 'EPIPE'}})),
+        ).toBe(false);
+    });
 });
 
 describe('isNotFoundError', () => {
