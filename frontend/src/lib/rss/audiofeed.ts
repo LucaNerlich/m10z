@@ -47,7 +47,7 @@ type TimingSummary = {
 
 export type AudioFeedTiming = Record<TimingOp, TimingSummary>;
 
-export type AudioFeedTimingCollector = {
+type AudioFeedTimingCollector = {
     record(op: TimingOp, durationMs: number): void;
 };
 
@@ -293,7 +293,6 @@ function renderItem(
  * @param args.channel - Channel metadata for the feed
  * @param args.episodeFooter - Optional footer content appended to each episode's description
  * @param args.episodes - Array of episode objects to include in the feed
- * @param args.timings - Optional timing collector that will receive per-operation timing samples
  * @param args.markdownConverter - Optional converter to transform episode markdown (`shownotes`/`footer`) into HTML
  * @returns An object containing:
  *  - `xml`: the complete RSS/Atom feed XML string
@@ -307,23 +306,11 @@ export function generateAudioFeedXml(args: {
     channel: StrapiAudioFeedSingle['channel'];
     episodeFooter: StrapiAudioFeedSingle['episodeFooter'];
     episodes: StrapiPodcast[];
-    timings?: AudioFeedTimingCollector;
     markdownConverter?: AudioFeedMarkdownConverter;
 }): {xml: string; etagSeed: string; lastModified: Date | null; timing: AudioFeedTiming; renderedEpisodeCount: number} {
     const {cfg, channel, episodeFooter, episodes} = args;
     const aggregator = createTimingAggregator();
-    const internalCollector = aggregator.collector;
-    const externalCollector = args.timings;
-    const timingCollector: AudioFeedTimingCollector = externalCollector
-        ? {
-            record(op, durationMs) {
-                // Always feed the internal aggregator so `timing: aggregator.summarize()` is accurate,
-                // even when callers provide a separate collector.
-                internalCollector.record(op, durationMs);
-                externalCollector.record(op, durationMs);
-            },
-        }
-        : internalCollector;
+    const timingCollector = aggregator.collector;
 
     const channelImageUrl = resolveChannelImageUrl(channel.image, cfg.siteUrl, '/images/m10z.jpg');
 
