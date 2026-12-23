@@ -1,5 +1,6 @@
 import type {NextConfig} from 'next';
 import {allowLocalImageIp, getCspImageSources, getRemotePatterns} from '@/src/lib/image';
+import {deriveDownloadCspOrigins, deriveUmamiCspOrigin} from '@/src/lib/security/cspOrigins';
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -58,28 +59,8 @@ const nextConfig: NextConfig = {
             }
         })();
 
-        const umamiOriginForCsp = (() => {
-            const raw = process.env.NEXT_PUBLIC_UMAMI_URL?.trim() || 'https://umami.m10z.de';
-            try {
-                const url = new URL(raw);
-                return url.protocol === 'https:' ? url.origin : null;
-            } catch {
-                return null;
-            }
-        })();
-
-        const downloadOriginsForCsp = (process.env.PODCAST_DOWNLOAD_ALLOWED_HOSTS ?? '')
-            .split(',')
-            .map((entry) => entry.trim())
-            .filter(Boolean)
-            .flatMap((entry) => {
-                try {
-                    const url = new URL(entry.includes('://') ? entry : `https://${entry}`);
-                    return url.protocol === 'https:' || url.protocol === 'http:' ? [url.origin] : [];
-                } catch {
-                    return [];
-                }
-            });
+        const umamiOriginForCsp = deriveUmamiCspOrigin(process.env.NEXT_PUBLIC_UMAMI_URL);
+        const downloadOriginsForCsp = deriveDownloadCspOrigins(process.env.PODCAST_DOWNLOAD_ALLOWED_HOSTS);
 
         // Mirror Next/Image remote hostnames in CSP. In production, we only allow HTTPS sources here.
         // Emit both the bare host and its `*.` form: CSP host-sources are exact, so the

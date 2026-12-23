@@ -8,6 +8,7 @@ import {
 } from '@/src/lib/analytics/podcastDownload';
 import {sendPodcastDownloadEvent} from '@/src/lib/analytics/umamiServer';
 import {getErrorMessage} from '@/src/lib/errors';
+import {parseDownloadAllowedHosts} from '@/src/lib/security/cspOrigins';
 import {validateSlugSafe} from '@/src/lib/security/slugValidation';
 import {getClientIp} from '@/src/lib/net/getClientIp';
 import {createRateLimiter} from '@/src/lib/security/rateLimit';
@@ -44,10 +45,7 @@ function isAllowedDownloadUrl(fileUrl: string): boolean {
         // STRAPI_URL not configured — rely on the explicit allowlist only.
     }
 
-    const allowedHosts = (process.env.PODCAST_DOWNLOAD_ALLOWED_HOSTS ?? '')
-        .split(',')
-        .map((entry) => entry.trim())
-        .filter(Boolean);
+    const allowedHosts = parseDownloadAllowedHosts(process.env.PODCAST_DOWNLOAD_ALLOWED_HOSTS);
 
     return isAllowedDownloadTarget(fileUrl, {strapiOrigin, allowedHosts});
 }
