@@ -122,8 +122,8 @@ describe('fetchPublishedSlugsStrict', () => {
         }
     });
 
-    test('degrades instead of throwing when the CMS is not configured', async () => {
-        vi.stubEnv('STRAPI_URL', '');
+    test.each(['', '   '])('degrades instead of throwing when the CMS is not configured (%j)', async (value) => {
+        vi.stubEnv('STRAPI_URL', value);
         vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', '');
         __setStrapiTransport(async () => {
             throw new Error('Missing STRAPI_URL');

@@ -24,7 +24,7 @@ const LOCALHOST_RE = /^localhost(?::\d+)?/i;
 const LOOPBACK_RE = /^127\.0\.0\.1(?::\d+)?/i;
 
 function getStrapiBaseUrl(): string | null {
-    const raw = process.env.STRAPI_URL ?? process.env.NEXT_PUBLIC_STRAPI_URL;
+    const raw = process.env.STRAPI_URL?.trim() || process.env.NEXT_PUBLIC_STRAPI_URL?.trim();
     return raw ? raw.replace(/\/+$/, '') : null;
 }
 

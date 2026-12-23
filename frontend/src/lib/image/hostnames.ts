@@ -22,7 +22,7 @@ export const ALLOWED_IMAGE_HOSTNAMES = [
  * unset/unparseable.
  */
 function getStrapiOrigin(): {protocol: 'http' | 'https'; hostname: string; port?: string} | null {
-    const raw = process.env.STRAPI_URL ?? process.env.NEXT_PUBLIC_STRAPI_URL;
+    const raw = process.env.STRAPI_URL?.trim() || process.env.NEXT_PUBLIC_STRAPI_URL?.trim();
     if (!raw) return null;
     try {
         const url = new URL(raw);

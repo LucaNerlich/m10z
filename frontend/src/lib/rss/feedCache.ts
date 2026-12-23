@@ -127,7 +127,7 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
 
     const FEED_CACHE_DIR = deps.feedCacheDir ?? process.env.FEED_CACHE_DIR ?? path.join(process.cwd(), '.feed-cache');
     const FEED_REGENERATE_MS = Number(process.env.FEED_REGENERATE_MS ?? '') || DEFAULT_FEED_REGENERATE_MS;
-    const SITE_URL = (process.env.NEXT_PUBLIC_DOMAIN ?? 'https://m10z.de').replace(/\/+$/, '');
+    const SITE_URL = (process.env.NEXT_PUBLIC_DOMAIN?.trim() || 'https://m10z.de').replace(/\/+$/, '');
 
     const xmlPath = path.join(FEED_CACHE_DIR, spec.diskFileName);
     const metaPath = path.join(FEED_CACHE_DIR, `${spec.diskFileName}.meta.json`);

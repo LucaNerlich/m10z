@@ -52,6 +52,40 @@ describe('createFeedCache', () => {
         expect(result.itemCount).toBe(3);
     });
 
+    test('uses the default site URL when NEXT_PUBLIC_DOMAIN is whitespace', async () => {
+        vi.stubEnv('NEXT_PUBLIC_DOMAIN', '   ');
+        try {
+            const cache = createFeedCache(
+                {
+                    feedKey: 'test',
+                    diskFileName: 'test-env.xml',
+                    fallback: {title: 'Test', selfPath: '/test.xml'},
+                    build: async () => {
+                        throw new Error('cms down');
+                    },
+                },
+                {
+                    feedCacheDir: '/tmp/feed-cache-env-test',
+                    fs: {
+                        mkdir: vi.fn(async () => undefined),
+                        writeFile: vi.fn(async () => undefined),
+                        readFile: vi.fn(async () => {
+                            throw new Error('missing');
+                        }),
+                        rename: vi.fn(async () => undefined),
+                    },
+                },
+            );
+
+            const response = await cache.handle(new Request('http://localhost/test.xml'));
+
+            expect(response.status).toBe(503);
+            expect(await response.text()).toContain('https://m10z.de/test.xml');
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
+
     test('handle returns 429 when rate limited', async () => {
         const cache = createFeedCache(
             {
