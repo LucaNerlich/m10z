@@ -92,6 +92,21 @@ describe('durationMiddleware clone handling', () => {
         expect(context.params.data).toEqual({title: 'Copy', duration: 42});
     });
 
+    test('clears the inherited duration when the source file cannot be read', async () => {
+        mockedExistsSync.mockReturnValue(false);
+        const {strapi} = makeCloneStrapi({file: {url: '/uploads/missing.mp3'}});
+        const next = vi.fn(async () => ({entries: [{documentId: 'clone-missing'}]}));
+        const context = {
+            uid: 'api::podcast.podcast',
+            action: 'clone',
+            params: {strapi: strapi as never, documentId: 'source-missing'},
+        };
+
+        await durationMiddleware(context, next);
+
+        expect(context.params.data).toEqual({duration: null});
+    });
+
     test('does not write duration when the source entry has no file', async () => {
         const {strapi} = makeCloneStrapi({file: null});
         const next = vi.fn(async () => ({entries: [{documentId: 'clone-3'}]}));

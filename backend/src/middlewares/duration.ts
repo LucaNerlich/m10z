@@ -185,7 +185,7 @@ export async function durationMiddleware(
                     probeFile = source?.file as FileReference | undefined;
                 }
                 if (probeFile) {
-                    const probe: PodcastDocument = {file: probeFile};
+                    const probe: PodcastDocument = {file: probeFile, duration: null};
                     await extractDuration(strapiInstance, probe);
                     if (probe.duration !== undefined) {
                         if (!context.params) context.params = {};
