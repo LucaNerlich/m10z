@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.1] - 2026-12-23
+
+### Fixed
+- M12G month parsing rejects duplicate or empty game names, and the November 2026 list no longer hand-writes the title-defender suffix or carries wrong vote counts.
+- Excerpts and JSON-LD keep inline code, fenced code blocks, literal operators, and nested or escaped link destinations intact.
+- Out-of-range home and author list pages return 404 instead of streaming a 200 empty-page panel.
+- Same-origin image fallbacks reject protocol-relative, backslash, and control-character URLs.
+- Podcast download tracking ignores suffix Range probes such as `bytes=-500`.
+- Wichteln validates hydrated profile URLs, persists migrated participant ids, and re-reads stored state before mutating, so cross-tab changes survive.
+- Theme and font preferences wait for hydration before applying, and external stored changes clear the local override.
+- Strapi requests retry wrapped undici timeout and DNS failures and classify them as connection errors.
+- Empty or whitespace `STRAPI_URL`/`NEXT_PUBLIC_DOMAIN` values fall back to their defaults, and the CSP follows `NEXT_PUBLIC_UMAMI_URL` and `PODCAST_DOWNLOAD_ALLOWED_HOSTS`.
+- Media enrichment is idempotent for authored alt/title fallbacks, cached single-type reads share one cache entry, and unused audio-feed timing plumbing is gone.
+- Discarded MCP response bodies are cancelled before throwing.
+
+### Changed
+- Updated dependencies (Next.js 16.5.1, Mermaid 12.4.1, undici 8.14.1, and related packages).
+- Refreshed the media index and statistik snapshot and finalized the November 2026 M12G list.
+- Simplified shared tooling: one reusable snapshot-refresh workflow, canonical contract-sync guard, derived load-test endpoint counters, fixed `.editorconfig` globs, and removed the unused root manifest/lockfile.
+
 ## [1.19.0] - 2026-12-03
 
 ### Fixed
