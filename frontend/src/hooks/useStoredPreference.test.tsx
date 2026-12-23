@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {act} from 'react';
-import {type Root, hydrateRoot} from 'react-dom/client';
+import {type Root, createRoot, hydrateRoot} from 'react-dom/client';
 import {renderToString} from 'react-dom/server';
 import {afterEach, beforeEach, describe, expect, test} from 'vitest';
 
@@ -57,5 +57,47 @@ describe('useStoredPreference', () => {
             root = hydrateRoot(container, <Consumer />);
         });
         expect(applied).toEqual(['paper']);
+    });
+
+    test('clears the local override when an external stored change arrives', async () => {
+        let external = 'paper';
+        const listeners = new Set<() => void>();
+        const subscribe = (onChange: () => void): (() => void) => {
+            listeners.add(onChange);
+            return () => {
+                listeners.delete(onChange);
+            };
+        };
+        const get = (): string => external;
+        let setPreference: ((value: string) => void) | null = null;
+
+        function ExternalConsumer() {
+            const {value, setValue} = useStoredPreference({
+                subscribe,
+                getStored: get,
+                getServerValue: get,
+                apply,
+                persist,
+            });
+            setPreference = setValue;
+            return <output>{value}</output>;
+        }
+
+        await act(async () => {
+            root = createRoot(container);
+            root.render(<ExternalConsumer />);
+        });
+        await act(async () => {
+            setPreference?.('dark');
+        });
+        expect(container.textContent).toBe('dark');
+        applied = [];
+
+        external = 'light';
+        await act(async () => {
+            for (const listener of listeners) listener();
+        });
+        expect(container.textContent).toBe('light');
+        expect(applied).toEqual(['light']);
     });
 });

@@ -48,6 +48,11 @@ export function useStoredPreference<T extends string>({
 }: StoredPreferenceOptions<T>): StoredPreference<T> {
     const stored = useSyncExternalStore(subscribe, getStored, getServerValue);
     const [userValue, setUserValue] = useState<T | null>(null);
+    const [prevStored, setPrevStored] = useState<T>(stored);
+    if (stored !== prevStored) {
+        setPrevStored(stored);
+        if (userValue !== null) setUserValue(null);
+    }
     const value = userValue ?? stored;
     const hydrated = useSyncExternalStore(subscribeNoop, getIsClient, getIsClientServer);
 
