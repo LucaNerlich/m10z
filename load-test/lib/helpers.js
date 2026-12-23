@@ -18,13 +18,12 @@ const http500 = new Counter('m10z_http_500');
 const http502 = new Counter('m10z_http_502');
 const http503 = new Counter('m10z_http_503');
 
+import {ENDPOINT_NAMES, failureMetricKey} from './endpoints.mjs';
+
 // Failures by endpoint "name" tag (keep in sync with the tags used in scripts).
-const failHome = new Counter('m10z_fail_home');
-const failArticles = new Counter('m10z_fail_articles');
-const failPodcasts = new Counter('m10z_fail_podcasts');
-const failApiContentfeed = new Counter('m10z_fail_api_contentfeed');
-const failApiSearch = new Counter('m10z_fail_api_search');
-const failAudiofeedXml = new Counter('m10z_fail_audiofeed_xml');
+const failCounters = new Map(
+  ENDPOINT_NAMES.map((name) => [name, new Counter(failureMetricKey(name))])
+);
 
 export function getJson(url, tags = {}) {
   const res = http.get(url, {
@@ -83,29 +82,7 @@ function recordStatus(status, name) {
 }
 
 function recordFailByName(name) {
-  switch (String(name ?? 'unknown')) {
-    case 'home':
-      failHome.add(1);
-      break;
-    case 'articles':
-      failArticles.add(1);
-      break;
-    case 'podcasts':
-      failPodcasts.add(1);
-      break;
-    case 'api_contentfeed':
-      failApiContentfeed.add(1);
-      break;
-    case 'api_search':
-      failApiSearch.add(1);
-      break;
-    case 'audiofeed_xml':
-      failAudiofeedXml.add(1);
-      break;
-    default:
-      // ignore
-      break;
-  }
+  failCounters.get(String(name ?? 'unknown'))?.add(1);
 }
 
 
