@@ -223,7 +223,7 @@ async function encodeImageForModel(buffer: Buffer): Promise<string> {
 }
 
 /** A target image already downloaded and encoded, ready to be sent to the model. */
-type PreparedImage = {asset: McpAsset; dataUrl: string};
+export type PreparedImage = {asset: McpAsset; dataUrl: string};
 
 async function prepareImage(
     asset: McpAsset,
@@ -286,10 +286,7 @@ async function callGateway(input: {
         usage?: Usage;
     };
     const choice = payload.choices?.[0];
-    const text = choice?.message?.content;
-    if (typeof text !== 'string' || text.trim() === '') {
-        throw new Error('opencode go returned an empty response');
-    }
+    const text = typeof choice?.message?.content === 'string' ? choice.message.content : '';
     return {
         text,
         finishReason: choice?.finish_reason ?? null,
@@ -302,7 +299,7 @@ async function callGateway(input: {
 /* Analysis                                                            */
 /* ------------------------------------------------------------------ */
 
-type BatchContext = {
+export type BatchContext = {
     mcp: McpConfig;
     model: string;
     apiKey: string;
@@ -311,6 +308,14 @@ type BatchContext = {
 };
 
 type AssetFailure = {asset: McpAsset; error: string};
+
+/** Model output that could not be parsed; the only failure worth splitting for. */
+export class ModelOutputError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'ModelOutputError';
+    }
+}
 
 async function analyzeBatch(
     batch: PreparedImage[],
@@ -331,14 +336,23 @@ async function analyzeBatch(
         content,
     });
 
+    if (result.text.trim() === '') {
+        throw new ModelOutputError('opencode go returned an empty response');
+    }
+
     ctx.usage.promptTokens += result.usage?.prompt_tokens ?? 0;
     ctx.usage.completionTokens += result.usage?.completion_tokens ?? 0;
     ctx.usage.requests += 1;
 
-    return {
-        proposals: parseProposals(extractJsonObject(result.text)),
-        truncated: result.finishReason === 'length',
-    };
+    let batchProposals: CaptionProposal[];
+    try {
+        batchProposals = parseProposals(extractJsonObject(result.text));
+    } catch (error) {
+        throw new ModelOutputError(errorMessage(error));
+    }
+
+    const truncated = result.finishReason === 'length';
+    return {proposals: batchProposals, truncated};
 }
 
 /**
@@ -346,9 +360,10 @@ async function analyzeBatch(
  * or unparseable until every asset either has a proposal or is a single-image
  * failure.
  */
-async function analyzeWithSplit(
+export async function analyzeWithSplit(
     batch: PreparedImage[],
-    ctx: BatchContext
+    ctx: BatchContext,
+    analyze: typeof analyzeBatch = analyzeBatch
 ): Promise<{
     proposals: Map<number, CaptionProposal>;
     failures: AssetFailure[];
@@ -362,7 +377,7 @@ async function analyzeWithSplit(
         if (!current || current.length === 0) continue;
 
         try {
-            const {proposals: batchProposals, truncated} = await analyzeBatch(
+            const {proposals: batchProposals, truncated} = await analyze(
                 current,
                 ctx
             );
@@ -391,6 +406,15 @@ async function analyzeWithSplit(
             queue.unshift(missing.slice(mid));
             queue.unshift(missing.slice(0, mid));
         } catch (error) {
+            if (!(error instanceof ModelOutputError)) {
+                for (const item of current) {
+                    failures.push({
+                        asset: item.asset,
+                        error: errorMessage(error),
+                    });
+                }
+                continue;
+            }
             if (current.length === 1) {
                 failures.push({
                     asset: current[0].asset,
@@ -640,7 +664,11 @@ async function main(): Promise<void> {
     }
 }
 
-main().catch((error: unknown) => {
-    console.error('[caption-images] ERROR:', errorMessage(error));
-    process.exit(1);
-});
+const isMainModule = path.basename(process.argv[1] ?? '') === 'caption-images.ts';
+
+if (isMainModule) {
+    main().catch((error: unknown) => {
+        console.error('[caption-images] ERROR:', errorMessage(error));
+        process.exit(1);
+    });
+}
