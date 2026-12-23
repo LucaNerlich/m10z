@@ -253,6 +253,19 @@ describe('defaultStrapiTransport (via strapiFetch)', () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
+    test('classifies a wrapped undici connect timeout after retries are exhausted', async () => {
+        const wrappedTimeout = Object.assign(new TypeError('fetch failed'), {
+            cause: Object.assign(new Error('Connect Timeout Error'), {code: 'UND_ERR_CONNECT_TIMEOUT'}),
+        });
+        const fetchMock = vi.fn().mockRejectedValue(wrappedTimeout);
+        vi.stubGlobal('fetch', fetchMock);
+
+        await expect(strapiFetch({path: '/api/x', cache: {mode: 'tags', tags: []}})).rejects.toThrow(
+            /Strapi connection error \(UND_ERR_CONNECT_TIMEOUT\)/,
+        );
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
     test('wraps an abort as a timeout error after exhausting retries', async () => {
         const fetchMock = vi.fn().mockRejectedValue(abortError());
         vi.stubGlobal('fetch', fetchMock);

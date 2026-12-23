@@ -33,13 +33,13 @@ export function getErrorMessage(error: unknown): string {
 /**
  * Determines if an error is a timeout or socket-related connection error.
  *
- * Checks the error message for common timeout and socket error indicators:
- * - 'timeout' - Request timeout errors
- * - 'timed out' - Transport timeout message ("Strapi request timed out after …")
- * - 'connection error' - Generic connection errors
- * - 'ECONNRESET' - Connection reset by peer
- * - 'ECONNREFUSED' - Connection refused
- * - 'UND_ERR_SOCKET' - Undici socket errors
+ * Inspects the error and its `cause` chain (up to 4 parts), reading each
+ * part's `message`, `code` and `name` for common timeout/socket indicators:
+ * - 'timeout', 'timed out', 'etimedout' - Request/connect timeout errors
+ * - 'connection error' - Generic connection error message
+ * - 'ECONNRESET', 'ECONNREFUSED', 'EAI_AGAIN' - Socket/DNS connection errors
+ * - 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT',
+ *   'UND_ERR_BODY_TIMEOUT' - Undici socket/timeout errors
  *
  * @param error - The error to check
  * @returns true if the error appears to be a timeout or socket error, false otherwise
