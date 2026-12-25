@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.3] - 2026-12-25
+
+### Changed
+- Updated dependencies (Strapi 5.68.0, music-metadata 13.6.2, styled-components 6.7.0, vite 8.4.5).
+
 ## [2.1.2] - 2026-12-23
 
 ### Fixed
