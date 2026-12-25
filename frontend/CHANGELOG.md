@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.2] - 2026-12-25
+
+### Changed
+- Updated dependencies (Next.js 16.5.3, TypeScript 7.1.2, @types/node 26.6.12).
+
 ## [1.19.1] - 2026-12-23
 
 ### Fixed
