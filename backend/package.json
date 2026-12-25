@@ -35,7 +35,7 @@
         "styled-components": "~6.7.0"
     },
     "devDependencies": {
-        "@types/node": "^22.20.8",
+        "@types/node": "^26.6.12",
         "@types/react": "^18.3.33",
         "@types/react-dom": "^18.3.7",
         "dotenv": "^18.0.10",
