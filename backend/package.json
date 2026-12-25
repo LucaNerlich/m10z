@@ -18,10 +18,10 @@
         "test:run": "vitest run"
     },
     "dependencies": {
-        "@strapi/plugin-users-permissions": "^5.66.0",
-        "@strapi/provider-email-mailgun": "^5.66.0",
-        "@strapi/strapi": "^5.66.0",
-        "@strapi/utils": "^5.66.0",
+        "@strapi/plugin-users-permissions": "^5.67.0",
+        "@strapi/provider-email-mailgun": "^5.67.0",
+        "@strapi/strapi": "^5.67.0",
+        "@strapi/utils": "^5.67.0",
         "form-data": "^4.0.7",
         "markdown-to-txt": "^2.0.1",
         "music-metadata": "^13.6.2",
