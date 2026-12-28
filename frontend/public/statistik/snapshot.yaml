@@ -1,7 +1,7 @@
 # M10Z Statistik-Snapshot — generiert von `pnpm run snapshot:statistik` (siehe .github/agents/statistik.agent.md).
 # Nicht von Hand bearbeiten.
 version: 1
-generatedAt: 2026-12-21T00:52:57.048Z
+generatedAt: 2026-12-28T01:53:57.786Z
 authors:
   - slug: adrian
     name: Adrian
@@ -2395,3 +2395,24 @@ podcasts:
     categories:
       - fundbuero
     duration: 3302
+  - slug: pp-28
+    title: M10Z Pixelplausch 28
+    date: 2026-12-22T18:00:00.000Z
+    authors:
+      - georg
+      - jan
+      - m10zfreundin
+      - marcel
+      - tom
+    categories:
+      - pixelplausch
+    duration: 5275
+  - slug: pile-of-joy-022
+    title: "Pile of Joy #022 Genre Shuffle | Extraction Shooter – Zero Sievert, Void Bastards + Marathon und Arc Raiders"
+    date: 2026-12-23T18:30:00.000Z
+    authors:
+      - sz
+      - thiberion
+    categories:
+      - pile-of-joy
+    duration: 5308
