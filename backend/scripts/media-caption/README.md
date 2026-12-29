@@ -69,7 +69,7 @@ Never print, log or commit the tokens.
 
 ### Where the values come from
 
-The script calls `dotenv.config()`, which loads `.env` from the **working directory** — `pnpm caption:images` runs with `backend/` as cwd, so `backend/.env` is picked up (no path change is needed now that the script lives in `scripts/media-caption/`). Variables already set in the shell take precedence over `.env`, so the token and opencode key normally come from the shell (the same values used by Cursor in `.cursor/mcp.json`). Running the file directly from the repo root would look for a root `.env` instead — prefer the pnpm script.
+The script calls `process.loadEnvFile()` from the **working directory** — `pnpm caption:images` runs with `backend/` as cwd, so `backend/.env` is picked up (no path change is needed now that the script lives in `scripts/media-caption/`). Variables already set in the shell take precedence over `.env`, so the token and opencode key normally come from the shell (the same values used by Cursor in `.cursor/mcp.json`). Running the file directly from the repo root would look for a root `.env` instead — prefer the pnpm script.
 
 ## Recommended run order
 

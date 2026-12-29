@@ -27,13 +27,12 @@
  */
 
 import {randomUUID} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 
-import {config} from 'dotenv';
 import sharp from 'sharp';
 
 import {
@@ -65,7 +64,9 @@ import {
     withRetry,
 } from '../../src/shared/contracts/mcp/transport';
 
-config();
+if (existsSync('.env')) {
+    process.loadEnvFile();
+}
 
 const GATEWAY_URL = 'https://opencode.ai/zen/go/v1/chat/completions';
 const USER_AGENT = 'm10z-caption-pipeline/1.0 (+https://m10z.de)';

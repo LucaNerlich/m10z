@@ -1,5 +1,4 @@
-const {env} = require('@strapi/utils')
-export default () => ({
+export default ({env}: any) => ({
     'umami-stats': {
         enabled: true,
         resolve: './src/plugins/umami-stats',
