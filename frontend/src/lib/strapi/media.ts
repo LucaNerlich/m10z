@@ -36,9 +36,6 @@ export type StrapiMedia = {
     publishedAt?: string | null;
 };
 
-/** Media reference as embedded in content payloads (flat Strapi v5 shape). */
-export type StrapiMediaRef = StrapiMedia;
-
 export type StrapiContentMedia = {
     title: string;
     description?: string | null;
@@ -74,14 +71,6 @@ export type StrapiYoutube = {
 export type ImageSize = 'thumbnail' | 'small' | 'medium' | 'large';
 
 const IMAGE_SIZES_ORDERED: ImageSize[] = ['thumbnail', 'small', 'medium', 'large'];
-
-// Strapi 5 returns media as flat objects: { url, width, ... }.
-// This normalizer returns a plain copy; every field the type declares is already
-// present, so a spread says that in one line instead of a 19-line whitelist that
-// silently drops any field added to `StrapiMediaRef` later.
-export function normalizeStrapiMedia(ref: StrapiMediaRef | null | undefined): StrapiMedia {
-    return ref ? {...ref} : {};
-}
 
 /**
  * Produce an absolute URL for a Strapi media object when possible.

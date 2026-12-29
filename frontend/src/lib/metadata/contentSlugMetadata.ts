@@ -5,14 +5,14 @@ import {formatOpenGraphImage} from '@/src/lib/metadata/formatters';
 import {FEED_ALTERNATES_TYPES, OG_LOCALE, OG_SITE_NAME} from '@/src/lib/metadata/constants';
 import {absoluteRoute, routes} from '@/src/lib/routes';
 import {validateSlugSafe} from '@/src/lib/security/slugValidation';
-import {pickAndOptimizeImage, type StrapiMediaRef} from '@/src/lib/strapi/media';
+import {pickAndOptimizeImage, type StrapiMedia} from '@/src/lib/strapi/media';
 import {type SlugParams} from '@/src/lib/params';
 
 type MediaSource = {
     title?: string | null;
-    cover?: StrapiMediaRef | null;
-    banner?: StrapiMediaRef | null;
-    categories?: {cover?: StrapiMediaRef | null; banner?: StrapiMediaRef | null}[];
+    cover?: StrapiMedia | null;
+    banner?: StrapiMedia | null;
+    categories?: {cover?: StrapiMedia | null; banner?: StrapiMedia | null}[];
 };
 
 type ContentSlugMetadataInput<T extends MediaSource> = {

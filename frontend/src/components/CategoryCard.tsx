@@ -2,7 +2,7 @@ import Link from 'next/link';
 import {getLineClampCSS} from '@/src/lib/textUtils';
 import {routes} from '@/src/lib/routes';
 import {formatContentCounts} from '@/src/lib/contentCounts';
-import {getOptimalMediaFormat, mediaUrlToAbsolute, normalizeStrapiMedia, type StrapiCategoryRef} from '@/src/lib/strapi/media';
+import {getOptimalMediaFormat, mediaUrlToAbsolute, type StrapiCategoryRef} from '@/src/lib/strapi/media';
 import {ContentImage} from '@/src/components/ContentImage';
 import placeholderCover from '@/public/images/m10z.jpg';
 import styles from './CategoryCard.module.css';
@@ -31,7 +31,7 @@ export function CategoryCard({category, articleCount, podcastCount, className}: 
     const title = category.title ?? categorySlug;
     const description = category.description;
     const contentCounts = formatContentCounts(articleCount, podcastCount);
-    const coverMedia = normalizeStrapiMedia(category.banner ?? category.cover);
+    const coverMedia = category.banner ?? category.cover ?? {};
     const optimizedMedia = coverMedia ? getOptimalMediaFormat(coverMedia, 'medium') : undefined;
     const imageUrl = optimizedMedia ? mediaUrlToAbsolute({media: optimizedMedia}) : null;
     const blurhash = optimizedMedia?.blurhash ?? null;
