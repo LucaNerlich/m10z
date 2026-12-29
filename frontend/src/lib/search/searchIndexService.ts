@@ -1,6 +1,6 @@
 import Fuse from 'fuse.js';
 
-import {type SearchIndexFile, type SearchRecord} from '@/src/lib/shared/search';
+import {type SearchIndexFile, type SearchRecord} from '@/src/lib/shared/contracts/search/types';
 
 import {CACHE_REVALIDATE_SEARCH} from '@/src/lib/cache/constants';
 import {readApiPath} from '@/src/lib/strapi/contentAccess';

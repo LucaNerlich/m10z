@@ -143,3 +143,21 @@ describe('createMcpTransport', () => {
         vi.unstubAllGlobals();
     });
 });
+
+describe('listAll', () => {
+    test('aborts when the listing exceeds maxPages', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                Response.json({
+                    result: {structuredContent: {results: [1], pagination: {pageCount: 5}}},
+                })
+            )
+        );
+        const transport = createMcpTransport({endpoint: 'https://cms.m10z.de/mcp', token: 't'});
+        await expect(transport.listAll('list_article', {}, {maxPages: 2})).rejects.toThrow(
+            /more than 2 pages/
+        );
+        vi.unstubAllGlobals();
+    });
+});

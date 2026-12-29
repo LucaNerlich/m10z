@@ -42,8 +42,7 @@ jobs:
         run: npx tsc --noEmit
       # AGENTS.md lists `pnpm run build` as a required pre-submission check; without
       # it, bundling and prerender errors only surface in Coolify after merge.
-      # `prebuild` generates public/changelog.md and syncs the shared contracts;
-      # calling next build directly would skip it and fail on a clean checkout.
+      # `prebuild` syncs the shared contracts; calling next build directly would skip it.
       - name: Production build
         run: pnpm run prebuild && pnpm exec next build
 

@@ -32,7 +32,7 @@ function makeStrapi(articleCount: number) {
         log: {info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn()},
     };
 
-    return {strapi, articleFindMany, create, findFirst};
+    return {strapi, articleFindMany, create, update, findFirst};
 }
 
 describe('buildAndPersistSearchIndex pagination', () => {
@@ -173,5 +173,92 @@ describe('buildAndPersistSearchIndex metrics', () => {
         } finally {
             nowSpy.mockRestore();
         }
+    });
+});
+
+describe('buildAndPersistSearchIndex record shapes', () => {
+    test('normalizes every content type', async () => {
+        vi.stubEnv('BASE_DOMAIN', 'https://cms.m10z.de');
+        const category = {slug: 'games', title: 'Games', banner: {url: '/uploads/g.jpg'}};
+        const author = {slug: 'luca', title: 'Luca'};
+        const docs: Record<string, unknown[]> = {
+            'api::article.article': [{...makeArticle(1), content: 'Hallo', categories: [category], authors: [author]}],
+            'api::podcast.podcast': [{slug: 'p1', title: 'P1', shownotes: 'Welt', date: '2026-01-01'}],
+            'api::author.author': [author],
+            'api::category.category': [{slug: 'ohne-titel'}],
+        };
+        const {strapi} = makeStrapi(0);
+        const base = strapi.documents;
+        strapi.documents = vi.fn((uid: string) => (docs[uid] ? {findMany: async () => docs[uid]} : base(uid))) as any;
+        try {
+            const {index, metrics} = await buildAndPersistSearchIndex(strapi as any);
+            expect(index.records).toEqual([
+                {
+                    id: 'article:article-1', type: 'article', slug: 'article-1', title: 'Artikel 1', description: null,
+                    content: 'Hallo', href: '/artikel/article-1', publishedAt: '2026-04-20T10:00:00.000Z',
+                    tags: ['Artikel', 'Games', 'Luca'], coverImageUrl: 'https://cms.m10z.de/uploads/g.jpg',
+                },
+                {
+                    id: 'podcast:p1', type: 'podcast', slug: 'p1', title: 'P1', description: null,
+                    content: 'Welt', href: '/podcasts/p1', publishedAt: '2026-01-01', tags: ['Podcast'], coverImageUrl: null,
+                },
+                {
+                    id: 'author:luca', type: 'author', slug: 'luca', title: 'Luca', description: null,
+                    href: '/team/luca', tags: ['Autor-In'], coverImageUrl: null,
+                },
+                {
+                    id: 'category:ohne-titel', type: 'category', slug: 'ohne-titel', title: 'ohne-titel', description: null,
+                    href: '/kategorien/ohne-titel', tags: ['Kategorie'], coverImageUrl: null,
+                },
+            ]);
+            expect(metrics.counts).toEqual({articles: 1, podcasts: 1, authors: 1, categories: 1, total: 4});
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
+});
+
+describe('buildAndPersistSearchIndex concurrency', () => {
+    test('serializes concurrent builds so versions never collide', async () => {
+        const {strapi, articleFindMany, findFirst, create, update} = makeStrapi(1);
+        // Stateful single type mirroring the read-modify-write in `saveIndex`.
+        let current: {documentId: string; version: number} | null = null;
+        const store = async ({data}: {data: {version: number}}) => {
+            current = {documentId: 'search-index', version: data.version};
+            return {};
+        };
+        findFirst.mockImplementation(async () => current as any);
+        create.mockImplementation(store as any);
+        update.mockImplementation(store as any);
+        articleFindMany.mockImplementation(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            return [makeArticle(1)];
+        });
+
+        // Two overlapping builds (nightly cron + queue-triggered rebuild).
+        const [first, second] = await Promise.all([
+            buildAndPersistSearchIndex(strapi as any, {source: 'cron'}),
+            buildAndPersistSearchIndex(strapi as any, {source: 'queue'}),
+        ]);
+
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(update).toHaveBeenCalledTimes(1);
+        expect([first.index.version, second.index.version].sort((a, b) => a - b)).toEqual([1, 2]);
+        expect(update).toHaveBeenCalledWith(
+            expect.objectContaining({data: expect.objectContaining({version: 2})}),
+        );
+    });
+
+    test('a failed build does not break the chain for the next one', async () => {
+        const failing = makeStrapi(0);
+        failing.create.mockRejectedValue(new Error('db down'));
+
+        await expect(buildAndPersistSearchIndex(failing.strapi as any)).rejects.toThrow('db down');
+
+        // A subsequent build still runs (and succeeds against a fresh mock state).
+        const healthy = makeStrapi(1);
+        const {index} = await buildAndPersistSearchIndex(healthy.strapi as any);
+        expect(healthy.create).toHaveBeenCalledTimes(1);
+        expect(index.version).toBe(1);
     });
 });

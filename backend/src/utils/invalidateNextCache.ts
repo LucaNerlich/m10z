@@ -10,12 +10,10 @@
  */
 
 import type {InvalidationEvent} from '../shared/contracts/strapi-contract/invalidationEvent';
+import {type StrapiLogger} from '../types/middleware';
 import {isValidBaseDomain} from './envChecks';
 
-type Logger = {
-    info?: (message: string) => void;
-    warn?: (message: string, error?: unknown) => void;
-};
+type Logger = Partial<Pick<StrapiLogger, 'info' | 'warn'>>;
 
 function getEnv(name: string): string | undefined {
     const v = process.env[name];

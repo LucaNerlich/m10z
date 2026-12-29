@@ -13,7 +13,7 @@
  *   STRAPI_API_TOKEN=your_token
  */
 
-import {config} from 'dotenv';
+import {existsSync} from 'node:fs';
 import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
@@ -31,7 +31,9 @@ import {
 } from './audioMigrationUtils';
 import {AUDIO_FILE_URLS, EXPECTED_FILE_COUNT} from './audioMigrationList';
 
-config();
+if (existsSync('.env')) {
+    process.loadEnvFile();
+}
 
 interface FileProcessingStatus {
     url: string;

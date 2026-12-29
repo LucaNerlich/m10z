@@ -7,11 +7,10 @@
  * the search-index queue did. Both now share this one policy.
  */
 
+import {type StrapiLogger} from '../types/middleware';
+
 export type StrapiLike = {
-    log: {
-        info: (message: string) => void;
-        warn: (message: string, error?: unknown) => void;
-    };
+    log: Pick<StrapiLogger, 'info' | 'warn'>;
 };
 
 export type TaskQueueOptions<T, S extends StrapiLike = StrapiLike> = {
@@ -33,8 +32,6 @@ export type TaskQueueOptions<T, S extends StrapiLike = StrapiLike> = {
     maxFailureRetries?: number;
     /** Called once per item after each run attempt (e.g. to remove it from durable storage on success). */
     onSettled?: (item: T, succeeded: boolean, strapi: S) => void;
-    /** Called once per batch with the abandoned items when the retry limit is hit (e.g. to drop their durable-storage rows). */
-    onAbandoned?: (items: T[], strapi: S) => void;
 };
 
 const DEFAULT_DEBOUNCE_MS = 5000;
@@ -66,14 +63,6 @@ export class AsyncTaskQueue<T, S extends StrapiLike = StrapiLike> {
             this.options.onSettled?.(item, succeeded, strapi);
         } catch (error: unknown) {
             strapi.log.warn(`[${this.options.name}] onSettled threw; continuing with the batch.`, error);
-        }
-    }
-
-    private notifyAbandoned(items: T[], strapi: S): void {
-        try {
-            this.options.onAbandoned?.(items, strapi);
-        } catch (error: unknown) {
-            strapi.log.warn(`[${this.options.name}] onAbandoned threw; continuing.`, error);
         }
     }
 
@@ -186,7 +175,6 @@ export class AsyncTaskQueue<T, S extends StrapiLike = StrapiLike> {
                     strapi.log.warn(
                         `[${this.options.name}] abandoning ${failedItems.length} item(s) after ${maxRetries} consecutive failed batches; will retry on next enqueue.`,
                     );
-                    this.notifyAbandoned(failedItems, strapi);
                     this.consecutiveFailures = 0;
                     this.backoffFailures = 0;
                 } else {

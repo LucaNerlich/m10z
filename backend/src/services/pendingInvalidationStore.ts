@@ -9,7 +9,7 @@
  */
 
 import type {InvalidationEvent} from '../shared/contracts/strapi-contract/invalidationEvent';
-import type {KnexSchemaBuilder, KnexTableBuilder, KnexTableRowQuery} from '../types/middleware';
+import type {KnexSchemaBuilder, KnexTableBuilder, KnexTableRowQuery, StrapiLogger} from '../types/middleware';
 
 const TABLE = 'pending_invalidations';
 
@@ -32,7 +32,7 @@ export type StrapiDb = {
             fn: {now: () => unknown};
         };
     };
-    log: {info: (message: string) => void; warn: (message: string, error?: unknown) => void};
+    log: Pick<StrapiLogger, 'info' | 'warn'>;
 };
 
 let tableEnsured = false;

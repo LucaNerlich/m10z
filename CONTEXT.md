@@ -92,8 +92,8 @@ The cross-repo contract in `shared/strapi-contract/registry.ts` — the single s
 of truth for the content-type ↔ cache-invalidation relationship. One entry per
 content type: its Strapi UID, which Document Service actions should trigger
 invalidation, which relation fields to resolve into the invalidation payload, and
-which flat "cascade" tags it always busts. Backend imports directly; the frontend
-syncs a copy via `scripts/sync-shared-contracts.mjs` on prebuild/predev. The backend's
+which flat "cascade" tags it always busts. Both workspaces import a copy synced
+via `shared/sync.mjs` on prebuild/predev. The backend's
 single Document Service middleware (`cacheInvalidationMiddleware`) is driven entirely
 by this registry — there is no separate lifecycle-hook mechanism.
 

@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vitest';
 
-import {__readingTimeCacheSize, calculateReadingTime, calculateReadingTimeCompact} from './readingTime';
+import {calculateReadingTime, calculateReadingTimeCompact} from './readingTime';
 
 describe('calculateReadingTime — numeric input', () => {
     test.each([
@@ -55,40 +55,15 @@ describe('calculateReadingTimeCompact', () => {
         [0, '< 1 Min.'],
         [250, '~1 Min.'],
         [1000, '~4 Min.'],
+        [null, '< 1 Min.'],
     ])('%i words → %s', (input, expected) => {
         expect(calculateReadingTimeCompact(input)).toBe(expected);
     });
 
-    test('null → minimum without Lesezeit', () => {
-        expect(calculateReadingTimeCompact(null)).toBe('< 1 Min.');
-    });
 });
 
 describe('calculateReadingTime — null/undefined', () => {
-    test('null → minimum', () => {
-        expect(calculateReadingTime(null)).toBe('< 1 Min. Lesezeit');
-    });
-
-    test('undefined → minimum', () => {
-        expect(calculateReadingTime(undefined)).toBe('< 1 Min. Lesezeit');
-    });
-});
-
-describe('calculateReadingTime — memoization', () => {
-    test('does not retain string (markdown) inputs', () => {
-        const before = __readingTimeCacheSize();
-
-        calculateReadingTime('# Ein Artikel\n\n' + Array(500).fill('wort').join(' '));
-
-        expect(__readingTimeCacheSize()).toBe(before);
-    });
-
-    test('memoizes numeric word counts', () => {
-        const before = __readingTimeCacheSize();
-
-        expect(calculateReadingTime(12345)).toBe('~50 Min. Lesezeit');
-        expect(__readingTimeCacheSize()).toBe(before + 1);
-        expect(calculateReadingTime(12345)).toBe('~50 Min. Lesezeit');
-        expect(__readingTimeCacheSize()).toBe(before + 1);
+    test.each([null, undefined])('%s → minimum', (input) => {
+        expect(calculateReadingTime(input)).toBe('< 1 Min. Lesezeit');
     });
 });

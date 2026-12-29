@@ -43,14 +43,13 @@ describe('AsyncTaskQueue', () => {
 
     test('a batch with at least one success does not count toward the dead-letter cutoff', async () => {
         const run = vi.fn(async (item: string) => item === 'good');
-        const onAbandoned = vi.fn();
+        const abandoned = () => strapi.log.warn.mock.calls.filter(([message]) => String(message).includes('abandoning'));
         const queue = new AsyncTaskQueue<string>({
             name: 'test',
             keyOf: (item) => item,
             run,
             debounceMs: 100,
             maxFailureRetries: 2,
-            onAbandoned,
         });
 
         queue.enqueue('good', strapi);
@@ -59,7 +58,7 @@ describe('AsyncTaskQueue', () => {
         // Round 1: one success and one failure. The success proves the target is
         // reachable, so the counter resets instead of starting at 1.
         await vi.advanceTimersByTimeAsync(100);
-        expect(onAbandoned).not.toHaveBeenCalled();
+        expect(abandoned()).toHaveLength(0);
 
         // Round 2: 'bad' alone fails -> counter 1. The pre-fix code abandoned here
         // (counter 2), so the call count is the assertion that tells them apart.
@@ -69,12 +68,12 @@ describe('AsyncTaskQueue', () => {
         expect(run).toHaveBeenCalledTimes(2);
         await vi.advanceTimersByTimeAsync(1);
         expect(run).toHaveBeenCalledTimes(3);
-        expect(onAbandoned).not.toHaveBeenCalled();
+        expect(abandoned()).toHaveLength(0);
 
         // Round 3: 'bad' alone fails again -> counter 2 -> abandoned.
         await vi.advanceTimersByTimeAsync(400);
-        expect(onAbandoned).toHaveBeenCalledTimes(1);
-        expect(onAbandoned.mock.calls[0][0]).toEqual(['bad']);
+        expect(abandoned()).toHaveLength(1);
+        expect(abandoned()[0][0]).toContain('abandoning 1 item(s)');
     });
 
     test('abandons an item after maxFailureRetries consecutive failures', async () => {
@@ -133,50 +132,6 @@ describe('AsyncTaskQueue', () => {
             expect.stringContaining('onSettled threw'),
             expect.any(Error),
         );
-    });
-
-    test('a throwing onAbandoned does not escape the batch', async () => {
-        const run = vi.fn().mockResolvedValue(false);
-        const onAbandoned = vi.fn(() => {
-            throw new Error('abandon boom');
-        });
-        const queue = new AsyncTaskQueue<string>({
-            name: 'test',
-            keyOf: (item) => item,
-            run,
-            onAbandoned,
-            maxFailureRetries: 1,
-            debounceMs: 100,
-        });
-
-        queue.enqueue('a', strapi);
-        await expect(vi.advanceTimersByTimeAsync(100)).resolves.not.toThrow();
-
-        expect(onAbandoned).toHaveBeenCalledTimes(1);
-        expect(strapi.log.warn).toHaveBeenCalledWith(
-            expect.stringContaining('onAbandoned threw'),
-            expect.any(Error),
-        );
-    });
-
-    test('calls onAbandoned with the failed items when the retry limit is reached', async () => {
-        const run = vi.fn().mockResolvedValue(false);
-        const onAbandoned = vi.fn();
-        const queue = new AsyncTaskQueue<string>({
-            name: 'test',
-            keyOf: (item) => item,
-            run,
-            onAbandoned,
-            debounceMs: 100,
-            maxFailureRetries: 2,
-        });
-
-        queue.enqueue('a', strapi);
-        await vi.advanceTimersByTimeAsync(100); // attempt 1 fails
-        await vi.advanceTimersByTimeAsync(200); // attempt 2 fails -> abandoned
-
-        expect(onAbandoned).toHaveBeenCalledTimes(1);
-        expect(onAbandoned).toHaveBeenCalledWith(['a'], strapi);
     });
 
     test('restore seeds pending items and schedules a run without duplicating onEnqueue side effects', async () => {

@@ -1,6 +1,7 @@
 import markdownToTxt from 'markdown-to-txt';
 
 import {type SearchIndexFile, type SearchRecord, type SearchRecordType} from '../shared/contracts/search/types';
+import {type StrapiLogger} from '../types/middleware';
 import {documentServicePage} from '../utils/documentServicePage';
 
 import {filterAndLimitMetrics} from './metricsHistory';
@@ -19,9 +20,7 @@ export type SearchIndexStrapi = {
         update: (params: {documentId: string | number; data: Record<string, unknown>}) => Promise<unknown>;
         create: (params: {data: Record<string, unknown>}) => Promise<unknown>;
     };
-    log: {
-        info: (message: string, ...args: unknown[]) => void;
-    };
+    log: Pick<StrapiLogger, 'info'>;
 };
 
 /** Existing search-index single-type document, as far as `saveIndex` relies on it. */
@@ -31,23 +30,14 @@ type ExistingIndexDoc = {
     version?: unknown;
 };
 
+type MetricsKey = 'articles' | 'podcasts' | 'authors' | 'categories';
+type MetricsBreakdown = Record<MetricsKey | 'total', number>;
+
 type SearchIndexMetrics = {
     buildMs: number;
-    fetchMs: {
-        articles: number;
-        podcasts: number;
-        authors: number;
-        categories: number;
-        total: number;
-    };
+    fetchMs: MetricsBreakdown;
     processingMs: number;
-    counts: {
-        articles: number;
-        podcasts: number;
-        authors: number;
-        categories: number;
-        total: number;
-    };
+    counts: MetricsBreakdown;
     payloadBytes?: number;
     payloadKb?: number;
 };
@@ -56,8 +46,6 @@ type SearchIndexMetricsSnapshot = SearchIndexMetrics & {
     updatedAt: string;
     source?: 'cron' | 'queue' | 'manual';
 };
-
-export type SearchIndexMetricsHistoryEntry = SearchIndexMetricsSnapshot;
 
 const MAX_METRICS_ENTRIES = 1000;
 const METRICS_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -69,15 +57,10 @@ let metricsHistory: SearchIndexMetricsSnapshot[] = [];
 function cleanupMetricsHistory(now: number = Date.now()): void {
     const cutoff = now - METRICS_MAX_AGE_MS;
 
-    metricsHistory = metricsHistory.filter((entry) => {
-        const ts = Date.parse(entry.updatedAt);
-        if (Number.isNaN(ts)) return false;
-        return ts >= cutoff;
-    });
-
-    if (metricsHistory.length > MAX_METRICS_ENTRIES) {
-        metricsHistory = metricsHistory.slice(0, MAX_METRICS_ENTRIES);
-    }
+    // NaN timestamps compare false, so unparseable entries are dropped too.
+    metricsHistory = metricsHistory
+        .filter((entry) => Date.parse(entry.updatedAt) >= cutoff)
+        .slice(0, MAX_METRICS_ENTRIES);
 }
 
 export function getLastSearchIndexMetrics(): SearchIndexMetricsSnapshot | null {
@@ -96,7 +79,7 @@ export function getHistoricalSearchIndexMetrics(
     limit = 30,
     from?: string,
     to?: string,
-): SearchIndexMetricsHistoryEntry[] {
+): SearchIndexMetricsSnapshot[] {
     return filterAndLimitMetrics(metricsHistory, {limit, from, to, maxLimit: MAX_METRICS_ENTRIES});
 }
 type PlainTextMetrics = {
@@ -187,34 +170,11 @@ function extractMediaUrl(mediaRef: IndexEntry | null | undefined, strapiUrl?: st
 // Fallback chain: cover → banner → first category's cover → first category's banner.
 // Ensures search results always show an image even when the entry itself has none.
 function extractCoverImageUrl(raw: IndexEntry, strapiUrl?: string): string | null {
-    if (!strapiUrl) return null;
-
-    const rootCover = raw.cover;
-    if (rootCover) {
-        const url = extractMediaUrl(rootCover, strapiUrl);
-        if (url) return url;
-    }
-
-    const rootBanner = raw.banner;
-    if (rootBanner) {
-        const url = extractMediaUrl(rootBanner, strapiUrl);
-        if (url) return url;
-    }
-
     const firstCategory = raw.categories?.[0];
-    if (firstCategory) {
-        const categoryCover = firstCategory.cover;
-        if (categoryCover) {
-            const url = extractMediaUrl(categoryCover, strapiUrl);
-            if (url) return url;
-        }
-        const categoryBanner = firstCategory.banner;
-        if (categoryBanner) {
-            const url = extractMediaUrl(categoryBanner, strapiUrl);
-            if (url) return url;
-        }
+    for (const candidate of [raw.cover, raw.banner, firstCategory?.cover, firstCategory?.banner]) {
+        const url = extractMediaUrl(candidate, strapiUrl);
+        if (url) return url;
     }
-
     return null;
 }
 
@@ -249,93 +209,86 @@ async function fetchAllDocuments(
     return items;
 }
 
-function relationTitles(entry: IndexEntry): string[] {
-    return (entry.categories ?? [])
-        .map((c) => sanitizeText(c.title) ?? sanitizeText(c.slug))
+function relationTitles(relations: readonly IndexEntry[] | undefined): string[] {
+    return (relations ?? [])
+        .map((r) => sanitizeText(r.title) ?? sanitizeText(r.slug))
         .filter((t): t is string => Boolean(t));
 }
 
-function authorNames(entry: IndexEntry): string[] {
-    return (entry.authors ?? [])
-        .map((a) => sanitizeText(a.title) ?? sanitizeText(a.slug))
-        .filter((t): t is string => Boolean(t));
-}
+type IndexSource = {
+    type: SearchRecordType;
+    metricsKey: MetricsKey;
+    path: string;
+    tag: string;
+    query: Record<string, unknown>;
+    /** Body field for full content entries; taxonomy entries omit content, date, and relation tags. */
+    body?: 'content' | 'shownotes';
+};
 
-function normalizeArticle(article: IndexEntry, strapiUrl?: string, metrics?: PlainTextMetrics): SearchRecord | null {
-    const slug = safeText(article.slug);
-    const title = sanitizeText(article.title);
-    if (!slug || !title) return null;
+const CONTENT_POPULATE = {
+    cover: true,
+    banner: true,
+    categories: {
+        populate: {cover: true, banner: true},
+        fields: ['slug', 'title', 'description', 'date'],
+    },
+    authors: {fields: ['title', 'slug']},
+};
 
-    const categories = relationTitles(article);
-    const authors = authorNames(article);
+const contentQuery = (body: 'content' | 'shownotes') => ({
+    populate: CONTENT_POPULATE,
+    fields: ['slug', 'publishedAt', body, 'title', 'description', 'date'],
+});
 
-    return {
-        id: `article:${slug}`,
-        type: 'article',
-        slug,
-        title,
-        description: sanitizeText(article.description) ?? null,
-        content: toPlainText(article.content, metrics) ?? null,
-        href: `/artikel/${encodeURIComponent(slug)}`,
-        publishedAt: effectiveDate(article),
-        tags: [...new Set<string>(['Artikel', ...categories, ...authors])],
-        coverImageUrl: extractCoverImageUrl(article, strapiUrl),
-    };
-}
-
-function normalizePodcast(podcast: IndexEntry, strapiUrl?: string, metrics?: PlainTextMetrics): SearchRecord | null {
-    const slug = safeText(podcast.slug);
-    const title = sanitizeText(podcast.title);
-    if (!slug || !title) return null;
-
-    const categories = relationTitles(podcast);
-    const authors = authorNames(podcast);
-
-    return {
-        id: `podcast:${slug}`,
-        type: 'podcast',
-        slug,
-        title,
-        description: sanitizeText(podcast.description) ?? null,
-        content: toPlainText(podcast.shownotes, metrics) ?? null,
-        href: `/podcasts/${encodeURIComponent(slug)}`,
-        publishedAt: effectiveDate(podcast),
-        tags: [...new Set<string>(['Podcast', ...categories, ...authors])],
-        coverImageUrl: extractCoverImageUrl(podcast, strapiUrl),
-    };
-}
-
-function normalizeAuthor(author: IndexEntry, strapiUrl?: string): SearchRecord | null {
-    const slug = safeText(author.slug);
-    const title = sanitizeText(author.title);
-    if (!slug || !title) return null;
-
-    return {
-        id: `author:${slug}`,
+const INDEX_SOURCES: IndexSource[] = [
+    {type: 'article', metricsKey: 'articles', path: 'artikel', tag: 'Artikel', body: 'content', query: contentQuery('content')},
+    {type: 'podcast', metricsKey: 'podcasts', path: 'podcasts', tag: 'Podcast', body: 'shownotes', query: contentQuery('shownotes')},
+    {
         type: 'author',
-        slug,
-        title,
-        description: sanitizeText(author.description) ?? null,
-        href: `/team/${encodeURIComponent(slug)}`,
-        tags: ['Autor-In'],
-        coverImageUrl: extractMediaUrl(author.avatar, strapiUrl),
-    };
-}
+        metricsKey: 'authors',
+        path: 'team',
+        tag: 'Autor-In',
+        query: {populate: ['avatar'], fields: ['slug', 'title', 'description']},
+    },
+    {
+        type: 'category',
+        metricsKey: 'categories',
+        path: 'kategorien',
+        tag: 'Kategorie',
+        query: {populate: {cover: true, banner: true}, fields: ['slug', 'title', 'description', 'date']},
+    },
+];
 
-function normalizeCategory(category: IndexEntry, strapiUrl?: string): SearchRecord | null {
-    const slug = safeText(category.slug);
-    const title = sanitizeText(category.title) ?? slug;
+function normalizeEntry(
+    source: IndexSource,
+    entry: IndexEntry,
+    strapiUrl: string | undefined,
+    metrics: PlainTextMetrics,
+): SearchRecord | null {
+    const {type, body} = source;
+    const slug = safeText(entry.slug);
+    const title = sanitizeText(entry.title) ?? (type === 'category' ? slug : undefined);
     if (!slug || !title) return null;
 
+    const base = {id: `${type}:${slug}`, type, slug, title, description: sanitizeText(entry.description) ?? null};
+    const href = `/${source.path}/${encodeURIComponent(slug)}`;
+
+    if (body) {
+        return {
+            ...base,
+            content: toPlainText(entry[body], metrics) ?? null,
+            href,
+            publishedAt: effectiveDate(entry),
+            tags: [...new Set<string>([source.tag, ...relationTitles(entry.categories), ...relationTitles(entry.authors)])],
+            coverImageUrl: extractCoverImageUrl(entry, strapiUrl),
+        };
+    }
+
     return {
-        id: `category:${slug}`,
-        type: 'category',
-        slug,
-        title,
-        description: sanitizeText(category.description) ?? null,
-        href: `/kategorien/${encodeURIComponent(slug)}`,
-        tags: ['Kategorie'],
-        coverImageUrl: extractCoverImageUrl(category, strapiUrl),
+        ...base,
+        href,
+        tags: [source.tag],
+        coverImageUrl: type === 'author' ? extractMediaUrl(entry.avatar, strapiUrl) : extractCoverImageUrl(entry, strapiUrl),
     };
 }
 
@@ -345,79 +298,16 @@ async function buildIndex(strapi: SearchIndexStrapi): Promise<{index: SearchInde
     const strapiUrl = process.env.BASE_DOMAIN;
     const buildStartedAt = Date.now();
 
-    const articlesStartedAt = Date.now();
-    const articlesPromise = fetchAllDocuments(
-            strapi,
-            'api::article.article',
-            {
-                populate: {
-                    cover: true,
-                    banner: true,
-                    categories: {
-                        populate: {cover: true, banner: true},
-                        fields: ['slug', 'title', 'description', 'date'],
-                    },
-                    authors: {fields: ['title', 'slug']},
-                },
-                fields: ['slug', 'publishedAt', 'content', 'title', 'description', 'date'],
-            },
-        )
-        .then((items) => ({items, ms: Date.now() - articlesStartedAt}));
-
-    const podcastsStartedAt = Date.now();
-    const podcastsPromise = fetchAllDocuments(
-        strapi,
-        'api::podcast.podcast',
-        {
-            populate: {
-                cover: true,
-                banner: true,
-                categories: {
-                    populate: {cover: true, banner: true},
-                    fields: ['slug', 'title', 'description', 'date'],
-                },
-                authors: {fields: ['title', 'slug']},
-            },
-            fields: ['slug', 'publishedAt', 'shownotes', 'title', 'description', 'date'],
-        },
-    ).then((items) => ({items, ms: Date.now() - podcastsStartedAt}));
-
-    const authorsStartedAt = Date.now();
-    const authorsPromise = fetchAllDocuments(
-        strapi,
-        'api::author.author',
-        {
-            populate: ['avatar'],
-            fields: ['slug', 'title', 'description'],
-        },
-    ).then((items) => ({items, ms: Date.now() - authorsStartedAt}));
-
-    const categoriesStartedAt = Date.now();
-    const categoriesPromise = fetchAllDocuments(
-        strapi,
-        'api::category.category',
-        {
-            populate: {
-                cover: true,
-                banner: true,
-            },
-            fields: ['slug', 'title', 'description', 'date'],
-        },
-    ).then((items) => ({items, ms: Date.now() - categoriesStartedAt}));
-
-    const [
-        {items: articlesRaw, ms: articlesFetchMs},
-        {items: podcastsRaw, ms: podcastsFetchMs},
-        {items: authorsRaw, ms: authorsFetchMs},
-        {items: categoriesRaw, ms: categoriesFetchMs},
-    ] = await Promise.all([articlesPromise, podcastsPromise, authorsPromise, categoriesPromise]);
+    const fetched = await Promise.all(
+        INDEX_SOURCES.map(async (source) => {
+            const startedAt = Date.now();
+            const items = await fetchAllDocuments(strapi, `api::${source.type}.${source.type}`, source.query);
+            return {source, items, ms: Date.now() - startedAt};
+        }),
+    );
     // All four fetches started together, so their overlap makes the sum wrong.
-    const fetchTotalMs = Date.now() - articlesStartedAt;
-
-    strapi.log.info(`searchIndexFetch type=article count=${articlesRaw.length} fetchMs=${articlesFetchMs}`);
-    strapi.log.info(`searchIndexFetch type=podcast count=${podcastsRaw.length} fetchMs=${podcastsFetchMs}`);
-    strapi.log.info(`searchIndexFetch type=author count=${authorsRaw.length} fetchMs=${authorsFetchMs}`);
-    strapi.log.info(`searchIndexFetch type=category count=${categoriesRaw.length} fetchMs=${categoriesFetchMs}`);
+    const fetchMs = {total: Date.now() - buildStartedAt} as MetricsBreakdown;
+    const counts = {} as MetricsBreakdown;
 
     let processingMs = 0;
     const textMetrics: PlainTextMetrics = {
@@ -426,12 +316,17 @@ async function buildIndex(strapi: SearchIndexStrapi): Promise<{index: SearchInde
         },
     };
 
-    const records: SearchRecord[] = [
-        ...articlesRaw.map((raw) => normalizeArticle(raw, strapiUrl, textMetrics)),
-        ...podcastsRaw.map((raw) => normalizePodcast(raw, strapiUrl, textMetrics)),
-        ...authorsRaw.map((raw) => normalizeAuthor(raw, strapiUrl)),
-        ...categoriesRaw.map((raw) => normalizeCategory(raw, strapiUrl)),
-    ].filter((record): record is SearchRecord => record !== null);
+    const records: SearchRecord[] = [];
+    for (const {source, items, ms} of fetched) {
+        strapi.log.info(`searchIndexFetch type=${source.type} count=${items.length} fetchMs=${ms}`);
+        fetchMs[source.metricsKey] = ms;
+        counts[source.metricsKey] = items.length;
+        for (const item of items) {
+            const record = normalizeEntry(source, item, strapiUrl, textMetrics);
+            if (record) records.push(record);
+        }
+    }
+    counts.total = records.length;
 
     const index = {
         version: 0,
@@ -442,21 +337,9 @@ async function buildIndex(strapi: SearchIndexStrapi): Promise<{index: SearchInde
 
     const metrics: SearchIndexMetrics = {
         buildMs: Date.now() - buildStartedAt,
-        fetchMs: {
-            articles: articlesFetchMs,
-            podcasts: podcastsFetchMs,
-            authors: authorsFetchMs,
-            categories: categoriesFetchMs,
-            total: fetchTotalMs,
-        },
+        fetchMs,
         processingMs,
-        counts: {
-            articles: articlesRaw.length,
-            podcasts: podcastsRaw.length,
-            authors: authorsRaw.length,
-            categories: categoriesRaw.length,
-            total: records.length,
-        },
+        counts,
     };
 
     strapi.log.info(
@@ -475,24 +358,13 @@ async function saveIndex(strapi: SearchIndexStrapi, index: SearchIndexFile): Pro
 
     const payload = {...index, version: nextVersion};
 
+    const data = {content: payload, version: nextVersion};
     const existingId = current ? (current.documentId ?? current.id) : undefined;
     if (current && existingId !== undefined && existingId !== null) {
-        await svc.update({
-            documentId: existingId,
-            data: {
-                content: payload,
-                version: nextVersion,
-            },
-        });
-        return payload;
+        await svc.update({documentId: existingId, data});
+    } else {
+        await svc.create({data});
     }
-
-    await svc.create({
-        data: {
-            content: payload,
-            version: nextVersion,
-        },
-    });
 
     return payload;
 }

@@ -1,6 +1,6 @@
 import {routes} from '@/src/lib/routes';
 
-import {type SearchRecord} from './types';
+import {type SearchRecord} from '@/src/lib/shared/contracts/search/types';
 
 /**
  * Returns hardcoded search records for static pages that are not indexed from Strapi.

@@ -1,44 +1,18 @@
 import {wordCountMiddleware} from './middlewares/wordCount';
 import {durationMiddleware} from './middlewares/duration';
 import {cacheInvalidationMiddleware} from './middlewares/cacheInvalidation';
-import {restorePendingInvalidations, type StrapiWithDb} from './services/cacheInvalidationQueue';
+import {restorePendingInvalidations} from './services/cacheInvalidationQueue';
 import {runGracefulShutdown, registerShutdownHandlers} from './utils/gracefulShutdown';
 import {isValidBaseDomain} from './utils/envChecks';
 import {configureServerTimeouts} from '../config/server';
 import type {Server as HttpServer} from 'http';
-import {
-    type DocumentServiceContext,
-    type DocumentServiceNext,
-    type DatabaseLike,
-    type DocumentsService,
-} from './types/middleware';
+import {type StrapiInstance} from './types/middleware';
 
-/**
- * Structural contract for the Strapi instance as seen from `register`/`bootstrap`:
- * the invalidation-queue surface plus document service, server, and plugin access
- * used at boot.
- */
-type AppStrapi = StrapiWithDb & {
-    log: {
-        debug: (message: string, ...args: unknown[]) => void;
-        info: (message: string, ...args: unknown[]) => void;
-        warn: (message: string, ...args: unknown[]) => void;
-        error: (message: string, ...args: unknown[]) => void;
-    };
-    db?: DatabaseLike;
+/** Structural contract for the Strapi instance as seen from `register`/`bootstrap`. */
+type AppStrapi = Omit<StrapiInstance, 'server'> & {
     server: {
         httpServer: HttpServer;
     };
-    documents: DocumentsService;
-    plugin?: (name: string) =>
-        | {
-            contentTypes?: {
-                file?: {
-                    attributes?: Record<string, unknown>;
-                };
-            };
-          }
-        | undefined;
 };
 
 export default {
@@ -149,32 +123,14 @@ export default {
         // 2. durationMiddleware (runs before save)
         // 3. cacheInvalidationMiddleware (runs after save)
 
-        strapi.documents.use(async (context: DocumentServiceContext, next: DocumentServiceNext) => {
-            // Pass strapi to context params so middleware can access it
-            if (!context.params) {
-                context.params = {};
-            }
-            context.params.strapi = strapi;
-            return wordCountMiddleware(context, next);
-        });
-
-        strapi.documents.use(async (context: DocumentServiceContext, next: DocumentServiceNext) => {
-            // Pass strapi to context params so middleware can access it
-            if (!context.params) {
-                context.params = {};
-            }
-            context.params.strapi = strapi;
-            return durationMiddleware(context, next);
-        });
-
-        strapi.documents.use(async (context: DocumentServiceContext, next: DocumentServiceNext) => {
-            // Pass strapi to context params so middleware can access it
-            if (!context.params) {
-                context.params = {};
-            }
-            context.params.strapi = strapi;
-            return cacheInvalidationMiddleware(context, next);
-        });
+        for (const middleware of [wordCountMiddleware, durationMiddleware, cacheInvalidationMiddleware]) {
+            strapi.documents.use(async (context, next) => {
+                // Pass strapi to context params so middleware can access it
+                context.params ??= {};
+                context.params.strapi = strapi;
+                return middleware(context, next);
+            });
+        }
     },
 
     /**

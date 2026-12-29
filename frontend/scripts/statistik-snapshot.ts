@@ -27,7 +27,7 @@ import {
     serializeStatistikSnapshot,
 } from '@/src/lib/statistik/snapshot';
 
-import {createMcpClient, resolveMcpConfig} from './lib/strapiMcp';
+import {createMcpTransport, resolveMcpConfig} from '../src/lib/shared/contracts/mcp/transport';
 
 const args = new Set(process.argv.slice(2));
 const useLocal = args.has('--local');
@@ -39,7 +39,7 @@ const outFile =
 
 async function main(): Promise<void> {
     const config = resolveMcpConfig({useLocal});
-    const client = createMcpClient(config);
+    const client = createMcpTransport(config);
     console.log(`Fetching published content from ${config.endpoint} …`);
 
     const published = {status: 'published', sort: 'date:asc'};

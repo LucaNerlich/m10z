@@ -1,70 +1,34 @@
 import {describe, expect, test, vi} from 'vitest';
 
-import {countWords, extractTextFromRichtext, extractWordCount, wordCountMiddleware} from './wordCount';
+import {countWords} from '../shared/contracts/markdown/countWords';
+import {extractWordCount, wordCountMiddleware} from './wordCount';
 
 describe('countWords', () => {
-    test('returns 0 for empty, whitespace, null, or non-string input', () => {
-        expect(countWords('')).toBe(0);
-        expect(countWords('   \n  ')).toBe(0);
-        expect(countWords(null)).toBe(0);
-        expect(countWords(undefined)).toBe(0);
-        expect(countWords(123 as unknown as string)).toBe(0);
-    });
-
-    test('counts plain words', () => {
-        expect(countWords('one two three')).toBe(3);
-    });
-
-    test('strips ATX headers but keeps their words', () => {
-        expect(countWords('# Title here')).toBe(2);
-    });
-
-    test('removes fenced code blocks', () => {
-        expect(countWords('a ```\ncode block ignored\n``` b')).toBe(2);
-    });
-
-    test('removes tilde-fenced code blocks too', () => {
-        expect(countWords('a ~~~\ncode block ignored\n~~~ b')).toBe(2);
-        expect(countWords('~~~\ncode\n```\nmore\n~~~')).toBe(0);
-    });
-
-    test('removes inline code entirely', () => {
-        expect(countWords('alpha `beta` gamma')).toBe(2);
-    });
-
-    test('keeps image alt text and link text', () => {
-        expect(countWords('keep ![alt text](u) here')).toBe(4);
-        expect(countWords('see [the docs](https://x)')).toBe(3);
-    });
-
-    test('strips emphasis markers and HTML tags', () => {
-        expect(countWords('**bold** _italic_')).toBe(2);
-        expect(countWords('<p>html removed</p> word')).toBe(3);
-    });
-
-    test('does not corrupt snake_case identifiers via underscore emphasis rules', () => {
-        expect(countWords('word_one und another_word')).toBe(3);
-        expect(countWords('die datei_x_y ist da')).toBe(4);
-    });
-
-    test('keeps comparison operators that look like HTML tags', () => {
-        expect(countWords('3 < 4 und 5 > 4')).toBe(7);
-    });
-
-    test('counts words containing German umlauts', () => {
-        expect(countWords('Schöne Größe')).toBe(2);
-    });
-});
-
-describe('extractTextFromRichtext', () => {
-    test('returns null for falsy input', () => {
-        expect(extractTextFromRichtext(null)).toBeNull();
-        expect(extractTextFromRichtext(undefined)).toBeNull();
-        expect(extractTextFromRichtext('')).toBeNull();
-    });
-
-    test('returns markdown strings unchanged', () => {
-        expect(extractTextFromRichtext('# Hello')).toBe('# Hello');
+    test.each<[unknown, number]>([
+        ['', 0],
+        ['   \n  ', 0],
+        [null, 0],
+        [undefined, 0],
+        [123, 0],
+        ['one two three', 3],
+        ['# Title here', 2],
+        ['a\n```\ncode block ignored\n```\nb', 2],
+        ['a\n~~~\ncode block ignored\n~~~\nb', 2],
+        ['~~~\ncode\n```\nmore\n~~~', 0],
+        ['before\n````\n```\nstill code\n````\nafter', 2],
+        ['before\n```\nunclosed code words', 1],
+        ['text with inline ``` markers stays prose', 7],
+        ['alpha `beta` gamma', 2],
+        ['keep ![alt text](u) here', 4],
+        ['see [the docs](https://x)', 3],
+        ['**bold** _italic_', 2],
+        ['<p>html removed</p> word', 3],
+        ['word_one und another_word', 3],
+        ['die datei_x_y ist da', 4],
+        ['3 < 4 und 5 > 4', 7],
+        ['Schöne Größe', 2],
+    ])('counts %j as %i', (input, expected) => {
+        expect(countWords(input as string)).toBe(expected);
     });
 });
 
@@ -75,29 +39,16 @@ function makeStrapi() {
 }
 
 describe('extractWordCount', () => {
-    test('sets wordCount from article content', async () => {
-        const data: Record<string, unknown> = {content: 'one two three'};
-        await extractWordCount(makeStrapi(), data as never, 'article');
-        expect(data.wordCount).toBe(3);
-    });
-
-    test('sets wordCount from podcast shownotes', async () => {
-        const data: Record<string, unknown> = {shownotes: 'alpha beta'};
-        await extractWordCount(makeStrapi(), data as never, 'podcast');
-        expect(data.wordCount).toBe(2);
-    });
-
-    test('leaves wordCount untouched on a partial update that omits the body field', async () => {
+    test.each<[Record<string, unknown>, 'article' | 'podcast', number]>([
+        [{content: 'one two three'}, 'article', 3],
+        [{shownotes: 'alpha beta'}, 'podcast', 2],
         // Cron backfills send only {wordCount}; the middleware must not reset it to 0.
-        const data: Record<string, unknown> = {wordCount: 999};
-        await extractWordCount(makeStrapi(), data as never, 'article');
-        expect(data.wordCount).toBe(999);
-    });
-
-    test('sets wordCount to 0 when the body field is present but empty', async () => {
-        const data: Record<string, unknown> = {content: null};
-        await extractWordCount(makeStrapi(), data as never, 'article');
-        expect(data.wordCount).toBe(0);
+        [{wordCount: 999}, 'article', 999],
+        [{content: null}, 'article', 0],
+        [{content: 42}, 'article', 0],
+    ])('sets wordCount for %j (%s) to %i', async (data, type, expected) => {
+        await extractWordCount(makeStrapi(), data as never, type);
+        expect(data.wordCount).toBe(expected);
     });
 });
 

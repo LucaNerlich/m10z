@@ -25,34 +25,19 @@ export function filterAndLimitMetrics<T extends MetricsHistoryEntry>(
     options: {limit?: number; from?: string; to?: string; maxLimit?: number} = {},
 ): T[] {
     const maxLimit = options.maxLimit ?? MAX_METRICS_LIMIT;
-
-    let fromTs: number | null = null;
-    let toTs: number | null = null;
-
-    if (options.from) {
-        const parsed = Date.parse(options.from);
-        if (!Number.isNaN(parsed)) fromTs = parsed;
-    }
-    if (options.to) {
-        const parsed = Date.parse(options.to);
-        if (!Number.isNaN(parsed)) toTs = parsed;
-    }
+    const fromTs = options.from ? Date.parse(options.from) : NaN;
+    const toTs = options.to ? Date.parse(options.to) : NaN;
 
     let normalizedLimit = Number(options.limit ?? DEFAULT_METRICS_LIMIT);
     if (!Number.isFinite(normalizedLimit) || normalizedLimit <= 0) {
         normalizedLimit = DEFAULT_METRICS_LIMIT;
     }
-    if (normalizedLimit > maxLimit) {
-        normalizedLimit = maxLimit;
-    }
 
-    const filtered = entries.filter((entry) => {
-        const ts = Date.parse(entry.updatedAt);
-        if (Number.isNaN(ts)) return false;
-        if (fromTs !== null && ts < fromTs) return false;
-        if (toTs !== null && ts > toTs) return false;
-        return true;
-    });
-
-    return filtered.slice(0, normalizedLimit);
+    return entries
+        .filter((entry) => {
+            const ts = Date.parse(entry.updatedAt);
+            // Comparisons with NaN bounds are false, which leaves that side unbounded.
+            return !Number.isNaN(ts) && !(ts < fromTs) && !(ts > toTs);
+        })
+        .slice(0, Math.min(normalizedLimit, maxLimit));
 }

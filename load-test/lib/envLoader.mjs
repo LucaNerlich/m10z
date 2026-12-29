@@ -13,22 +13,15 @@
 export const ENV_FILES = ['.env.local', '.env'];
 
 /**
- * Load `files` into `process.env`, then re-apply `baseEnv` so an explicit
- * environment always wins.
- *
- * `process.loadEnvFile` cannot override an existing key, so loading in order
- * makes the first file win; the snapshot restore keeps shell values on top.
+ * Load `files` into `process.env`. `process.loadEnvFile` never overrides an
+ * existing key, so shell values win and the first file beats later ones.
  *
  * @param {string[]} files env files, highest precedence first
- * @param {NodeJS.ProcessEnv} [baseEnv] environment to preserve, defaults to the
- *   current process environment
  * @returns {NodeJS.ProcessEnv} the resulting process environment
  * @throws {Error} when a file exists but cannot be read; only `ENOENT` is
  *   treated as "optional"
  */
-export function applyEnvPrecedence(files, baseEnv = process.env) {
-  const shellEnv = {...baseEnv};
-
+export function applyEnvPrecedence(files) {
   for (const file of files) {
     try {
       process.loadEnvFile(file);
@@ -42,6 +35,5 @@ export function applyEnvPrecedence(files, baseEnv = process.env) {
     }
   }
 
-  Object.assign(process.env, shellEnv);
   return process.env;
 }

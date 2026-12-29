@@ -181,7 +181,7 @@ Most fetch helpers accept an optional `revalidate` override; the single-type get
 ### Invalidation Flow
 
 The content-type ↔ cache contract lives in one place, `shared/strapi-contract/`
-(synced into both apps by `scripts/sync-shared-contracts.mjs`):
+(synced into both apps by `shared/sync.mjs`):
 
 - `registry.ts` — one entry per Strapi content type: its UID, which Document Service
   actions should trigger invalidation, which relation fields to resolve into the event

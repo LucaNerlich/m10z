@@ -1,17 +1,18 @@
 /**
  * Single source of truth for the Strapi content-type ↔ cache-invalidation contract.
  *
- * Both workspaces import from here (synced via scripts/sync-shared-contracts.mjs).
+ * Both workspaces import from here (synced via shared/sync.mjs).
  * Backend matches a Document Service mutation against `uid` to decide whether/what
  * to send; frontend matches the resulting event's `type` back to a registry entry
  * to compute which cache tags to bust. Replaces the old, independently-maintained
  * DOCUMENT_INVALIDATION / LIFECYCLE_INVALIDATION / SEARCH_INDEX_REBUILD_UIDS maps.
  */
 
-import {CONTENT_TYPE_KEYS, type ContentTypeKey} from './contentTypeKeys';
 import {
     ABOUT_PAGE_TAG,
     ABOUT_TAG,
+    CONTENT_TYPE_KEYS,
+    type ContentTypeKey,
     feedSourceTag,
     feedTag,
     HOME_PAGE_TAG,
@@ -26,9 +27,8 @@ import {
 } from './tags';
 
 // Re-exported so consumers can keep treating `registry` as the single import
-// surface for the contract, while the key vocabulary itself lives leaf-first.
-export {CONTENT_TYPE_KEYS} from './contentTypeKeys';
-export type {ContentTypeKey} from './contentTypeKeys';
+// surface for the contract.
+export {CONTENT_TYPE_KEYS, type ContentTypeKey};
 
 export type DocumentAction = 'create' | 'update' | 'delete' | 'publish' | 'unpublish';
 

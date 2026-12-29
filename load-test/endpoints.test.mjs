@@ -22,7 +22,7 @@ test('endpoint registry drives the failure metric keys', () => {
 });
 
 test('every scenario endpoint tag is registered', () => {
-    for (const file of ['smoke.js', 'ramp.js', 'spike.js']) {
+    for (const file of ['lib/helpers.js', 'smoke.js', 'ramp.js', 'spike.js']) {
         const source = readFileSync(path.join(dir, file), 'utf8');
         const tags = [...source.matchAll(/name:\s*'([a-z0-9_]+)'/g)].map((match) => match[1]);
         assert.ok(tags.length > 0, `${file} should tag requests`);

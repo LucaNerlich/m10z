@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'vitest';
 
+import databaseConfig from '../config/database';
 import serverConfig from '../config/server';
 
 type EnvValues = Record<string, string | undefined>;
@@ -36,5 +37,14 @@ describe('server proxy config', () => {
             ipHeader: 'X-Forwarded-For',
             maxIpsCount: 1,
         });
+    });
+});
+
+describe('database config', () => {
+    test('builds the postgres connection with SSL verification on by default', () => {
+        const {connection} = databaseConfig({env: makeEnv({DATABASE_SSL: 'true'})});
+        expect(connection.client).toBe('postgres');
+        expect(connection.connection.ssl).toMatchObject({rejectUnauthorized: true});
+        expect(connection.pool).toMatchObject({min: 2, max: 25});
     });
 });

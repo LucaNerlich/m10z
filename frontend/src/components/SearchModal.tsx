@@ -14,7 +14,8 @@ import {
 } from '@/src/lib/search/searchStatus';
 import {isImageHostnameAllowed, normalizeSearchImageUrl} from '@/src/lib/image';
 import {lockBodyScroll} from '@/src/lib/bodyScrollLock';
-import {type SearchRecord, type SearchResult} from '@/src/lib/search/types';
+import {type SearchResult} from '@/src/lib/search/types';
+import {type SearchRecord} from '@/src/lib/shared/contracts/search/types';
 import {umamiEventId} from '@/src/lib/analytics/umami';
 
 import {Tag} from './Tag';

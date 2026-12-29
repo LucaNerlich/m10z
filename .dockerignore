@@ -32,7 +32,7 @@ docker-compose*
 # Documentation and readme files that aren't needed for build
 README.md
 *.md
-# frontend/CHANGELOG.md is needed at build time — frontend/scripts/copy-changelog.mjs publishes it to public/
+# frontend/CHANGELOG.md is needed at build time — frontend/app/changelog/page.tsx and frontend/app/changelog.md/route.ts read it
 !CHANGELOG.md
 
 # Temporary files

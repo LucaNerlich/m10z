@@ -1,5 +1,5 @@
 import {routes} from './lib/routes.js';
-import {getHtml, getJson, think} from './lib/helpers.js';
+import {browse, getHtml, think} from './lib/helpers.js';
 import {getInt} from './lib/config.js';
 
 const targetVus = getInt('VUS', 10);
@@ -26,19 +26,7 @@ export const options = {
 export default function () {
   const r = routes();
 
-  // Cycle through "page-like" endpoints
-  getHtml(r.home, {name: 'home'});
-  think();
-
-  getHtml(r.articles, {name: 'articles'});
-  think();
-
-  getHtml(r.podcasts, {name: 'podcasts'});
-  think();
-
-  // Light APIs
-  getJson(r.contentFeed(1, 10), {name: 'api_contentfeed'});
-  think();
+  browse(r);
 
   // Feeds: keep this rare during ramp tests to avoid rate limits.
   if (Math.random() < 0.02) {

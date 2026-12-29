@@ -7,6 +7,7 @@
  */
 
 import path from 'node:path';
+import {parseArgs as parseCliArgs} from 'node:util';
 
 export type CaptionArgs = {
     apply: boolean;
@@ -64,7 +65,12 @@ const RASTER_MIME_TYPES = new Set([
     'image/avif',
 ]);
 
-function parsePositiveInt(value: string, flag: string): number {
+function parsePositiveInt<T extends number | null>(
+    value: string | undefined,
+    flag: string,
+    fallback: T
+): number | T {
+    if (value === undefined) return fallback;
     const parsed = Number(value);
     if (!Number.isInteger(parsed) || parsed <= 0) {
         throw new Error(`${flag} expects a positive integer, got "${value}"`);
@@ -77,86 +83,42 @@ function parsePositiveInt(value: string, flag: string): number {
  * missing values throw so a typo cannot silently change the run's scope.
  */
 export function parseArgs(argv: string[]): CaptionArgs {
-    const args: CaptionArgs = {
-        apply: false,
-        force: false,
-        local: false,
-        limit: null,
-        model: null,
-        batchSize: DEFAULT_BATCH_SIZE,
-        pageSize: DEFAULT_PAGE_SIZE,
-        concurrency: DEFAULT_CONCURRENCY,
-        out: null,
-    };
-
-    for (let index = 0; index < argv.length; index += 1) {
-        const raw = argv[index];
+    const {values, tokens} = parseCliArgs({
         // Tolerate a bare `--` separator (some package-manager invocations keep it).
-        if (raw === '--') continue;
-        if (!raw.startsWith('--'))
-            throw new Error(`Unexpected positional argument: ${raw}`);
+        args: argv.filter((arg) => arg !== '--'),
+        tokens: true,
+        options: {
+            'apply': {type: 'boolean'},
+            'dry-run': {type: 'boolean'},
+            'force': {type: 'boolean'},
+            'local': {type: 'boolean'},
+            'limit': {type: 'string'},
+            'model': {type: 'string'},
+            'batch-size': {type: 'string'},
+            'page-size': {type: 'string'},
+            'concurrency': {type: 'string'},
+            'out': {type: 'string'},
+        },
+    });
 
-        const equals = raw.indexOf('=');
-        const flag = equals === -1 ? raw : raw.slice(0, equals);
-        const inline = equals === -1 ? null : raw.slice(equals + 1);
-
-        const takeValue = (): string => {
-            if (inline !== null) return inline;
-            const value = argv[index + 1];
-            if (value === undefined || value.startsWith('--')) {
-                throw new Error(`Missing value for ${flag}`);
-            }
-            index += 1;
-            return value;
-        };
-
-        const takeBoolean = (): void => {
-            if (inline !== null) {
-                throw new Error(`Flag ${flag} does not accept a value`);
-            }
-        };
-
-        switch (flag) {
-            case '--apply':
-                takeBoolean();
-                args.apply = true;
-                break;
-            case '--dry-run':
-                takeBoolean();
-                args.apply = false;
-                break;
-            case '--force':
-                takeBoolean();
-                args.force = true;
-                break;
-            case '--local':
-                takeBoolean();
-                args.local = true;
-                break;
-            case '--limit':
-                args.limit = parsePositiveInt(takeValue(), flag);
-                break;
-            case '--model':
-                args.model = takeValue();
-                break;
-            case '--batch-size':
-                args.batchSize = parsePositiveInt(takeValue(), flag);
-                break;
-            case '--page-size':
-                args.pageSize = parsePositiveInt(takeValue(), flag);
-                break;
-            case '--concurrency':
-                args.concurrency = parsePositiveInt(takeValue(), flag);
-                break;
-            case '--out':
-                args.out = takeValue();
-                break;
-            default:
-                throw new Error(`Unknown argument: ${flag}`);
-        }
+    let apply = false;
+    for (const token of tokens) {
+        if (token.kind !== 'option') continue;
+        if (token.name === 'apply') apply = true;
+        if (token.name === 'dry-run') apply = false;
     }
 
-    return args;
+    return {
+        apply,
+        force: values.force ?? false,
+        local: values.local ?? false,
+        limit: parsePositiveInt(values.limit, '--limit', null),
+        model: values.model ?? null,
+        batchSize: parsePositiveInt(values['batch-size'], '--batch-size', DEFAULT_BATCH_SIZE),
+        pageSize: parsePositiveInt(values['page-size'], '--page-size', DEFAULT_PAGE_SIZE),
+        concurrency: parsePositiveInt(values.concurrency, '--concurrency', DEFAULT_CONCURRENCY),
+        out: values.out ?? null,
+    };
 }
 
 /** True when a field is missing, null, or only whitespace. */
@@ -299,37 +261,6 @@ export function pickUpdates(
     return update;
 }
 
-export type ListPayload<T> = {
-    results: T[];
-    pageCount: number | null;
-    total: number | null;
-};
-
-/** Normalises the MCP list payloads (`{results, pagination}` or a bare array). */
-export function normalizeListPayload<T>(payload: unknown): ListPayload<T> {
-    if (Array.isArray(payload))
-        return {results: payload as T[], pageCount: null, total: null};
-    const record = (payload ?? {}) as {
-        results?: unknown;
-        data?: unknown;
-        pagination?: {pageCount?: unknown; total?: unknown};
-    };
-    const results = Array.isArray(record.results)
-        ? record.results
-        : Array.isArray(record.data)
-          ? record.data
-          : [];
-    const pageCount =
-        typeof record.pagination?.pageCount === 'number'
-            ? record.pagination.pageCount
-            : null;
-    const total =
-        typeof record.pagination?.total === 'number'
-            ? record.pagination.total
-            : null;
-    return {results: results as T[], pageCount, total};
-}
-
 /** Splits an array into fixed-size chunks (last chunk may be smaller). */
 export function chunk<T>(items: T[], size: number): T[][] {
     const chunks: T[][] = [];
@@ -358,40 +289,6 @@ export async function mapPool<T, R>(
     });
     await Promise.all(workers);
     return results;
-}
-
-export type RetryOptions = {
-    attempts?: number;
-    baseDelayMs?: number;
-    /** When it returns false the error is rethrown immediately without another attempt. */
-    shouldRetry?: (error: unknown) => boolean;
-    onRetry?: (error: unknown, attempt: number) => void;
-};
-
-/** Retries `fn` with exponential backoff, rethrowing the last error. */
-export async function withRetry<T>(
-    fn: () => Promise<T>,
-    options: RetryOptions = {}
-): Promise<T> {
-    const attempts = options.attempts ?? 3;
-    const baseDelayMs = options.baseDelayMs ?? 500;
-    let lastError: unknown;
-
-    for (let attempt = 1; attempt <= attempts; attempt += 1) {
-        try {
-            return await fn();
-        } catch (error) {
-            lastError = error;
-            if (attempt >= attempts) break;
-            if (options.shouldRetry && !options.shouldRetry(error)) break;
-            options.onRetry?.(error, attempt);
-            await new Promise((resolve) =>
-                setTimeout(resolve, baseDelayMs * 2 ** (attempt - 1))
-            );
-        }
-    }
-
-    throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
 /** Base data directory of the opencode CLI (`$XDG_DATA_HOME` aware). */
