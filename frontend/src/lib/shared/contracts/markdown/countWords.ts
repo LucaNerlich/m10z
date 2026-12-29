@@ -1,6 +1,36 @@
+const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})/;
+const FENCE_CLOSE_RE = /^ {0,3}(`{3,}|~{3,})\s*$/;
+
+/**
+ * Remove fenced code blocks. Fences open at line start with 3+ backticks or
+ * tildes and close only on the same character with at least the same length.
+ * An unclosed fence runs to the end of the document.
+ */
+function stripFencedCodeBlocks(markdown: string): string {
+    const kept: string[] = [];
+    let fence: {char: string; length: number} | null = null;
+
+    for (const line of markdown.split('\n')) {
+        if (fence === null) {
+            const opening = FENCE_OPEN_RE.exec(line);
+            if (opening) {
+                fence = {char: opening[1][0], length: opening[1].length};
+                continue;
+            }
+            kept.push(line);
+            continue;
+        }
+
+        const closing = FENCE_CLOSE_RE.exec(line);
+        if (closing && closing[1][0] === fence.char && closing[1].length >= fence.length) {
+            fence = null;
+        }
+    }
+
+    return kept.join('\n');
+}
+
 const MARKDOWN_STRIPPERS: Array<[RegExp, string]> = [
-    // Fenced code blocks close only on the character that opened the fence.
-    [/(```|~~~)[\s\S]*?\1/g, ''],
     [/^ {4,}.*$/gm, ''],
     [/`[^`]+`/g, ''],
     [/!\[([^\]]*)\]\([^)]+\)/g, '$1'],
@@ -29,7 +59,7 @@ export function countWords(content: string | null | undefined): number {
         return 0;
     }
 
-    let text = content;
+    let text = stripFencedCodeBlocks(content);
     for (const [pattern, replacement] of MARKDOWN_STRIPPERS) {
         text = text.replace(pattern, replacement);
     }
