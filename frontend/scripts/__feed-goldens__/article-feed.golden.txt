@@ -1,6 +1,5 @@
 # Article Feed Golden
 
-etagSeed: 3:2026-04-12T10:30:00.000Z
 lastModified: 2026-04-12T10:30:00.000Z
 xmlSha256: 4504c87d84fed5d0c5aa57e75f65567dc938af2e50391ae62f3d87506e2e71a4
 

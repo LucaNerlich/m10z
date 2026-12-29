@@ -27,15 +27,6 @@ describe('parseWichtelnStorage', () => {
         expect(parsed?.assignments).toEqual([]);
     });
 
-    test('rejects a partial assignment set', () => {
-        expect(
-            parseWichtelnStorage({
-                ...validPayload,
-                assignments: [{giverId: 'a', receiverId: 'b'}],
-            }),
-        ).toBeNull();
-    });
-
     test('migrates legacy participants without ids and with steamProfileUrl', () => {
         const parsed = parseWichtelnStorage({
             participants: [{name: 'Anna', steamProfileUrl: 'https://steamcommunity.com/id/anna'}],
@@ -67,126 +58,34 @@ describe('parseWichtelnStorage', () => {
         ]);
     });
 
-    test('rejects non-object payloads', () => {
-        expect(parseWichtelnStorage(null)).toBeNull();
-        expect(parseWichtelnStorage('nope')).toBeNull();
-        expect(parseWichtelnStorage(42)).toBeNull();
-    });
+    const ben = {id: 'b', name: 'Ben', profileUrl: ''};
+    const people = (...participants: unknown[]) => ({participants, assignments: []});
+    const assigned = (...assignments: unknown[]) => ({participants: validPayload.participants, assignments});
 
-    test('rejects payloads with missing participant or assignment arrays', () => {
-        expect(parseWichtelnStorage({participants: [], assignments: 'nope'})).toBeNull();
-        expect(parseWichtelnStorage({assignments: []})).toBeNull();
-    });
-
-    test('rejects null or malformed participants', () => {
-        expect(
-            parseWichtelnStorage({
-                participants: [null, {id: 'b', name: 'Ben', profileUrl: ''}],
-                assignments: [],
-            }),
-        ).toBeNull();
-        expect(
-            parseWichtelnStorage({
-                participants: ['anna', {id: 'b', name: 'Ben', profileUrl: ''}],
-                assignments: [],
-            }),
-        ).toBeNull();
-        expect(
-            parseWichtelnStorage({
-                participants: [{id: 'a'}, {id: 'b', name: 'Ben', profileUrl: ''}],
-                assignments: [],
-            }),
-        ).toBeNull();
-        expect(
-            parseWichtelnStorage({
-                participants: [{id: 'a', name: '   ', profileUrl: ''}],
-                assignments: [],
-            }),
-        ).toBeNull();
-        expect(
-            parseWichtelnStorage({
-                participants: [{id: 7, name: 'Anna', profileUrl: ''}],
-                assignments: [],
-            }),
-        ).toBeNull();
-    });
-
-    test('rejects duplicate participant ids', () => {
-        expect(
-            parseWichtelnStorage({
-                participants: [
-                    {id: 'a', name: 'Anna', profileUrl: ''},
-                    {id: 'a', name: 'Ben', profileUrl: ''},
-                ],
-                assignments: [],
-            }),
-        ).toBeNull();
-    });
-
-    test('rejects malformed assignments', () => {
-        expect(
-            parseWichtelnStorage({
-                participants: validPayload.participants,
-                assignments: [null],
-            }),
-        ).toBeNull();
-        expect(
-            parseWichtelnStorage({
-                participants: validPayload.participants,
-                assignments: [{giverId: 'a'}],
-            }),
-        ).toBeNull();
-    });
-
-    test('rejects assignments referencing unknown participant ids', () => {
-        expect(
-            parseWichtelnStorage({
-                participants: validPayload.participants,
-                assignments: [{giverId: 'a', receiverId: 'ghost'}],
-            }),
-        ).toBeNull();
-        expect(
-            parseWichtelnStorage({
-                participants: validPayload.participants,
-                assignments: [{giverId: 'ghost', receiverId: 'a'}],
-            }),
-        ).toBeNull();
-    });
-
-    test('rejects a self-assignment', () => {
-        expect(
-            parseWichtelnStorage({
-                participants: validPayload.participants,
-                assignments: [{giverId: 'a', receiverId: 'a'}],
-            }),
-        ).toBeNull();
-    });
-
-    test('rejects a participant giving more than once', () => {
-        expect(
-            parseWichtelnStorage({
-                participants: validPayload.participants,
-                assignments: [
-                    {giverId: 'a', receiverId: 'b'},
-                    {giverId: 'a', receiverId: 'a'},
-                ],
-            }),
-        ).toBeNull();
-    });
-
-    test('rejects a participant receiving more than once', () => {
-        expect(
-            parseWichtelnStorage({
-                participants: [
-                    {id: 'a', name: 'Anna', profileUrl: ''},
-                    {id: 'b', name: 'Ben', profileUrl: ''},
-                    {id: 'c', name: 'Cara', profileUrl: ''},
-                ],
-                assignments: [
-                    {giverId: 'a', receiverId: 'c'},
-                    {giverId: 'b', receiverId: 'c'},
-                ],
-            }),
-        ).toBeNull();
+    test.each<[string, unknown]>([
+        ['a partial assignment set', assigned({giverId: 'a', receiverId: 'b'})],
+        ['a null payload', null],
+        ['a string payload', 'nope'],
+        ['a number payload', 42],
+        ['non-array assignments', {participants: [], assignments: 'nope'}],
+        ['missing participants', {assignments: []}],
+        ['a null participant', people(null, ben)],
+        ['a string participant', people('anna', ben)],
+        ['a participant without a name', people({id: 'a'}, ben)],
+        ['a blank participant name', people({id: 'a', name: '   ', profileUrl: ''})],
+        ['a numeric participant id', people({id: 7, name: 'Anna', profileUrl: ''})],
+        ['duplicate participant ids', people({id: 'a', name: 'Anna', profileUrl: ''}, {...ben, id: 'a'})],
+        ['a null assignment', assigned(null)],
+        ['an assignment without a receiver', assigned({giverId: 'a'})],
+        ['an unknown receiver', assigned({giverId: 'a', receiverId: 'ghost'})],
+        ['an unknown giver', assigned({giverId: 'ghost', receiverId: 'a'})],
+        ['a self-assignment', assigned({giverId: 'a', receiverId: 'a'})],
+        ['a participant giving more than once', assigned({giverId: 'a', receiverId: 'b'}, {giverId: 'a', receiverId: 'a'})],
+        ['a participant receiving more than once', {
+            participants: [{id: 'a', name: 'Anna', profileUrl: ''}, ben, {id: 'c', name: 'Cara', profileUrl: ''}],
+            assignments: [{giverId: 'a', receiverId: 'c'}, {giverId: 'b', receiverId: 'c'}],
+        }],
+    ])('rejects %s', (_label, payload) => {
+        expect(parseWichtelnStorage(payload)).toBeNull();
     });
 });

@@ -42,19 +42,13 @@ describe('localStorage utilities', () => {
     });
 
     describe('setItem', () => {
-        test('stores serialized value', () => {
-            api.setItem('key', {foo: 'bar'});
-            expect(store['key']).toBe('{"foo":"bar"}');
-        });
-
-        test('stores array', () => {
-            api.setItem('list', [1, 2, 3]);
-            expect(store['list']).toBe('[1,2,3]');
-        });
-
-        test('stores string', () => {
-            api.setItem('str', 'hello');
-            expect(store['str']).toBe('"hello"');
+        test.each([
+            ['key', {foo: 'bar'}, '{"foo":"bar"}'],
+            ['list', [1, 2, 3], '[1,2,3]'],
+            ['str', 'hello', '"hello"'],
+        ])('stores %s as serialized JSON', (key, value, serialized) => {
+            api.setItem(key, value);
+            expect(store[key]).toBe(serialized);
         });
 
         test('reports whether the write was durable', () => {

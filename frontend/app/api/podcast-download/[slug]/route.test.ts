@@ -1,239 +1,210 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+
+import {resetDownloadDedupForTests} from '@/src/lib/analytics/podcastDownload';
+import {type StrapiPodcast} from '@/src/lib/strapi/contentTypes';
+
 import {GET} from './route';
 
-const {
-    fetchPodcastBySlug,
-    sendPodcastDownloadEvent,
-    isAllowedDownloadTarget,
-    shouldRecordDownloadForRange,
-    shouldRecordDownloadDeduped,
-    isPodcastDownloadTrackingEnabled,
-    mediaUrlToAbsolute,
-    normalizeStrapiMedia,
-    getStrapiApiBaseUrl,
-    after,
-} =
-    vi.hoisted(() => ({
-        fetchPodcastBySlug: vi.fn(),
-        sendPodcastDownloadEvent: vi.fn(),
-        isAllowedDownloadTarget: vi.fn(),
-        shouldRecordDownloadForRange: vi.fn().mockReturnValue(true),
-        shouldRecordDownloadDeduped: vi.fn().mockReturnValue(true),
-        isPodcastDownloadTrackingEnabled: vi.fn().mockReturnValue(false),
-        mediaUrlToAbsolute: vi.fn().mockReturnValue('https://cdn.example.com/ep.mp3'),
-        normalizeStrapiMedia: vi.fn().mockReturnValue({}),
-        getStrapiApiBaseUrl: vi.fn().mockReturnValue(new URL('https://cms.example.com')),
-        after: vi.fn(),
-    }));
+const mocks = vi.hoisted(() => ({
+    afterCallbacks: [] as Array<() => void | Promise<void>>,
+    fetchPodcastBySlug: vi.fn(),
+    sendPodcastDownloadEvent: vi.fn(),
+}));
 
 vi.mock('next/server', async (importOriginal) => {
     const actual = await importOriginal<typeof import('next/server')>();
-    return {...actual, after};
+    return {
+        ...actual,
+        after: vi.fn((callback: () => void | Promise<void>) => {
+            mocks.afterCallbacks.push(callback);
+        }),
+    };
 });
 
-vi.mock('@/src/lib/strapiContent', () => ({fetchPodcastBySlug}));
-vi.mock('@/src/lib/analytics/umamiServer', () => ({sendPodcastDownloadEvent}));
-vi.mock('@/src/lib/analytics/podcastDownload', () => ({
-    isAllowedDownloadTarget,
-    shouldRecordDownloadForRange,
-    shouldRecordDownloadDeduped,
-    buildPodcastDownloadPath: vi.fn(),
-    buildPodcastDownloadUrl: vi.fn(),
-    isPodcastDownloadTrackingEnabled,
-}));
-vi.mock('@/src/lib/strapi/media', () => ({mediaUrlToAbsolute, normalizeStrapiMedia}));
-vi.mock('@/src/lib/strapiTransport', () => ({getStrapiApiBaseUrl}));
+vi.mock('@/src/lib/strapiContent', () => ({fetchPodcastBySlug: mocks.fetchPodcastBySlug}));
+vi.mock('@/src/lib/analytics/umamiServer', () => ({sendPodcastDownloadEvent: mocks.sendPodcastDownloadEvent}));
 
-function makeRequest(slug: string): [Request, {params: Promise<{slug: string}>}] {
-    const request = new Request(`https://m10z.de/api/podcast-download/${slug}`, {method: 'GET'});
-    const context = {params: Promise.resolve({slug})};
-    return [request, context];
+const FILE_URL = 'https://cms.m10z.de/uploads/ep-1.mp3';
+
+function makePodcast(overrides: Partial<StrapiPodcast> = {}): StrapiPodcast {
+    return {
+        id: 1,
+        slug: 'ep-1',
+        title: 'Episode 1',
+        description: 'Episode description',
+        publishedAt: '2026-06-01T10:00:00.000Z',
+        date: null,
+        duration: 123,
+        shownotes: 'Shownotes',
+        file: {url: FILE_URL, mime: 'audio/mpeg'},
+        cover: null,
+        banner: null,
+        categories: [],
+        authors: [],
+        ...overrides,
+    };
 }
 
+function makeRequest(slug: string, init?: RequestInit): Request {
+    return new Request(`https://m10z.de/api/podcast-download/${slug}`, init);
+}
+
+function download(slug = 'ep-1.mp3', init?: RequestInit) {
+    return GET(makeRequest(slug, init), {params: Promise.resolve({slug})});
+}
+
+const fromIp = (ip: string, method = 'GET'): RequestInit => ({method, headers: {'x-forwarded-for': ip}});
+
 beforeEach(() => {
-    fetchPodcastBySlug.mockReset();
-    isAllowedDownloadTarget.mockReset();
-    mediaUrlToAbsolute.mockReturnValue('https://cdn.example.com/ep.mp3');
-    normalizeStrapiMedia.mockReturnValue({});
-    getStrapiApiBaseUrl.mockReturnValue(new URL('https://cms.example.com'));
-    shouldRecordDownloadForRange.mockReturnValue(true);
-    shouldRecordDownloadDeduped.mockReturnValue(true);
-    isPodcastDownloadTrackingEnabled.mockReturnValue(false);
-    after.mockClear();
+    vi.stubEnv('STRAPI_URL', 'https://cms.m10z.de');
+    vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', 'https://cms.m10z.de');
+    vi.stubEnv('PODCAST_DOWNLOAD_ALLOWED_HOSTS', '');
+    // Tracking is gated in the route behind this flag; enable it for the tracking-scheduling tests.
+    vi.stubEnv('FEED_AUDIO_TRACKING_ENABLED', 'true');
+    mocks.afterCallbacks = [];
+    mocks.fetchPodcastBySlug.mockReset().mockResolvedValue(makePodcast());
+    mocks.sendPodcastDownloadEvent.mockReset();
+    resetDownloadDedupForTests();
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
 
 describe('GET /api/podcast-download/[slug]', () => {
-    test('returns 404 for an invalid slug pattern', async () => {
-        const [request, context] = makeRequest('../etc');
-        const res = await GET(request, context);
-        expect(res.status).toBe(404);
-        expect(fetchPodcastBySlug).not.toHaveBeenCalled();
-    });
-
-    test('returns 404 for a slug that still contains dots after stripping a trailing .mp3 suffix', async () => {
+    test.each([
+        ['an invalid slug pattern', '../etc'],
+        ['another invalid slug pattern', '../secret'],
         // validateSlug disallows dots, so an embedded dot must still be rejected even though the
         // trailing ".mp3" is stripped first.
-        const [request, context] = makeRequest('valid.slug.mp3');
-        const res = await GET(request, context);
+        ['a slug that still contains dots after stripping .mp3', 'valid.slug.mp3'],
+        ['another dotted slug', 'ep.1.mp3'],
+        ['a slug that is only the .mp3 suffix', '.mp3'],
+        // Only one trailing .mp3 is stripped, so "slug.mp3.mp3" strips to "slug.mp3".
+        ['a doubled .mp3 suffix', 'valid-slug.mp3.mp3'],
+    ])('returns 404 without lookup for %s', async (_label, slug) => {
+        const res = await download(slug);
         expect(res.status).toBe(404);
-        expect(fetchPodcastBySlug).not.toHaveBeenCalled();
+        expect(mocks.fetchPodcastBySlug).not.toHaveBeenCalled();
+        expect(mocks.afterCallbacks).toHaveLength(0);
     });
 
-    test('returns 404 when Strapi returns null for the slug', async () => {
-        fetchPodcastBySlug.mockResolvedValue(null);
-        const [request, context] = makeRequest('valid-slug.mp3');
-        const res = await GET(request, context);
+    test.each(['valid-slug', 'missing-episode'])('returns 404 when Strapi returns null for %s', async (slug) => {
+        mocks.fetchPodcastBySlug.mockResolvedValue(null);
+        const res = await download(`${slug}.mp3`);
         expect(res.status).toBe(404);
-        expect(fetchPodcastBySlug).toHaveBeenCalledWith('valid-slug');
+        expect(mocks.fetchPodcastBySlug).toHaveBeenCalledWith(slug);
+        expect(mocks.afterCallbacks).toHaveLength(0);
     });
 
     test('returns 404 when the resolved file URL is not on the allowlist', async () => {
-        fetchPodcastBySlug.mockResolvedValue({title: 'Episode 1', file: {}});
-        mediaUrlToAbsolute.mockReturnValue('https://cdn.example.com/ep.mp3');
-        isAllowedDownloadTarget.mockReturnValue(false);
-
-        const [request, context] = makeRequest('valid-slug.mp3');
-        const res = await GET(request, context);
+        mocks.fetchPodcastBySlug.mockResolvedValue(makePodcast({file: {url: 'https://cdn.example.com/ep.mp3'}}));
+        const res = await download('valid-slug.mp3');
         expect(res.status).toBe(404);
     });
 
-    test('returns 302 with Location and Cache-Control headers for a .mp3-suffixed inbound slug', async () => {
-        fetchPodcastBySlug.mockResolvedValue({title: 'Episode 1', file: {}});
-        mediaUrlToAbsolute.mockReturnValue('https://cdn.example.com/ep.mp3');
-        isAllowedDownloadTarget.mockReturnValue(true);
+    test('returns 503 when the CMS lookup fails', async () => {
+        mocks.fetchPodcastBySlug.mockRejectedValue(new Error('Strapi down'));
+        const res = await download();
+        expect(res.status).toBe(503);
+        expect(res.headers.get('retry-after')).toBe('30');
+        expect(res.headers.get('cache-control')).toBe('no-store');
+    });
 
-        const [request, context] = makeRequest('valid-slug.mp3');
-        const res = await GET(request, context);
-
+    test.each([
+        ['valid-slug.mp3', 'valid-slug'],
+        ['valid-slug.MP3', 'valid-slug'],
+        ['ep-1.MP3', 'ep-1'],
+        // Requests that predate the fake-suffix change must still resolve normally.
+        ['valid-slug', 'valid-slug'],
+        ['ep-1', 'ep-1'],
+        // validateSlug trims; the route must query the trimmed value.
+        [' valid-slug.mp3 ', 'valid-slug'],
+        // Two published episodes have an underscore in their slug.
+        ['thaumaturge_songsofconquest.mp3', 'thaumaturge_songsofconquest'],
+    ])('redirects %j and looks up %s', async (inbound, slug) => {
+        const res = await download(inbound);
         expect(res.status).toBe(302);
-        expect(res.headers.get('Location')).toBe('https://cdn.example.com/ep.mp3');
+        expect(res.headers.get('Location')).toBe(FILE_URL);
         expect(res.headers.get('Cache-Control')).toBe('no-store');
-        expect(fetchPodcastBySlug).toHaveBeenCalledWith('valid-slug');
+        expect(mocks.fetchPodcastBySlug).toHaveBeenCalledWith(slug);
+    });
+
+    test('redirects to the podcast file and schedules tracking for a .mp3-suffixed inbound slug', async () => {
+        const request = makeRequest('ep-1.mp3', {headers: {'user-agent': 'PodcatcherApp/1.0'}});
+        const response = await GET(request, {params: Promise.resolve({slug: 'ep-1.mp3'})});
+
+        expect(response.status).toBe(302);
+        expect(response.headers.get('location')).toBe(FILE_URL);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        // The trailing .mp3 must be stripped before the Strapi lookup.
+        expect(mocks.fetchPodcastBySlug).toHaveBeenCalledWith('ep-1');
+        expect(mocks.afterCallbacks).toHaveLength(1);
+
+        await mocks.afterCallbacks[0]();
+
+        expect(mocks.sendPodcastDownloadEvent).toHaveBeenCalledWith({slug: 'ep-1', title: 'Episode 1', request});
+    });
+
+    test('does not track HEAD and still records the following GET', async () => {
+        expect((await download('ep-1.mp3', {method: 'HEAD'})).status).toBe(302);
+        expect(mocks.afterCallbacks).toHaveLength(0);
+
+        expect((await download()).status).toBe(302);
+        expect(mocks.afterCallbacks).toHaveLength(1);
+    });
+
+    test.each([
+        ['bytes=0-1023', 1],
+        ['bytes=1-', 0],
+    ])('schedules tracking for range %s only when it starts at byte 0', async (range, scheduled) => {
+        expect((await download('ep-1.mp3', {headers: {range}})).status).toBe(302);
+        expect(mocks.afterCallbacks).toHaveLength(scheduled);
+    });
+
+    test('still redirects but does not track when FEED_AUDIO_TRACKING_ENABLED is off', async () => {
+        vi.stubEnv('FEED_AUDIO_TRACKING_ENABLED', 'false');
+        const response = await download('ep-1.mp3', {headers: {'user-agent': 'PodcatcherApp/1.0'}});
+
+        expect(response.status).toBe(302);
+        expect(response.headers.get('location')).toBe(FILE_URL);
+        expect(mocks.afterCallbacks).toHaveLength(0);
+        expect(mocks.sendPodcastDownloadEvent).not.toHaveBeenCalled();
+    });
+
+    test('deduplicates repeated countable requests for the same slug and client IP', async () => {
+        for (let i = 0; i < 3; i++) {
+            expect((await download('ep-1.mp3', fromIp('198.51.100.9'))).status).toBe(302);
+        }
+        // Only the first request within the dedup window schedules tracking.
+        expect(mocks.afterCallbacks).toHaveLength(1);
+    });
+
+    test('different client IPs are counted separately', async () => {
+        expect((await download('ep-1.mp3', fromIp('198.51.100.10'))).status).toBe(302);
+        expect((await download('ep-1.mp3', fromIp('198.51.100.11'))).status).toBe(302);
+        expect(mocks.afterCallbacks).toHaveLength(2);
     });
 
     test('returns 429 after the per-client event cap, across slugs', async () => {
-        fetchPodcastBySlug.mockResolvedValue({title: 'Episode 1', file: {}});
-        mediaUrlToAbsolute.mockReturnValue('https://cdn.example.com/ep.mp3');
-        isAllowedDownloadTarget.mockReturnValue(true);
-        isPodcastDownloadTrackingEnabled.mockReturnValue(true);
-
-        // A distinct client IP keeps this test in its own limiter bucket.
-        const request = new Request('https://m10z.de/api/podcast-download/valid-slug.mp3', {
-            method: 'GET',
-            headers: {'x-forwarded-for': '203.0.113.77'},
-        });
-
         // Different slugs each time: the old per-slug dedupe key would let this pass.
         for (let i = 0; i < 20; i++) {
-            const res = await GET(request, {params: Promise.resolve({slug: `episode-${i}`})});
-            expect(res.status).toBe(302);
+            expect((await download(`episode-${i}`, fromIp('203.0.113.77'))).status).toBe(302);
         }
 
-        const capped = await GET(request, {params: Promise.resolve({slug: 'episode-final'})});
+        const capped = await download('episode-final', fromIp('203.0.113.77'));
         expect(capped.status).toBe(429);
         expect(capped.headers.get('Retry-After')).toBeTruthy();
         expect(capped.headers.get('Cache-Control')).toBe('no-store');
 
         // A different client is unaffected.
-        const otherClient = new Request('https://m10z.de/api/podcast-download/valid-slug.mp3', {
-            method: 'GET',
-            headers: {'x-forwarded-for': '203.0.113.78'},
-        });
-        expect((await GET(otherClient, {params: Promise.resolve({slug: 'episode-final'})})).status).toBe(302);
+        expect((await download('episode-final', fromIp('203.0.113.78'))).status).toBe(302);
     });
 
     test('does not spend the event budget on HEAD probes', async () => {
-        fetchPodcastBySlug.mockResolvedValue({title: 'Episode 1', file: {}});
-        mediaUrlToAbsolute.mockReturnValue('https://cdn.example.com/ep.mp3');
-        isAllowedDownloadTarget.mockReturnValue(true);
-        isPodcastDownloadTrackingEnabled.mockReturnValue(true);
-
-        const head = new Request('https://m10z.de/api/podcast-download/valid-slug.mp3', {
-            method: 'HEAD',
-            headers: {'x-forwarded-for': '203.0.113.99'},
-        });
         for (let i = 0; i < 25; i++) {
-            expect((await GET(head, {params: Promise.resolve({slug: 'valid-slug'})})).status).toBe(302);
+            expect((await download('valid-slug', fromIp('203.0.113.99', 'HEAD'))).status).toBe(302);
         }
-
-        const get = new Request('https://m10z.de/api/podcast-download/valid-slug.mp3', {
-            method: 'GET',
-            headers: {'x-forwarded-for': '203.0.113.99'},
-        });
-        expect((await GET(get, {params: Promise.resolve({slug: 'valid-slug'})})).status).toBe(302);
-    });
-
-    test('strips the .mp3 suffix case-insensitively before slug validation/lookup', async () => {
-        fetchPodcastBySlug.mockResolvedValue({title: 'Episode 1', file: {}});
-        mediaUrlToAbsolute.mockReturnValue('https://cdn.example.com/ep.mp3');
-        isAllowedDownloadTarget.mockReturnValue(true);
-
-        const [request, context] = makeRequest('valid-slug.MP3');
-        const res = await GET(request, context);
-
-        expect(res.status).toBe(302);
-        expect(fetchPodcastBySlug).toHaveBeenCalledWith('valid-slug');
-    });
-
-    test('returns 404 for a slug that is only the .mp3 suffix (empty after stripping)', async () => {
-        const [request, context] = makeRequest('.mp3');
-        const res = await GET(request, context);
-        expect(res.status).toBe(404);
-        expect(fetchPodcastBySlug).not.toHaveBeenCalled();
-    });
-
-    test('accepts a bare inbound slug with no .mp3 suffix (backward compatibility)', async () => {
-        // Requests that predate the fake-suffix change, or come from a client that didn't append it,
-        // must still resolve normally since the strip is a no-op when there is nothing to strip.
-        fetchPodcastBySlug.mockResolvedValue({title: 'Episode 1', file: {}});
-        mediaUrlToAbsolute.mockReturnValue('https://cdn.example.com/ep.mp3');
-        isAllowedDownloadTarget.mockReturnValue(true);
-
-        const [request, context] = makeRequest('valid-slug');
-        const res = await GET(request, context);
-
-        expect(res.status).toBe(302);
-        expect(fetchPodcastBySlug).toHaveBeenCalledWith('valid-slug');
-    });
-
-    test('trims surrounding whitespace before the lookup', async () => {
-        // validateSlug trims; the route must query the trimmed value, not the raw
-        // one it validated.
-        fetchPodcastBySlug.mockResolvedValue({title: 'Episode 1', file: {}});
-        mediaUrlToAbsolute.mockReturnValue('https://cdn.example.com/ep.mp3');
-        isAllowedDownloadTarget.mockReturnValue(true);
-
-        const [request, context] = makeRequest(' valid-slug.mp3 ');
-        context.params = Promise.resolve({slug: ' valid-slug.mp3 '});
-        const res = await GET(request, context);
-
-        expect(res.status).toBe(302);
-        expect(fetchPodcastBySlug).toHaveBeenCalledWith('valid-slug');
-    });
-
-    test('accepts the underscore slugs the CMS already serves as pages', async () => {
-        // Two published episodes (thaumaturge_songsofconquest, trithius_newstower) have an
-        // underscore in their slug. The feed emitted their tracking URLs, but the route's
-        // stricter pattern rejected them with 404.
-        fetchPodcastBySlug.mockResolvedValue({title: 'Episode 1', file: {}});
-        mediaUrlToAbsolute.mockReturnValue('https://cdn.example.com/ep.mp3');
-        isAllowedDownloadTarget.mockReturnValue(true);
-
-        const [request, context] = makeRequest('thaumaturge_songsofconquest.mp3');
-        const res = await GET(request, context);
-
-        expect(res.status).toBe(302);
-        expect(fetchPodcastBySlug).toHaveBeenCalledWith('thaumaturge_songsofconquest');
-    });
-
-    test('only strips one trailing .mp3, so a doubled suffix is still rejected', async () => {
-        // TRAILING_MP3_SUFFIX is anchored with a single `$`, so "slug.mp3.mp3" strips to
-        // "slug.mp3" — which still contains a dot and must be rejected by validateSlug.
-        const [request, context] = makeRequest('valid-slug.mp3.mp3');
-        const res = await GET(request, context);
-        expect(res.status).toBe(404);
-        expect(fetchPodcastBySlug).not.toHaveBeenCalled();
+        expect((await download('valid-slug', fromIp('203.0.113.99'))).status).toBe(302);
     });
 });

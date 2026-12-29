@@ -1,21 +1,15 @@
 import {isPodcastDownloadTrackingEnabled} from '@/src/lib/analytics/podcastDownload';
-import {
-    type AudioFeedConfig,
-    type AudioFeedMarkdownConverter,
-    type AudioFeedTiming,
-    generateAudioFeedXml,
-} from '@/src/lib/rss/audiofeed';
+import {type AudioFeedConfig, type AudioFeedTiming, generateAudioFeedXml} from '@/src/lib/rss/audiofeed';
 import {
     computeFeedEtag,
     FEED_CHANNEL_SINGLE_QUERY,
-    FEED_SITE_URL,
     feedListPopulate,
     fetchFeedSourceData,
 } from '@/src/lib/rss/feedDefinition';
-import {createPrivilegedFeedReader} from '@/src/lib/strapi/contentAccess';
+import {routes} from '@/src/lib/routes';
+import {createPrivilegedFeedReader} from '@/src/lib/strapiTransport';
 import {buildFeedListQuery} from '@/src/lib/strapi-queries/queries';
 import {type FeedBuilt} from '@/src/lib/rss/feedCache';
-import {markdownToHtml} from '@/src/lib/rss/markdownToHtml';
 import {type StrapiAudioFeedSingle, type StrapiPodcast} from '@/src/lib/strapi/contentTypes';
 import {feedSourceTag, feedTag, typeTag} from '@/src/lib/shared/contracts/strapi-contract/tags';
 export type AudioFeedBuildTiming = {
@@ -39,7 +33,7 @@ const buildPodcastListQuery = buildFeedListQuery({
 
 function getAudioFeedDefaults(): AudioFeedConfig {
     return {
-        siteUrl: FEED_SITE_URL,
+        siteUrl: routes.siteUrl,
         ttlSeconds: 60,
         language: 'de',
         copyright: 'All rights reserved',
@@ -64,22 +58,14 @@ export async function buildAudioFeed(): Promise<{built: FeedBuilt; buildTiming: 
     });
     const cfg = getAudioFeedDefaults();
 
-    // Each (episode, kind) pair is converted exactly once per build, so a cache
-    // scoped to this build could never hit: the previous Map was created here and
-    // its hit counter always read 0, while hashing every shownotes string on the
-    // hot path. Convert directly.
-    const markdownConverter: AudioFeedMarkdownConverter = ({markdownText}) =>
-        markdownText ? markdownToHtml(markdownText, FEED_SITE_URL) : '';
-
-    const {xml, etagSeed, lastModified, timing, renderedEpisodeCount} = generateAudioFeedXml({
+    const {xml, lastModified, timing, renderedEpisodeCount} = generateAudioFeedXml({
         cfg,
         channel: feed.channel,
         episodeFooter: feed.episodeFooter,
         episodes,
-        markdownConverter,
     });
 
-    const etag = computeFeedEtag(etagSeed, xml);
+    const etag = computeFeedEtag(xml);
 
     const buildTiming: AudioFeedBuildTiming = {
         episodeCount: episodes.length,

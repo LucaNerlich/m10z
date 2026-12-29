@@ -71,7 +71,6 @@ export function createAudioFeedBuildHealth(onReset: () => void): AudioFeedBuildH
 
         if (durationMs >= 500) {
             recordDiagnosticEvent({
-                ts: Date.now(),
                 kind: 'route',
                 name: 'feed.audio.build.detail',
                 ok: true,
@@ -166,7 +165,6 @@ export function resetAudioFeedBuildHealthForDiagnostics(
 ) {
     health.reset();
     recordDiagnosticEvent({
-        ts: Date.now(),
         kind: 'route',
         name: 'feed.audio.reset',
         ok: true,

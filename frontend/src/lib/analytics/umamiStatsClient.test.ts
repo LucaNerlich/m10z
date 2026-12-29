@@ -12,6 +12,10 @@ const NOW = Date.UTC(2026, 8, 7, 12, 0, 0);
 
 const silentLog = {warn: () => {}};
 
+function makeClient(fetchImpl: unknown, log: {warn: (...args: unknown[]) => void} = silentLog) {
+    return createUmamiStatsClient({fetchImpl: fetchImpl as typeof fetch, now: () => NOW, log});
+}
+
 type LoggedCall = {
     url: string;
     init: {method?: string; headers?: Record<string, string>; body?: string; redirect?: string; cache?: string};
@@ -88,7 +92,7 @@ afterEach(() => {
 describe('createUmamiStatsClient.getTrafficStats', () => {
     test('logs in once and returns site-wide stats plus content breakdowns', async () => {
         const {calls, fetchImpl} = standardFetch();
-        const client = createUmamiStatsClient({fetchImpl: fetchImpl as typeof fetch, now: () => NOW, log: silentLog});
+        const client = makeClient(fetchImpl);
 
         const payload = await client.getTrafficStats(CONFIG);
 
@@ -112,21 +116,11 @@ describe('createUmamiStatsClient.getTrafficStats', () => {
     test.each([
         {articles: true, podcasts: false},
         {articles: false, podcasts: true},
-    ])('throws when a content breakdown request fails: %j', async (failures) => {
-        const {fetchImpl} = standardFetch(failures);
-        const client = createUmamiStatsClient({fetchImpl: fetchImpl as typeof fetch, now: () => NOW, log: silentLog});
+        {site: true},
+    ])('throws when site-wide stats or a content breakdown request fails: %j', async (failures) => {
+        const client = makeClient(standardFetch(failures).fetchImpl);
 
         // A substituted empty list would be cached as a successful read.
-        await expect(client.getTrafficStats(CONFIG)).rejects.toMatchObject({
-            code: 'UMAMI_UPSTREAM',
-            upstreamStatus: 503,
-        });
-    });
-
-    test('throws when site-wide stats fail even if content requests succeed', async () => {
-        const {fetchImpl} = standardFetch({site: true});
-        const client = createUmamiStatsClient({fetchImpl: fetchImpl as typeof fetch, now: () => NOW, log: silentLog});
-
         await expect(client.getTrafficStats(CONFIG)).rejects.toMatchObject({
             code: 'UMAMI_UPSTREAM',
             upstreamStatus: 503,
@@ -136,47 +130,14 @@ describe('createUmamiStatsClient.getTrafficStats', () => {
     test('cancels the response body before throwing on an upstream error', async () => {
         const cancel = vi.fn(async () => {});
         const fetchImpl = vi.fn(async () => ({status: 503, ok: false, body: {cancel}}));
-        const client = createUmamiStatsClient({
-            fetchImpl: fetchImpl as unknown as typeof fetch,
-            now: () => NOW,
-            log: silentLog,
-        });
+        const client = makeClient(fetchImpl);
 
         await expect(client.getTrafficStats(CONFIG)).rejects.toMatchObject({code: 'UMAMI_UPSTREAM'});
         expect(cancel).toHaveBeenCalled();
     });
 
-    test('cancels the body of the 401 response before re-authenticating', async () => {
+    test('retries once after a 401 by re-authenticating and cancels the 401 body', async () => {
         const cancel = vi.fn(async () => {});
-        let loginCount = 0;
-        let statsHits = 0;
-        const fetchImpl = vi.fn(async (url: string) => {
-            if (url.endsWith('/api/auth/login')) {
-                loginCount += 1;
-                return jsonResponse({token: `tok-${loginCount}`});
-            }
-            if (url.includes('/metrics') || url.includes('/event-data/values')) {
-                return jsonResponse([]);
-            }
-            statsHits += 1;
-            if (statsHits === 1) {
-                return {status: 401, ok: false, body: {cancel}, json: async () => ({})};
-            }
-            return jsonResponse({pageviews: 1, visitors: 1, visits: 1});
-        });
-        const client = createUmamiStatsClient({
-            fetchImpl: fetchImpl as unknown as typeof fetch,
-            now: () => NOW,
-            log: silentLog,
-        });
-
-        await client.getTrafficStats(CONFIG);
-
-        expect(cancel).toHaveBeenCalledTimes(1);
-        expect(loginCount).toBe(2);
-    });
-
-    test('retries once after a 401 by re-authenticating', async () => {
         let loginCount = 0;
         let statsHits = 0;
         const {fetchImpl} = setupFetch((url) => {
@@ -189,52 +150,50 @@ describe('createUmamiStatsClient.getTrafficStats', () => {
             }
             statsHits += 1;
             if (statsHits === 1) {
-                return jsonResponse(null, 401);
+                return {...jsonResponse(null, 401), body: {cancel}};
             }
             return jsonResponse({pageviews: 3, visitors: 2, visits: 1});
         });
 
-        const client = createUmamiStatsClient({fetchImpl: fetchImpl as typeof fetch, now: () => NOW, log: silentLog});
-        const payload = await client.getTrafficStats(CONFIG);
+        const payload = await makeClient(fetchImpl).getTrafficStats(CONFIG);
 
+        expect(cancel).toHaveBeenCalledTimes(1);
         expect(loginCount).toBe(2);
         expect(payload.ranges['30d'].visitors).toBe(2);
     });
 
     test('throws UMAMI_AUTH when login is rejected', async () => {
         const {fetchImpl} = setupFetch(() => jsonResponse(null, 401));
-        const client = createUmamiStatsClient({fetchImpl: fetchImpl as typeof fetch, now: () => NOW, log: silentLog});
+        const client = makeClient(fetchImpl);
 
         await expect(client.getTrafficStats(CONFIG)).rejects.toMatchObject({
             code: 'UMAMI_AUTH',
         } satisfies Partial<UmamiClientError>);
     });
 
-    test('throws UMAMI_UPSTREAM on network failure without leaking secrets', async () => {
+    test.each([
+        ['network error', new TypeError('fetch failed')],
+        ['timeout', new DOMException('timed out', 'TimeoutError')],
+    ])('throws UMAMI_UPSTREAM on %s without leaking secrets', async (reason, failure) => {
+        const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
         const warnings: unknown[][] = [];
         const {fetchImpl} = setupFetch(() => {
-            throw new TypeError('fetch failed');
+            throw failure;
         });
-        const client = createUmamiStatsClient({
-            fetchImpl: fetchImpl as typeof fetch,
-            now: () => NOW,
-            log: {
-                warn: (...args) => {
-                    warnings.push(args);
-                },
-            },
-        });
+        const client = makeClient(fetchImpl, {warn: (...args) => warnings.push(args)});
 
         await expect(client.getTrafficStats(CONFIG)).rejects.toMatchObject({code: 'UMAMI_UPSTREAM'});
         expect(JSON.stringify(warnings)).not.toContain('s3cret');
         expect(JSON.stringify(warnings)).not.toContain('user');
+        expect(JSON.stringify(warnings)).toContain(`(${reason})`);
+        expect(timeoutSpy).toHaveBeenCalledWith(10_000);
     });
 });
 
 describe('createUmamiStatsClient.getReachDetailStats', () => {
     test('loads three ranges with longer article/podcast lists', async () => {
         const {calls, fetchImpl} = standardFetch();
-        const client = createUmamiStatsClient({fetchImpl: fetchImpl as typeof fetch, now: () => NOW, log: silentLog});
+        const client = makeClient(fetchImpl);
 
         const payload = await client.getReachDetailStats(CONFIG);
 
@@ -275,7 +234,7 @@ describe('createUmamiStatsClient.getReachDetailStats', () => {
             }
             throw new Error(`unexpected URL: ${url}`);
         });
-        const client = createUmamiStatsClient({fetchImpl: fetchImpl as typeof fetch, now: () => NOW, log: silentLog});
+        const client = makeClient(fetchImpl);
 
         // Returning a zeroed range here would let the cached loader store it for
         // the whole revalidation window; throwing keeps the next request retrying.

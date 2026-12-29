@@ -32,13 +32,10 @@ describe('formatIso8601Duration', () => {
         [3540, 'PT59M'],
         [3661, 'PT1H1M1S'],
         [3600, 'PT1H'],
-    ])('%i seconds → %s', (input, expected) => {
+        [-10, 'PT0S'],
+        [Number.NaN, 'PT0S'],
+    ])('%d seconds → %s', (input, expected) => {
         expect(formatIso8601Duration(input)).toBe(expected);
-    });
-
-    test('clamps negative and non-finite values to PT0S', () => {
-        expect(formatIso8601Duration(-10)).toBe('PT0S');
-        expect(formatIso8601Duration(Number.NaN)).toBe('PT0S');
     });
 });
 
@@ -126,64 +123,22 @@ describe('authorToPerson', () => {
 });
 
 describe('stringifyJsonLd', () => {
+    const posting = {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: 'Test',
+        url: 'https://example.com/post',
+        publisher: {'@context': 'https://schema.org', '@type': 'Organization', name: 'Example', url: 'https://example.com'},
+    } as const;
+    const image = {'@context': 'https://schema.org', '@type': 'ImageObject', url: 'https://example.com/img.jpg', height: 2} as const;
+
     test('removes undefined values recursively', () => {
-        const result = stringifyJsonLd({
-            '@context': 'https://schema.org',
-            '@type': 'BlogPosting',
-            headline: 'Test',
-            url: 'https://example.com/post',
-            publisher: {
-                '@context': 'https://schema.org',
-                '@type': 'Organization',
-                name: 'Example',
-                url: 'https://example.com',
-            },
-            description: undefined,
-            image: [
-                {
-                    '@context': 'https://schema.org',
-                    '@type': 'ImageObject',
-                    url: 'https://example.com/img.jpg',
-                    width: undefined,
-                    height: 2,
-                },
-            ],
-        });
-        expect(JSON.parse(result)).toEqual({
-            '@context': 'https://schema.org',
-            '@type': 'BlogPosting',
-            headline: 'Test',
-            url: 'https://example.com/post',
-            publisher: {
-                '@context': 'https://schema.org',
-                '@type': 'Organization',
-                name: 'Example',
-                url: 'https://example.com',
-            },
-            image: [
-                {
-                    '@context': 'https://schema.org',
-                    '@type': 'ImageObject',
-                    url: 'https://example.com/img.jpg',
-                    height: 2,
-                },
-            ],
-        });
+        const result = stringifyJsonLd({...posting, description: undefined, image: [{...image, width: undefined}]});
+        expect(JSON.parse(result)).toEqual({...posting, image: [image]});
     });
 
     test('escapes characters that could break out of a script tag', () => {
-        const result = stringifyJsonLd({
-            '@context': 'https://schema.org',
-            '@type': 'BlogPosting',
-            headline: 'pwn </script><script>alert(1)</script>',
-            url: 'https://example.com/post',
-            publisher: {
-                '@context': 'https://schema.org',
-                '@type': 'Organization',
-                name: 'Example',
-                url: 'https://example.com',
-            },
-        });
+        const result = stringifyJsonLd({...posting, headline: 'pwn </script><script>alert(1)</script>'});
         expect(result).not.toContain('</script>');
         // Still round-trips to the original value.
         expect(JSON.parse(result).headline).toBe('pwn </script><script>alert(1)</script>');

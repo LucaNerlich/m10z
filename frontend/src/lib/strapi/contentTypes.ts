@@ -3,7 +3,6 @@ import type {
     StrapiCategoryRef,
     StrapiContentMedia,
     StrapiMedia,
-    StrapiMediaRef,
     StrapiYoutube,
 } from '@/src/lib/strapi/media';
 
@@ -24,7 +23,7 @@ type FeedChannel = {
     title: string;
     description: string;
     mail: string;
-    image: StrapiMediaRef;
+    image: StrapiMedia;
 };
 
 export type StrapiArticleFeedSingle = {
@@ -39,7 +38,7 @@ export type StrapiPodcast = StrapiContentMedia & {
     youtube?: StrapiYoutube[];
     shownotes?: string | null;
     duration: number;
-    file: StrapiMediaRef;
+    file: StrapiMedia;
     authors?: StrapiAuthor[];
     wordCount?: number | null;
 };

@@ -2,11 +2,11 @@ import {generateArticleFeedXml} from '@/src/lib/rss/articlefeed';
 import {
     computeFeedEtag,
     FEED_CHANNEL_SINGLE_QUERY,
-    FEED_SITE_URL,
     feedListPopulate,
     fetchFeedSourceData,
 } from '@/src/lib/rss/feedDefinition';
-import {createPrivilegedFeedReader} from '@/src/lib/strapi/contentAccess';
+import {routes} from '@/src/lib/routes';
+import {createPrivilegedFeedReader} from '@/src/lib/strapiTransport';
 import {buildFeedListQuery} from '@/src/lib/strapi-queries/queries';
 import {type FeedBuilt} from '@/src/lib/rss/feedCache';
 import {type StrapiArticle, type StrapiArticleFeedSingle} from '@/src/lib/strapi/contentTypes';
@@ -28,10 +28,10 @@ export async function buildArticleFeed(): Promise<FeedBuilt> {
         resolveMaxItems: () => Number(process.env.FEED_ARTICLE_MAX_ITEMS ?? '') || 1000,
     });
 
-    const {xml, etagSeed, lastModified} = generateArticleFeedXml({
-        siteUrl: FEED_SITE_URL,
+    const {xml, lastModified} = generateArticleFeedXml({
+        siteUrl: routes.siteUrl,
         channel: feed.channel,
         articles,
     });
-    return {xml, etag: computeFeedEtag(etagSeed, xml), lastModified, itemCount: articles.length};
+    return {xml, etag: computeFeedEtag(xml), lastModified, itemCount: articles.length};
 }

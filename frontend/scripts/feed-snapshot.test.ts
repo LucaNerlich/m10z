@@ -2,24 +2,20 @@
  * Feed XML golden snapshot.
  *
  * Calls the pure feed generators with deterministic synthetic fixtures and
- * either writes the resulting XML to disk (`--write`) or diffs the bytes
- * against the existing goldens (default).
- *
- * The XML output is the public contract consumed by RSS clients.
- * Refactors must preserve byte-for-byte output.
+ * compares the bytes against the committed goldens. The XML output is the
+ * public contract consumed by RSS clients; refactors must preserve
+ * byte-for-byte output. Refresh with `pnpm run snapshot:feeds:write`.
  */
 
-import {readFile, writeFile} from 'node:fs/promises';
-import {createHash} from 'node:crypto';
+import {existsSync} from 'node:fs';
 import path from 'node:path';
 
-process.env.STRAPI_URL = 'https://strapi.example.test';
-process.env.NEXT_PUBLIC_STRAPI_URL = 'https://strapi.example.test';
+import {afterAll, beforeAll, describe, expect, test, vi} from 'vitest';
 
 import {generateArticleFeedXml, type StrapiArticle, type StrapiArticleFeedSingle} from '@/src/lib/rss/articlefeed';
 import {generateAudioFeedXml, type AudioFeedConfig, type StrapiAudioFeedSingle, type StrapiPodcast} from '@/src/lib/rss/audiofeed';
+import {sha256Hex} from '@/src/lib/rss/xml';
 
-const GOLDEN_DIR = path.join(__dirname, '__feed-goldens__');
 const SITE_URL = 'https://m10z.de';
 
 const articleChannel: StrapiArticleFeedSingle = {
@@ -213,144 +209,53 @@ const podcasts: StrapiPodcast[] = [
     },
 ];
 
-function sha(content: string): string {
-    return createHash('sha256').update(content).digest('hex');
-}
-
-async function buildArticleSnapshot(): Promise<string> {
-    const {xml, etagSeed, lastModified} = generateArticleFeedXml({
-        siteUrl: SITE_URL,
-        channel: articleChannel.channel,
-        articles,
-    });
+function snapshot(heading: string, xml: string, lastModified: Date | null, extra: string[] = []): string {
     return [
-        `# Article Feed Golden`,
-        ``,
-        `etagSeed: ${etagSeed}`,
+        `# ${heading}`,
+        '',
         `lastModified: ${lastModified ? lastModified.toISOString() : 'null'}`,
-        `xmlSha256: ${sha(xml)}`,
-        ``,
-        `--- BEGIN XML ---`,
+        ...extra,
+        `xmlSha256: ${sha256Hex(xml)}`,
+        '',
+        '--- BEGIN XML ---',
         xml,
-        `--- END XML ---`,
-        ``,
+        '--- END XML ---',
+        '',
     ].join('\n');
 }
 
-async function buildAudioSnapshot(cfg: AudioFeedConfig = audioCfg, heading = 'Audio Feed Golden'): Promise<string> {
-    const {xml, etagSeed, lastModified, renderedEpisodeCount} = generateAudioFeedXml({
+function audioSnapshot(cfg: AudioFeedConfig, heading: string): string {
+    const {xml, lastModified, renderedEpisodeCount} = generateAudioFeedXml({
         cfg,
         channel: audioChannel.channel,
         episodeFooter: audioChannel.episodeFooter,
         episodes: podcasts,
     });
-    return [
-        `# ${heading}`,
-        ``,
-        `etagSeed: ${etagSeed}`,
-        `lastModified: ${lastModified ? lastModified.toISOString() : 'null'}`,
-        `renderedEpisodeCount: ${renderedEpisodeCount}`,
-        `xmlSha256: ${sha(xml)}`,
-        ``,
-        `--- BEGIN XML ---`,
-        xml,
-        `--- END XML ---`,
-        ``,
-    ].join('\n');
+    return snapshot(heading, xml, lastModified, [`renderedEpisodeCount: ${renderedEpisodeCount}`]);
 }
 
-async function loadGolden(name: string): Promise<string | null> {
-    try {
-        return await readFile(path.join(GOLDEN_DIR, name), 'utf8');
-    } catch {
-        return null;
-    }
-}
+describe('feed XML goldens', () => {
+    beforeAll(() => {
+        vi.stubEnv('STRAPI_URL', 'https://strapi.example.test');
+        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', 'https://strapi.example.test');
+    });
 
-async function writeGolden(name: string, content: string): Promise<void> {
-    await writeFile(path.join(GOLDEN_DIR, name), content, 'utf8');
-}
+    afterAll(() => {
+        vi.unstubAllEnvs();
+    });
 
-function diff(actual: string, expected: string): string {
-    const a = actual.split('\n');
-    const e = expected.split('\n');
-    const out: string[] = [];
-    const max = Math.max(a.length, e.length);
-    let mismatches = 0;
-    for (let i = 0; i < max; i++) {
-        if (a[i] !== e[i]) {
-            mismatches += 1;
-            if (mismatches <= 20) {
-                out.push(`L${i + 1}:`);
-                out.push(`  expected: ${JSON.stringify(e[i] ?? '<EOF>')}`);
-                out.push(`  actual:   ${JSON.stringify(a[i] ?? '<EOF>')}`);
-            }
-        }
-    }
-    if (mismatches > 20) out.push(`... and ${mismatches - 20} more line(s).`);
-    return out.join('\n');
-}
-
-async function main() {
-    const mode = process.argv[2] === '--write' ? 'write' : 'check';
-
-    const article = await buildArticleSnapshot();
-    const audio = await buildAudioSnapshot();
-    const audioTracking = await buildAudioSnapshot(
-        {...audioCfg, downloadTracking: true},
-        'Audio Feed Golden (download tracking)',
-    );
-
-    if (mode === 'write') {
-        await writeGolden('article-feed.golden.txt', article);
-        await writeGolden('audio-feed.golden.txt', audio);
-        await writeGolden('audio-feed-tracking.golden.txt', audioTracking);
-        console.log('Wrote goldens to', GOLDEN_DIR);
-        return;
-    }
-
-    let failed = false;
-
-    const articleGolden = await loadGolden('article-feed.golden.txt');
-    if (articleGolden === null) {
-        console.error('Missing article-feed.golden.txt — run with --write to generate.');
-        failed = true;
-    } else if (articleGolden !== article) {
-        failed = true;
-        console.error('Article feed snapshot drift:');
-        console.error(diff(article, articleGolden));
-    } else {
-        console.log('Article feed snapshot OK.');
-    }
-
-    const audioGolden = await loadGolden('audio-feed.golden.txt');
-    if (audioGolden === null) {
-        console.error('Missing audio-feed.golden.txt — run with --write to generate.');
-        failed = true;
-    } else if (audioGolden !== audio) {
-        failed = true;
-        console.error('Audio feed snapshot drift:');
-        console.error(diff(audio, audioGolden));
-    } else {
-        console.log('Audio feed snapshot OK.');
-    }
-
-    const audioTrackingGolden = await loadGolden('audio-feed-tracking.golden.txt');
-    if (audioTrackingGolden === null) {
-        console.error('Missing audio-feed-tracking.golden.txt — run with --write to generate.');
-        failed = true;
-    } else if (audioTrackingGolden !== audioTracking) {
-        failed = true;
-        console.error('Audio feed (download tracking) snapshot drift:');
-        console.error(diff(audioTracking, audioTrackingGolden));
-    } else {
-        console.log('Audio feed (download tracking) snapshot OK.');
-    }
-
-    if (failed) process.exit(1);
-}
-
-main().catch((err) => {
-    console.error(err);
-    process.exit(1);
+    test.each([
+        ['article-feed.golden.txt', () => {
+            const {xml, lastModified} = generateArticleFeedXml({siteUrl: SITE_URL, channel: articleChannel.channel, articles});
+            return snapshot('Article Feed Golden', xml, lastModified);
+        }],
+        ['audio-feed.golden.txt', () => audioSnapshot(audioCfg, 'Audio Feed Golden')],
+        ['audio-feed-tracking.golden.txt', () =>
+            audioSnapshot({...audioCfg, downloadTracking: true}, 'Audio Feed Golden (download tracking)')],
+    ])('%s matches', async (name, build) => {
+        const golden = path.join(__dirname, '__feed-goldens__', name);
+        // Outside CI, Vitest would silently create a missing snapshot.
+        expect(existsSync(golden), `Missing feed golden ${name}`).toBe(true);
+        await expect(build()).toMatchFileSnapshot(golden);
+    });
 });

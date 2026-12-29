@@ -1,16 +1,14 @@
 import {describe, expect, test} from 'vitest';
 
 import {sortByDateDesc} from '@/src/lib/effectiveDate';
-import {buildFeedEtagSeed, feedListPopulate, latestPublishedDate, resolveChannelImageUrl} from './feedDefinition';
+import {computeFeedEtag, feedListPopulate, latestPublishedDate, resolveChannelImageUrl} from './feedDefinition';
 
-describe('buildFeedEtagSeed', () => {
-    test('formats count and ISO date', () => {
-        const date = new Date('2026-01-15T10:00:00.000Z');
-        expect(buildFeedEtagSeed(5, date)).toBe('5:2026-01-15T10:00:00.000Z');
-    });
-
-    test('falls back to "none" when there is no latest date', () => {
-        expect(buildFeedEtagSeed(0, null)).toBe('0:none');
+describe('computeFeedEtag', () => {
+    test('is a stable quoted hash of the rendered XML', () => {
+        const etag = computeFeedEtag('<rss/>');
+        expect(etag).toMatch(/^"[a-f0-9]{64}"$/);
+        expect(computeFeedEtag('<rss/>')).toBe(etag);
+        expect(computeFeedEtag('<rss>changed</rss>')).not.toBe(etag);
     });
 });
 
@@ -34,17 +32,15 @@ describe('latestPublishedDate', () => {
 
     test('returns null for an unparseable date instead of an invalid Date', () => {
         // `new Date('garbage').toISOString()` throws RangeError, which would take
-        // the whole feed build down via buildFeedEtagSeed / formatRssDate.
+        // the whole feed build down via formatRssDate.
         const sorted = [{title: 'bad', date: 'garbage', publishedAt: null}];
         expect(latestPublishedDate(sorted)).toBeNull();
-        expect(() => buildFeedEtagSeed(1, latestPublishedDate(sorted))).not.toThrow();
-        expect(buildFeedEtagSeed(1, latestPublishedDate(sorted))).toBe('1:none');
     });
 
     test('falls back to a parseable publishedAt when the date is unparseable', () => {
         const sorted = [{title: 'mixed', date: 'garbage', publishedAt: '2026-02-02T00:00:00.000Z'}];
         // getEffectiveDate prefers `dated` then publishedAt; either way the value
-        // that reaches the seed must be a valid Date or null.
+        // that reaches the feed must be a valid Date or null.
         const result = latestPublishedDate(sorted);
         expect(result === null || !Number.isNaN(result.getTime())).toBe(true);
     });

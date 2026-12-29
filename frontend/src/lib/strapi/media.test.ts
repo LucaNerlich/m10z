@@ -48,34 +48,15 @@ describe('mediaUrlToAbsolute', () => {
         );
     });
 
-    test('joins relative URLs with STRAPI_URL (trailing slash trimmed)', () => {
-        vi.stubEnv('STRAPI_URL', 'https://cms.m10z.de/');
-        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', undefined);
-        expect(mediaUrlToAbsolute({media: {url: '/uploads/a.jpg'}})).toBe(
-            'https://cms.m10z.de/uploads/a.jpg',
-        );
-    });
-
-    test('prepends a missing leading slash on the relative path', () => {
-        vi.stubEnv('STRAPI_URL', 'https://cms.m10z.de');
-        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', undefined);
-        expect(mediaUrlToAbsolute({media: {url: 'uploads/a.jpg'}})).toBe(
-            'https://cms.m10z.de/uploads/a.jpg',
-        );
-    });
-
-    test('falls back to NEXT_PUBLIC_STRAPI_URL when STRAPI_URL is unset', () => {
-        vi.stubEnv('STRAPI_URL', undefined);
-        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', 'https://public.m10z.de');
-        expect(mediaUrlToAbsolute({media: {url: '/uploads/a.jpg'}})).toBe(
-            'https://public.m10z.de/uploads/a.jpg',
-        );
-    });
-
-    test('returns undefined for a relative URL when no Strapi base URL is configured', () => {
-        vi.stubEnv('STRAPI_URL', undefined);
-        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', undefined);
-        expect(mediaUrlToAbsolute({media: {url: '/uploads/a.jpg'}})).toBeUndefined();
+    test.each([
+        ['https://cms.m10z.de/', undefined, '/uploads/a.jpg', 'https://cms.m10z.de/uploads/a.jpg'],
+        ['https://cms.m10z.de', undefined, 'uploads/a.jpg', 'https://cms.m10z.de/uploads/a.jpg'],
+        [undefined, 'https://public.m10z.de', '/uploads/a.jpg', 'https://public.m10z.de/uploads/a.jpg'],
+        [undefined, undefined, '/uploads/a.jpg', undefined],
+    ])('joins a relative URL with STRAPI_URL=%s or NEXT_PUBLIC_STRAPI_URL=%s', (strapiUrl, publicUrl, url, expected) => {
+        vi.stubEnv('STRAPI_URL', strapiUrl);
+        vi.stubEnv('NEXT_PUBLIC_STRAPI_URL', publicUrl);
+        expect(mediaUrlToAbsolute({media: {url}})).toBe(expected);
     });
 });
 

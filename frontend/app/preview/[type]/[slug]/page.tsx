@@ -81,42 +81,20 @@ async function resolvePreviewContext(
         throw new Error('STRAPI_PREVIEW_SECRET is required for preview links');
     }
 
-    const tokenResult = classifyPreviewToken(secret, uid, slug, previewStatus, token ?? null);
-    if (tokenResult !== 'valid') {
-        // A legacy token (HMAC over uid:slug, without the status) means the CMS
-        // still runs a release older than backend v2.0.2. It is not accepted
-        // (that would reopen the published-link-to-draft escalation this token
-        // binding closed), but the 404 is then a deployment skew, not a broken link.
-        if (tokenResult === 'legacy') {
-            console.error(
-                'Preview link is signed with the legacy (status-less) token: the Strapi backend ' +
-                'is running an older release. Rebuild and restart it so config/admin.ts signs ' +
-                'uid:slug:status (backend v2.0.2+).',
-            );
-        }
-        notFound();
-    }
+    if (!isValidPreviewToken(secret, uid, slug, previewStatus, token ?? null)) notFound();
 
     return {type: rawType, slug, status: previewStatus};
 }
 
-export type PreviewTokenResult = 'valid' | 'legacy' | 'invalid';
-
-/**
- * Classify a preview token. `legacy` is not accepted anywhere; it only exists so
- * a stale Strapi release (still signing `uid:slug`) produces a diagnosable log
- * line instead of a silent 404.
- */
-export function classifyPreviewToken(
+/** Accept only the status-bound HMAC for this document version. */
+export function isValidPreviewToken(
     secret: string,
     uid: string,
     slug: string,
     status: PreviewStatus,
     token: string | null,
-): PreviewTokenResult {
-    if (verifySecret(token, previewToken(secret, uid, slug, status))) return 'valid';
-    if (verifySecret(token, legacyPreviewToken(secret, uid, slug))) return 'legacy';
-    return 'invalid';
+): boolean {
+    return verifySecret(token, previewToken(secret, uid, slug, status));
 }
 
 /**
@@ -125,11 +103,6 @@ export function classifyPreviewToken(
  */
 export function previewToken(secret: string, uid: string, slug: string, status: PreviewStatus): string {
     return crypto.createHmac('sha256', secret).update(`${uid}:${slug}:${status}`).digest('hex');
-}
-
-/** Token format used before the status binding; only used to recognise a stale backend. */
-function legacyPreviewToken(secret: string, uid: string, slug: string): string {
-    return crypto.createHmac('sha256', secret).update(`${uid}:${slug}`).digest('hex');
 }
 
 // Only a genuine 404 means "this document does not exist". Everything else —

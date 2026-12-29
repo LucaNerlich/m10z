@@ -1,24 +1,11 @@
-import {toCalendarParts} from './statistikStats';
+import {GERMAN_MONTHS, toCalendarParts} from '@/src/lib/dateFormatters';
 
 // Server-rendered only, but kept locale-independent anyway (explicit de-DE + fixed
 // time zone) so output is identical on every machine.
 const integerFormat = new Intl.NumberFormat('de-DE', {maximumFractionDigits: 0});
 const decimalFormat = new Intl.NumberFormat('de-DE', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 
-export const GERMAN_MONTHS = [
-    'Januar',
-    'Februar',
-    'März',
-    'April',
-    'Mai',
-    'Juni',
-    'Juli',
-    'August',
-    'September',
-    'Oktober',
-    'November',
-    'Dezember',
-] as const;
+export {GERMAN_MONTHS};
 
 export const GERMAN_MONTHS_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'] as const;
 

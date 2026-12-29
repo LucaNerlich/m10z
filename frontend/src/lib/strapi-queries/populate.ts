@@ -52,48 +52,14 @@ export const populateCategory = {
     fields: [...CATEGORY_CONTENT_FIELDS, 'slug', 'date'],
 };
 
-// ─── Article presets ────────────────────────────────────────────────────────
+// ─── Article and podcast presets ───────────────────────────────────────────
 
-export const ARTICLE_LIST_FIELDS = [
-    'slug',
-    'wordCount',
-    'publishedAt',
-    'title',
-    'description',
-    'date',
-] as const;
+const CONTENT_LIST_FIELDS = ['slug', 'wordCount', 'publishedAt', 'title', 'description', 'date'] as const;
 
-export const ARTICLE_DETAIL_FIELDS = [
-    'slug',
-    'content',
-    'wordCount',
-    'publishedAt',
-    'updatedAt',
-    'title',
-    'description',
-    'date',
-] as const;
-
-/** Detail / by-slug / by-slugs population for Articles (incl. authors). */
-export const articleDetailPopulate = {
-    cover: populateMedia,
-    banner: populateMedia,
-    authors: populateAuthorAvatar,
-    categories: populateCategory,
-    youtube: true,
-};
-
-/** List cards render author names only (no avatars). */
-const authorRefPopulate = {fields: ['title', 'slug'] as const};
-
-/** Paginated lists: cards render author attribution. */
-export const articleListPopulate = {
-    cover: populateMedia,
-    banner: populateMedia,
-    authors: authorRefPopulate,
-    categories: populateCategory,
-    youtube: true,
-};
+export const ARTICLE_LIST_FIELDS = CONTENT_LIST_FIELDS;
+export const ARTICLE_DETAIL_FIELDS = [...CONTENT_LIST_FIELDS, 'content', 'updatedAt'] as const;
+export const PODCAST_LIST_FIELDS = [...CONTENT_LIST_FIELDS, 'duration'] as const;
+export const PODCAST_DETAIL_FIELDS = [...PODCAST_LIST_FIELDS, 'shownotes'] as const;
 
 /** Related-content sidebars: minimal population. */
 export const articleRelatedPopulate = {
@@ -102,92 +68,57 @@ export const articleRelatedPopulate = {
     categories: populateCategory,
 };
 
-// ─── Podcast presets ────────────────────────────────────────────────────────
+/** List cards render author names only (no avatars). */
+const authorRefPopulate = {fields: ['title', 'slug'] as const};
 
-export const PODCAST_LIST_FIELDS = [
-    'slug',
-    'duration',
-    'wordCount',
-    'publishedAt',
-    'title',
-    'description',
-    'date',
-] as const;
+/** Detail / by-slug / by-slugs population for Articles (incl. authors). */
+export const articleDetailPopulate = {...articleRelatedPopulate, authors: populateAuthorAvatar, youtube: true};
 
-export const PODCAST_DETAIL_FIELDS = [
-    'slug',
-    'duration',
-    'shownotes',
-    'wordCount',
-    'publishedAt',
-    'title',
-    'description',
-    'date',
-] as const;
+/** Paginated lists: cards render author attribution. */
+export const articleListPopulate = {...articleDetailPopulate, authors: authorRefPopulate};
 
-const podcastYoutube = {fields: ['title', 'url'] as const};
-const podcastFile = {populate: '*'} as const;
+export const podcastRelatedPopulate = {...articleRelatedPopulate, file: {populate: '*'} as const};
 
 export const podcastDetailPopulate = {
-    cover: populateMedia,
-    banner: populateMedia,
+    ...podcastRelatedPopulate,
     authors: populateAuthorAvatar,
-    categories: populateCategory,
-    youtube: podcastYoutube,
-    file: podcastFile,
+    youtube: {fields: ['title', 'url'] as const},
 };
 
-export const podcastListPopulate = {
-    cover: populateMedia,
-    banner: populateMedia,
-    authors: authorRefPopulate,
-    categories: populateCategory,
-    youtube: podcastYoutube,
-    file: podcastFile,
-};
-
-export const podcastRelatedPopulate = {
-    cover: populateMedia,
-    banner: populateMedia,
-    categories: populateCategory,
-    file: podcastFile,
-};
+export const podcastListPopulate = {...podcastDetailPopulate, authors: authorRefPopulate};
 
 // ─── Author presets ────────────────────────────────────────────────────────
 
 export const AUTHOR_FIELDS_LIST = ['slug', 'title', 'description'] as const;
 
-const authorContentRefFields = ['slug', 'publishedAt'] as const;
+const authorContentRef = {fields: ['slug', 'publishedAt'] as const};
 
 export const authorListPopulate = {
     avatar: true,
-    articles: {fields: authorContentRefFields},
-    podcasts: {fields: authorContentRefFields},
+    articles: authorContentRef,
+    podcasts: authorContentRef,
 };
 
-const authorDetailContentFields = ['slug', 'publishedAt', 'title', 'date'] as const;
+const contentTeaserFields = ['slug', 'publishedAt', 'title', 'date'] as const;
+
+const authorDetailContent = {
+    populate: {categories: populateCategoryForStats},
+    fields: contentTeaserFields,
+};
 
 export const authorBySlugPopulate = {
     avatar: true,
-    articles: {
-        populate: {categories: populateCategoryForStats},
-        fields: authorDetailContentFields,
-    },
-    podcasts: {
-        populate: {categories: populateCategoryForStats},
-        fields: authorDetailContentFields,
-    },
+    articles: authorDetailContent,
+    podcasts: authorDetailContent,
 };
 
 // ─── Category presets ──────────────────────────────────────────────────────
 
 export const CATEGORY_FIELDS_LIST = ['slug', 'title', 'description', 'date'] as const;
 
-const categoryContentRefFields = ['slug', 'publishedAt', 'title', 'date'] as const;
-
 export const categoryWithContentPopulate = {
-    cover: {fields: MEDIA_FIELDS},
-    banner: {fields: MEDIA_FIELDS},
-    articles: {fields: categoryContentRefFields},
-    podcasts: {fields: categoryContentRefFields},
+    cover: populateMedia,
+    banner: populateMedia,
+    articles: {fields: contentTeaserFields},
+    podcasts: {fields: contentTeaserFields},
 };

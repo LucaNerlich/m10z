@@ -112,17 +112,18 @@ describe('generateArticleFeedXml — ordering & caching metadata', () => {
         expect(lastModified?.toISOString()).toBe('2026-09-09T00:00:00.000Z');
     });
 
-    test('produces an etag seed of "<count>:<latest ISO>"', () => {
-        const {etagSeed} = render([
+    test('renders every item and uses the latest date as lastBuildDate', () => {
+        const {xml} = render([
             makeArticle({slug: 'a', publishedAt: '2026-01-01T00:00:00.000Z'}),
             makeArticle({slug: 'b', publishedAt: '2026-06-01T00:00:00.000Z'}),
         ]);
-        expect(etagSeed).toBe('2:2026-06-01T00:00:00.000Z');
+        expect(xml.match(/<item>/g)).toHaveLength(2);
+        expect(xml).toContain('<lastBuildDate>Mon, 01 Jun 2026 00:00:00 GMT</lastBuildDate>');
     });
 
     test('handles an empty article list', () => {
-        const {etagSeed, lastModified} = render([]);
-        expect(etagSeed).toBe('0:none');
+        const {xml, lastModified} = render([]);
+        expect(xml).not.toContain('<item>');
         expect(lastModified).toBeNull();
     });
 });

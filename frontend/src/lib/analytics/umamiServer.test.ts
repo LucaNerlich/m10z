@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {PODCAST_DOWNLOAD_EVENT, sendPodcastDownloadEvent} from './umamiServer';
 
@@ -15,11 +15,13 @@ const UMAMI_COLLECTOR_USER_AGENT =
 // every server-side event. Guard against regressing to a bot-flagged UA.
 const BOT_FLAGGED_USER_AGENT = 'Mozilla/5.0 (M10Z Server-Side Analytics; +https://m10z.de)';
 
-function mockFetchOk() {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(null, {status: 200}));
+let fetchMock: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
+    fetchMock = vi.fn().mockResolvedValue(new Response(null, {status: 200}));
     vi.stubGlobal('fetch', fetchMock);
-    return fetchMock;
-}
+});
 
 afterEach(() => {
     vi.unstubAllEnvs();
@@ -30,7 +32,6 @@ afterEach(() => {
 describe('sendPodcastDownloadEvent', () => {
     test('does not call fetch when the website id is unset', async () => {
         vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', undefined);
-        const fetchMock = mockFetchOk();
 
         await sendPodcastDownloadEvent({slug: 'ep-1', title: 'Episode 1', request: makeRequest()});
 
@@ -38,9 +39,7 @@ describe('sendPodcastDownloadEvent', () => {
     });
 
     test('caps the forwarded episode title in the event data', async () => {
-        vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
         vi.stubEnv('NEXT_PUBLIC_UMAMI_URL', 'https://umami.example.test');
-        const fetchMock = mockFetchOk();
 
         await sendPodcastDownloadEvent({
             slug: 'ep-1',
@@ -48,25 +47,21 @@ describe('sendPodcastDownloadEvent', () => {
             request: makeRequest(),
         });
 
-        const [url, init] = fetchMock.mock.calls[0] as FetchCall;
+        const [, init] = fetchMock.mock.calls[0] as FetchCall;
         const payload = JSON.parse(init.body) as {payload: {data: Record<string, string>}};
         expect(payload.payload.data.title).toHaveLength(256);
     });
 
     test('skips the event when the client sent DNT', async () => {
-        vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
-        const fetchMock = mockFetchOk();
-
         await sendPodcastDownloadEvent({slug: 'ep-1', title: 'Episode 1', request: makeRequest({dnt: '1'})});
 
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
     test('posts a custom event to /api/send with the expected payload and attribution headers', async () => {
-        vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
         vi.stubEnv('NEXT_PUBLIC_UMAMI_URL', 'https://umami.example.test');
         vi.stubEnv('NEXT_PUBLIC_DOMAIN', 'https://m10z.de');
-        const fetchMock = mockFetchOk();
+        const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
 
         await sendPodcastDownloadEvent({
             slug: 'ep-1',
@@ -87,6 +82,7 @@ describe('sendPodcastDownloadEvent', () => {
         // The proxy-appended (last) hop of x-forwarded-for is forwarded.
         expect(init.headers['x-forwarded-for']).toBe('10.0.0.1');
         expect(init.signal).toBeInstanceOf(AbortSignal);
+        expect(timeoutSpy).toHaveBeenCalledWith(2000);
 
         expect(JSON.parse(init.body)).toEqual({
             type: 'event',
@@ -107,9 +103,6 @@ describe('sendPodcastDownloadEvent', () => {
     });
 
     test('does not forward podcatcher user agents as the Umami collector user agent', async () => {
-        vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
-        const fetchMock = mockFetchOk();
-
         await sendPodcastDownloadEvent({
             slug: 'ep-1',
             request: makeRequest({'user-agent': 'PodcatcherBot/1.0 (+https://example.test/rss)'}),
@@ -121,9 +114,6 @@ describe('sendPodcastDownloadEvent', () => {
     });
 
     test('omits title from event data when not provided', async () => {
-        vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
-        const fetchMock = mockFetchOk();
-
         await sendPodcastDownloadEvent({slug: 'ep-2', request: makeRequest({'user-agent': 'X'})});
 
         const [, init] = fetchMock.mock.calls[0] as FetchCall;
@@ -135,9 +125,6 @@ describe('sendPodcastDownloadEvent', () => {
     });
 
     test('falls back to a non-empty User-Agent when the request has none', async () => {
-        vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
-        const fetchMock = mockFetchOk();
-
         await sendPodcastDownloadEvent({slug: 'ep-3', request: makeRequest()});
 
         const [, init] = fetchMock.mock.calls[0] as FetchCall;
@@ -146,9 +133,6 @@ describe('sendPodcastDownloadEvent', () => {
     });
 
     test('omits x-forwarded-for when the client IP is unknown', async () => {
-        vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
-        const fetchMock = mockFetchOk();
-
         await sendPodcastDownloadEvent({slug: 'ep-4', request: makeRequest({'user-agent': 'X'})});
 
         const [, init] = fetchMock.mock.calls[0] as FetchCall;
@@ -156,9 +140,7 @@ describe('sendPodcastDownloadEvent', () => {
     });
 
     test('defaults to the production Umami host when NEXT_PUBLIC_UMAMI_URL is unset', async () => {
-        vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
         vi.stubEnv('NEXT_PUBLIC_UMAMI_URL', undefined);
-        const fetchMock = mockFetchOk();
 
         await sendPodcastDownloadEvent({slug: 'ep-5', request: makeRequest({'user-agent': 'X'})});
 
@@ -167,7 +149,6 @@ describe('sendPodcastDownloadEvent', () => {
     });
 
     test('never throws when the network request fails', async () => {
-        vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
         vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
 
         await expect(
@@ -176,7 +157,6 @@ describe('sendPodcastDownloadEvent', () => {
     });
 
     test('cancels the response body of the collector POST', async () => {
-        vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'site-123');
         const cancel = vi.fn(async () => {});
         const response = new Response('ok', {status: 200});
         Object.defineProperty(response, 'body', {value: {cancel}});

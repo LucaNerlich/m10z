@@ -5,15 +5,12 @@ import {normalizeBaseUrl} from '@/src/lib/rss/feedRoute';
 import {fetchAllPaginated, fetchFeedSingle, type StrapiFeedFetcher} from '@/src/lib/rss/feedFetcher';
 import {MEDIA_FIELDS, populateCategory} from '@/src/lib/strapi-queries/populate';
 import {getEffectiveDate, type PublishableWithContentDate} from '@/src/lib/effectiveDate';
-import {mediaUrlToAbsolute, normalizeStrapiMedia, type StrapiMediaRef} from '@/src/lib/strapi/media';
+import {mediaUrlToAbsolute, type StrapiMedia} from '@/src/lib/strapi/media';
 
 // Shared building blocks for the RSS / audio feeds. The two feed handlers differ only
 // in their entity (article vs podcast), populate/field sets, and XML generator; the
 // site URL, channel query, list-query shape, fetch orchestration, and etag formula are
 // identical and live here once instead of being mirrored per handler.
-
-// One resolution of the public site origin for both feeds.
-export const FEED_SITE_URL = normalizeBaseUrl(process.env.NEXT_PUBLIC_DOMAIN?.trim() || 'https://m10z.de');
 
 // The channel single-type populate is identical for both feeds.
 export const FEED_CHANNEL_SINGLE_QUERY = qs.stringify(
@@ -29,15 +26,9 @@ export const feedListPopulate = {
     categories: populateCategory,
 };
 
-// The feed etag: a stable hash of the generator's seed plus the rendered document.
-export function computeFeedEtag(etagSeed: string, xml: string): string {
-    return `"${sha256Hex(`${etagSeed}:${sha256Hex(xml)}`)}"`;
-}
-
-// The ETag seed shared by both feed generators: item count plus the ISO date of
-// the newest item (or 'none' for an empty feed).
-export function buildFeedEtagSeed(itemCount: number, latestPublishedAt: Date | null): string {
-    return `${itemCount}:${latestPublishedAt?.toISOString() ?? 'none'}`;
+// The feed etag: a stable hash of the rendered document.
+export function computeFeedEtag(xml: string): string {
+    return `"${sha256Hex(xml)}"`;
 }
 
 /**
@@ -47,7 +38,7 @@ export function buildFeedEtagSeed(itemCount: number, latestPublishedAt: Date | n
  *
  * Returns `null` for an unparseable date too: `new Date('garbage').toISOString()`
  * throws `RangeError: Invalid time value`, which would take the whole feed build
- * down (`buildFeedEtagSeed` and `formatRssDate` both convert the value) and leave
+ * down (`formatRssDate` converts the value) and leave
  * subscribers on a stale or 503 response. `sortByDateDesc` already tolerates bad
  * dates, so this is the same contract.
  */
@@ -65,12 +56,11 @@ export function latestPublishedDate<T extends PublishableWithContentDate>(
  * on-site path when the channel has no (valid) image.
  */
 export function resolveChannelImageUrl(
-    channelImage: StrapiMediaRef | null | undefined,
+    channelImage: StrapiMedia | null | undefined,
     siteUrl: string,
     fallbackPath: string,
 ): string {
-    const media = normalizeStrapiMedia(channelImage);
-    return mediaUrlToAbsolute({media}) ?? `${normalizeBaseUrl(siteUrl)}${fallbackPath}`;
+    return mediaUrlToAbsolute({media: channelImage ?? undefined}) ?? `${normalizeBaseUrl(siteUrl)}${fallbackPath}`;
 }
 
 // Fetch a feed's channel single-type and its full paginated item list in parallel.

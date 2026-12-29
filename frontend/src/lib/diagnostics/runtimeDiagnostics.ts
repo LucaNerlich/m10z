@@ -32,16 +32,17 @@ export type DiagnosticEvent = {
 const MAX_EVENTS = 200;
 const events: DiagnosticEvent[] = [];
 
-function pushEvent(ev: DiagnosticEvent) {
-    events.push(ev);
+export function recordDiagnosticEvent(ev: Omit<DiagnosticEvent, 'ts'>) {
+    // Bounded in-memory append; cannot throw.
+    events.push({ts: Date.now(), ...ev});
     if (events.length > MAX_EVENTS) {
         events.splice(0, events.length - MAX_EVENTS);
     }
 }
 
-export function recordDiagnosticEvent(ev: DiagnosticEvent) {
-    // Bounded in-memory append; cannot throw.
-    pushEvent(ev);
+/** Detail payload describing a caught error. */
+export function errorDetail(err: unknown): Record<string, string> {
+    return err instanceof Error ? {errorName: err.name, errorMessage: err.message} : {errorName: 'UnknownError'};
 }
 
 export function getRecentDiagnosticEvents() {

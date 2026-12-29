@@ -3,7 +3,7 @@ import {buildContentFeed, type ContentFeedResponse} from '@/src/lib/contentFeed'
 import {clampContentFeedPageSize} from '@/src/lib/contentFeed/mergeFeedItems';
 import {getClientIp} from '@/src/lib/net/getClientIp';
 import {parsePageParam} from '@/src/lib/params';
-import {createRateLimiter} from '@/src/lib/security/rateLimit';
+import {createRateLimiter, tooManyRequestsResponse} from '@/src/lib/security/rateLimit';
 import {HOME_PAGE_TAG} from '@/src/lib/shared/contracts/strapi-contract/tags';
 
 /** Same depth as the home feed: a valid deep page still reads the archive. */
@@ -21,18 +21,7 @@ const contentFeedLimiter = createRateLimiter({windowMs: 60_000, max: 60});
  */
 export async function GET(request: Request) {
     const limit = contentFeedLimiter.check(getClientIp(request));
-    if (!limit.ok) {
-        return Response.json(
-            {error: 'Too Many Requests'},
-            {
-                status: 429,
-                headers: {
-                    'Retry-After': String(limit.retryAfterSeconds),
-                    'Cache-Control': 'no-store',
-                },
-            },
-        );
-    }
+    if (!limit.ok) return tooManyRequestsResponse(limit.retryAfterSeconds);
 
     const {searchParams} = new URL(request.url);
     const page = parsePageParam(
@@ -56,7 +45,6 @@ export async function GET(request: Request) {
         const durationMs = Date.now() - startedAt;
         if (durationMs >= 500) {
             recordDiagnosticEvent({
-                ts: Date.now(),
                 kind: 'route',
                 name: 'api.contentfeed',
                 ok: true,
@@ -79,7 +67,6 @@ export async function GET(request: Request) {
         console.error('Error fetching content feed:', error);
 
         recordDiagnosticEvent({
-            ts: Date.now(),
             kind: 'route',
             name: 'api.contentfeed',
             ok: false,

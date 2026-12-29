@@ -1,21 +1,19 @@
 import {escapeXml} from '@/src/lib/rss/xml';
 
-// Trim trailing slashes from a base URL. The canonical site-origin normaliser used by
-// the shared feed definition (feedDefinition.FEED_SITE_URL).
+// Trim trailing slashes from a base URL.
 export function normalizeBaseUrl(raw: string): string {
     return raw.replace(/\/+$/, '');
 }
 
 export function buildRssHeaders(args: {
     etag?: string;
-    contentDisposition?: 'inline' | 'attachment',
     lastModified?: Date | null;
     cacheControl?: string;
 }): Headers {
     const headers = new Headers();
     headers.set('Content-Type', 'application/xml; charset=utf-8');
     headers.set('Cache-Control', args.cacheControl ?? 'public, max-age=3600, must-revalidate');
-    headers.set('Content-Disposition', args.contentDisposition ?? 'inline');
+    headers.set('Content-Disposition', 'inline');
     if (args.etag) headers.set('ETag', args.etag);
     if (args.lastModified) headers.set('Last-Modified', args.lastModified.toUTCString());
     return headers;

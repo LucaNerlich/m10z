@@ -1,8 +1,9 @@
 import {afterEach, describe, expect, test} from 'vitest';
 
+import * as content from './strapiContent';
 import {clampPage, clampPageSize, fetchArticleBySlugForPreview, fetchPodcastBySlugForPreview, normalizePagination, toPaginatedResult} from './strapiContent';
 import {__resetStrapiTransport, __setStrapiTransport, type StrapiRequest} from '@/src/lib/strapiTransport';
-import {buildAuthorPageTags} from '@/src/lib/shared/contracts/strapi-contract/tags';
+import {buildAuthorPageTags, bySlugsTag, entityTag, listPageTag, listTag, RELATED_CONTENT_TAG, typeTag} from '@/src/lib/shared/contracts/strapi-contract/tags';
 describe('clampPage', () => {
     test.each([
         [0, 1],
@@ -88,40 +89,79 @@ describe('buildAuthorPageTags', () => {
     });
 });
 
-describe('preview fetches', () => {
-    afterEach(() => {
-        __resetStrapiTransport();
+function capture(data: unknown[] = []): StrapiRequest[] {
+    const seen: StrapiRequest[] = [];
+    __setStrapiTransport(async <T>(req: StrapiRequest): Promise<T> => {
+        seen.push(req);
+        return {data} as T;
     });
+    return seen;
+}
 
-    test('a draft article preview read is privileged and asks for status=draft', async () => {
-        const seen: StrapiRequest[] = [];
-        __setStrapiTransport(async <T>(req: StrapiRequest): Promise<T> => {
-            seen.push(req);
-            return {data: [{slug: 'x'}]} as T;
-        });
+afterEach(() => {
+    __resetStrapiTransport();
+});
 
-        const article = await fetchArticleBySlugForPreview('x', 'draft');
+describe('preview fetches', () => {
+    test.each([
+        ['articles', fetchArticleBySlugForPreview],
+        ['podcasts', fetchPodcastBySlugForPreview],
+    ])('a draft %s preview read is privileged, uncached and asks for status=draft', async (endpoint, load) => {
+        const seen = capture([{slug: 'x'}]);
 
-        expect(article).toEqual({slug: 'x'});
+        const entry = await load('x', 'draft');
+
+        expect(entry).toEqual({slug: 'x'});
         expect(seen).toHaveLength(1);
         // The backend pins anonymous `status=draft` queries to published (#726), so a
         // preview that does not send the API token can never receive a draft.
         expect(seen[0].auth).toBe('privileged');
         expect(seen[0].cache).toEqual({mode: 'no-store', tags: []});
+        expect(seen[0].path).toContain(`/api/${endpoint}?`);
         expect(seen[0].path).toContain('status=draft');
     });
+});
 
-    test('a podcast preview read is privileged too', async () => {
-        const seen: StrapiRequest[] = [];
-        __setStrapiTransport(async <T>(req: StrapiRequest): Promise<T> => {
-            seen.push(req);
-            return {data: [{slug: 'y'}]} as T;
-        });
+describe('content fetchers', () => {
+    test.each([
+        ['article', 'articles', content.fetchArticleBySlug, content.fetchArticlesPage, content.fetchArticlesBySlugsBatched,
+            content.fetchArticlesByAuthorPaginated, content.fetchRelatedArticles, content.fetchArticlesInDateRange],
+        ['podcast', 'podcasts', content.fetchPodcastBySlug, content.fetchPodcastsPage, content.fetchPodcastsBySlugsBatched,
+            content.fetchPodcastsByAuthorPaginated, content.fetchRelatedPodcasts, content.fetchPodcastsInDateRange],
+    ] as const)('%s reads keep their endpoint, cache tags and revalidate', async (
+        type, endpoint, bySlug, page, bySlugs, byAuthor, related, inDateRange,
+    ) => {
+        const seen = capture();
+        await bySlug('x');
+        await page();
+        await bySlugs(['x']);
+        await byAuthor('jane', 1, 10);
+        await related(['news'], 'x');
+        await inDateRange('2026-01-01', '2026-02-01');
 
-        await fetchPodcastBySlugForPreview('y', 'draft');
+        expect(seen.every((req) => req.path.startsWith(`/api/${endpoint}?`) && req.auth === 'public')).toBe(true);
+        expect(seen.map((req) => req.cache)).toEqual([
+            {mode: 'tags', tags: [typeTag(type), entityTag(type, 'x')], revalidate: 900},
+            {mode: 'tags', tags: [typeTag(type), listPageTag(type)], revalidate: 3600},
+            {mode: 'tags', tags: [typeTag(type), bySlugsTag(type)], revalidate: 3600},
+            {mode: 'tags', tags: buildAuthorPageTags({contentType: type, authorSlug: 'jane'}), revalidate: 3600},
+            {mode: 'tags', tags: [typeTag(type), RELATED_CONTENT_TAG], revalidate: 3600},
+            {mode: 'tags', tags: [typeTag(type), listPageTag(type)], revalidate: 3600},
+        ]);
+    });
 
-        expect(seen).toHaveLength(1);
-        expect(seen[0].auth).toBe('privileged');
-        expect(seen[0].path).toContain('status=draft');
+    test.each([
+        ['author', 'authors', content.fetchAuthorsList, content.fetchAuthorBySlug],
+        ['category', 'categories', content.fetchCategoriesWithContent, content.fetchCategoryBySlug],
+    ] as const)('%s reads keep their endpoint, cache tags and revalidate', async (type, endpoint, list, bySlug) => {
+        const seen = capture();
+        await list();
+        await bySlug('x');
+
+        expect(seen.every((req) => req.path.startsWith(`/api/${endpoint}?`))).toBe(true);
+        expect(seen.map((req) => req.cache)).toEqual([
+            {mode: 'tags', tags: [typeTag(type), listTag(type)], revalidate: 3600},
+            {mode: 'tags', tags: [typeTag(type), entityTag(type, 'x')], revalidate: 900},
+        ]);
     });
 });

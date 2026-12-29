@@ -1,8 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import {recordDiagnosticEvent} from '@/src/lib/diagnostics/runtimeDiagnostics';
+import {errorDetail, recordDiagnosticEvent} from '@/src/lib/diagnostics/runtimeDiagnostics';
 import {getClientIp} from '@/src/lib/net/getClientIp';
+import {routes} from '@/src/lib/routes';
 import {createRateLimiter} from '@/src/lib/security/rateLimit';
 
 import {buildRssHeaders, fallbackFeedXml, maybeReturn304} from './feedRoute';
@@ -13,11 +14,6 @@ const DEFAULT_RATE_LIMIT = {windowMs: 60_000, max: 20} as const;
 
 export type FeedCacheDeps = {
     fs?: Pick<typeof fs, 'mkdir' | 'writeFile' | 'readFile' | 'rename'>;
-    now?: () => number;
-    setIntervalFn?: typeof setInterval;
-    clearIntervalFn?: typeof clearInterval;
-    setTimeoutFn?: typeof setTimeout;
-    clearTimeoutFn?: typeof clearTimeout;
     checkRateLimitFn?: (key: string) => {ok: boolean; retryAfterSeconds: number};
     getClientIpFn?: (request: Request) => string;
     feedCacheDir?: string;
@@ -43,9 +39,8 @@ type FeedDiskMeta = {
 };
 
 /**
- * Parse and validate a feed `.meta.json` sidecar. Older builds used
- * `episodeCount` instead of `itemCount`, so both keys are accepted. Returns
- * `null` for unreadable, malformed, or incomplete files.
+ * Parse and validate a feed `.meta.json` sidecar. Returns `null` for unreadable,
+ * malformed, or incomplete files.
  */
 function parseFeedDiskMeta(metaRaw: string): FeedDiskMeta | null {
     let parsed: unknown;
@@ -68,7 +63,7 @@ function parseFeedDiskMeta(metaRaw: string): FeedDiskMeta | null {
     const lastModified = typeof lastModifiedRaw === 'string' ? new Date(lastModifiedRaw) : null;
     if (lastModified !== null && !Number.isFinite(lastModified.getTime())) return null;
 
-    const itemCountRaw = meta.itemCount ?? meta.episodeCount;
+    const itemCountRaw = meta.itemCount;
     const itemCount =
         typeof itemCountRaw === 'number' && Number.isFinite(itemCountRaw) && itemCountRaw > 0
             ? Math.floor(itemCountRaw)
@@ -115,11 +110,6 @@ export type FeedCache = {
 
 export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedCache {
     const fsImpl = deps.fs ?? fs;
-    const now = deps.now ?? (() => Date.now());
-    const setIntervalFn = deps.setIntervalFn ?? setInterval;
-    const clearIntervalFn = deps.clearIntervalFn ?? clearInterval;
-    const setTimeoutFn = deps.setTimeoutFn ?? setTimeout;
-    const clearTimeoutFn = deps.clearTimeoutFn ?? clearTimeout;
     const getClientIpFn = deps.getClientIpFn ?? getClientIp;
     // Own bucket store per feed cache instance.
     const feedLimiter = createRateLimiter(DEFAULT_RATE_LIMIT);
@@ -127,11 +117,10 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
 
     const FEED_CACHE_DIR = deps.feedCacheDir ?? process.env.FEED_CACHE_DIR ?? path.join(process.cwd(), '.feed-cache');
     const FEED_REGENERATE_MS = Number(process.env.FEED_REGENERATE_MS ?? '') || DEFAULT_FEED_REGENERATE_MS;
-    const SITE_URL = (process.env.NEXT_PUBLIC_DOMAIN?.trim() || 'https://m10z.de').replace(/\/+$/, '');
 
     const xmlPath = path.join(FEED_CACHE_DIR, spec.diskFileName);
     const metaPath = path.join(FEED_CACHE_DIR, `${spec.diskFileName}.meta.json`);
-    const selfLink = `${SITE_URL}${spec.fallback.selfPath}`;
+    const selfLink = `${routes.siteUrl}${spec.fallback.selfPath}`;
 
     let cachedFeed: CachedFeed | null = null;
     let inflight: Promise<CachedFeed> | null = null;
@@ -179,13 +168,7 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
             ]);
             const meta = parseFeedDiskMeta(metaRaw);
             if (!meta) return null;
-            return {
-                xml,
-                etag: meta.etag,
-                builtAtMs: meta.builtAtMs,
-                lastModified: meta.lastModified,
-                itemCount: meta.itemCount,
-            };
+            return {xml, ...meta};
         } catch {
             return null;
         }
@@ -216,11 +199,11 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
         if (inflight) return inflight;
 
         inflight = (async () => {
-            const startedAt = now();
+            const startedAt = Date.now();
             const memStart = process.memoryUsage();
             const built = await spec.build();
             const memEnd = process.memoryUsage();
-            const durationMs = now() - startedAt;
+            const durationMs = Date.now() - startedAt;
             const memoryUsedMB = Math.round((memEnd.heapUsed / (1024 * 1024)) * 100) / 100;
             const memoryDeltaMB =
                 Math.round(((memEnd.heapUsed - memStart.heapUsed) / (1024 * 1024)) * 100) / 100;
@@ -228,7 +211,7 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
                 xml: built.xml,
                 etag: built.etag,
                 lastModified: built.lastModified,
-                builtAtMs: now(),
+                builtAtMs: Date.now(),
                 itemCount: built.itemCount,
             };
             cachedFeed = next;
@@ -239,7 +222,6 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
 
             if (durationMs >= 500) {
                 recordDiagnosticEvent({
-                    ts: Date.now(),
                     kind: 'route',
                     name: `feed.${spec.feedKey}.build`,
                     ok: true,
@@ -257,6 +239,16 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
         return inflight;
     }
 
+    function recordError(phase: 'warmup' | 'serve', err: unknown): void {
+        recordDiagnosticEvent({
+            kind: 'route',
+            name: `feed.${spec.feedKey}.${phase}`,
+            ok: false,
+            durationMs: 0,
+            detail: errorDetail(err),
+        });
+    }
+
     function ensureWarmup() {
         if (warmupStarted) return;
         warmupStarted = true;
@@ -268,33 +260,13 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
                 if (disk && cachedFeed === null) cachedFeed = disk;
             } catch (err) {
                 console.warn('[feedCache] warmup: failed to read feed from disk', err);
-                recordDiagnosticEvent({
-                    ts: Date.now(),
-                    kind: 'route',
-                    name: `feed.${spec.feedKey}.warmup`,
-                    ok: false,
-                    durationMs: 0,
-                    detail:
-                        err instanceof Error
-                            ? {errorName: err.name, errorMessage: err.message}
-                            : {errorName: 'UnknownError'},
-                });
+                recordError('warmup', err);
             }
             try {
                 await refresh();
             } catch (err) {
                 console.warn('[feedCache] warmup: initial feed refresh failed', err);
-                recordDiagnosticEvent({
-                    ts: Date.now(),
-                    kind: 'route',
-                    name: `feed.${spec.feedKey}.warmup`,
-                    ok: false,
-                    durationMs: 0,
-                    detail:
-                        err instanceof Error
-                            ? {errorName: err.name, errorMessage: err.message}
-                            : {errorName: 'UnknownError'},
-                });
+                recordError('warmup', err);
             }
         })();
     }
@@ -304,7 +276,7 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
         schedulerStarted = true;
         schedulerStartedAtMs = Date.now();
         refreshInBackground();
-        schedulerTimer = setIntervalFn(() => {
+        schedulerTimer = setInterval(() => {
             refreshInBackground();
         }, FEED_REGENERATE_MS);
         // Node timers expose `.unref()`; DOM typings model the timer as a
@@ -318,11 +290,11 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
 
     function stopScheduler() {
         if (schedulerTimer) {
-            clearIntervalFn(schedulerTimer);
+            clearInterval(schedulerTimer);
             schedulerTimer = null;
         }
         if (invalidationTimer) {
-            clearTimeoutFn(invalidationTimer);
+            clearTimeout(invalidationTimer);
             invalidationTimer = null;
         }
         schedulerStarted = false;
@@ -330,8 +302,8 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
     }
 
     function scheduleDebouncedRefresh() {
-        if (invalidationTimer) clearTimeoutFn(invalidationTimer);
-        invalidationTimer = setTimeoutFn(() => {
+        if (invalidationTimer) clearTimeout(invalidationTimer);
+        invalidationTimer = setTimeout(() => {
             invalidationTimer = null;
             if (inflight) {
                 // A build is already running; settleInflightBuild() will run a
@@ -365,6 +337,11 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
         ensureScheduler();
     }
 
+    function feedResponse(request: Request, feed: CachedFeed, cacheControl: string): Response {
+        const headers = buildRssHeaders({etag: feed.etag, lastModified: feed.lastModified, cacheControl});
+        return maybeReturn304(request, feed.etag, headers) ?? new Response(feed.xml, {headers});
+    }
+
     async function handle(request: Request): Promise<Response> {
         ensureWarmup();
         ensureScheduler();
@@ -375,7 +352,6 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
             const headers = buildRssHeaders({cacheControl: 'no-store'});
             headers.set('Retry-After', String(rl.retryAfterSeconds));
             recordDiagnosticEvent({
-                ts: Date.now(),
                 kind: 'route',
                 name: `feed.${spec.feedKey}.rate_limit`,
                 ok: false,
@@ -403,47 +379,23 @@ export function createFeedCache(spec: FeedSpec, deps: FeedCacheDeps = {}): FeedC
                 feed = await refresh();
             }
 
-            const headers = buildRssHeaders({
-                etag: feed.etag,
-                lastModified: feed.lastModified,
-                cacheControl:
-                    'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400, must-revalidate',
-            });
-            const maybe304 = maybeReturn304(request, feed.etag, headers);
-            if (maybe304) return maybe304;
-
-            return new Response(feed.xml, {headers});
+            return feedResponse(
+                request,
+                feed,
+                'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400, must-revalidate',
+            );
         } catch (err) {
             const stale = cachedFeed ?? (await readFeedFromDisk().catch(() => null));
-            if (stale) {
-                const headers = buildRssHeaders({
-                    etag: stale.etag,
-                    lastModified: stale.lastModified,
-                    cacheControl: 'no-store',
-                });
-                const maybe304 = maybeReturn304(request, stale.etag, headers);
-                if (maybe304) return maybe304;
-                return new Response(stale.xml, {headers});
-            }
+            if (stale) return feedResponse(request, stale, 'no-store');
 
             const fallback = fallbackFeedXml({
                 title: spec.fallback.title,
-                link: SITE_URL,
+                link: routes.siteUrl,
                 selfLink,
                 description: 'Feed temporarily unavailable',
             });
 
-            recordDiagnosticEvent({
-                ts: Date.now(),
-                kind: 'route',
-                name: `feed.${spec.feedKey}.serve`,
-                ok: false,
-                durationMs: 0,
-                detail:
-                    err instanceof Error
-                        ? {errorName: err.name, errorMessage: err.message}
-                        : {errorName: 'UnknownError'},
-            });
+            recordError('serve', err);
 
             return new Response(fallback, {
                 status: 503,
