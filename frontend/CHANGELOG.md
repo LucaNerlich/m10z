@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.3] - 2026-12-29
+
+### Fixed
+- `/changelog.md` stays available alongside `/changelog`, and the reading-time fallback ignores longer and unclosed fenced code blocks.
+
+### Changed
+- Reduced frontend duplication across Strapi reads, RSS feeds, detail/list pages, CSS, Wichteln state, theme/font preferences, header shortcuts, shared-contract sync, and tests; feed goldens now run as Vitest snapshots and feed ETag values change once while XML stays byte-identical.
+- Refreshed the statistik snapshot.
+
 ## [1.19.2] - 2026-12-25
 
 ### Changed
