@@ -7,7 +7,7 @@
  * scheduled-publish cron, so this job can never race it into a duplicate row.
  */
 
-import {countWords, extractTextFromRichtext} from '../middlewares/wordCount';
+import {countWords} from '../shared/contracts/markdown/countWords';
 import {documentServicePage} from '../utils/documentServicePage';
 import type {ContentDocument, StrapiInstance} from '../types/middleware';
 import {type ContentUid} from './scheduledPublish';
@@ -116,9 +116,7 @@ async function backfillWordCountsForUid({
 
         for (const doc of docs) {
             try {
-                const richtextValue = doc[richtextField];
-                const content = extractTextFromRichtext(richtextValue);
-                const wordCount = countWords(content);
+                const wordCount = countWords(doc[richtextField]);
 
                 const documentId = requireDocumentId(doc);
 
@@ -135,9 +133,7 @@ async function backfillWordCountsForUid({
                     // `hasPublishedVersion: false` above — so this cannot push live edits.
                     await strapi.documents(uid).update({
                         documentId,
-                        data: {
-                            wordCount: wordCount,
-                        },
+                        data: {wordCount},
                     });
                 }
 
@@ -175,46 +171,18 @@ export async function generateMissingWordCounts({strapi}: {strapi: StrapiInstanc
         let totalSuccessful = 0;
         let totalFailed = 0;
 
-        const runs = [
-            () =>
-                backfillWordCountsForUid({
-                    strapi,
-                    uid: 'api::article.article',
-                    label: 'article',
-                    richtextField: 'content',
-                    status: 'published',
-                }),
-            () =>
-                backfillWordCountsForUid({
-                    strapi,
-                    uid: 'api::article.article',
-                    label: 'article',
-                    richtextField: 'content',
-                    status: 'draft',
-                }),
-            () =>
-                backfillWordCountsForUid({
-                    strapi,
-                    uid: 'api::podcast.podcast',
-                    label: 'podcast',
-                    richtextField: 'shownotes',
-                    status: 'published',
-                }),
-            () =>
-                backfillWordCountsForUid({
-                    strapi,
-                    uid: 'api::podcast.podcast',
-                    label: 'podcast',
-                    richtextField: 'shownotes',
-                    status: 'draft',
-                }),
+        const targets: Array<{uid: ContentUid; label: string; richtextField: RichtextField}> = [
+            {uid: 'api::article.article', label: 'article', richtextField: 'content'},
+            {uid: 'api::podcast.podcast', label: 'podcast', richtextField: 'shownotes'},
         ];
 
-        for (const run of runs) {
-            const r = await run();
-            totalProcessed += r.processed;
-            totalSuccessful += r.successful;
-            totalFailed += r.failed;
+        for (const target of targets) {
+            for (const status of ['published', 'draft'] as const) {
+                const r = await backfillWordCountsForUid({strapi, ...target, status});
+                totalProcessed += r.processed;
+                totalSuccessful += r.successful;
+                totalFailed += r.failed;
+            }
         }
 
         if (totalProcessed === 0) {

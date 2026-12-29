@@ -1,11 +1,11 @@
 import type {InvalidationEvent} from '../shared/contracts/strapi-contract/invalidationEvent';
 
-import {AsyncTaskQueue, type StrapiLike} from './asyncTaskQueue';
+import {AsyncTaskQueue} from './asyncTaskQueue';
 import {postInvalidationEvent} from '../utils/invalidateNextCache';
 import {drainPending, persistPending, removePending, type StrapiDb} from './pendingInvalidationStore';
 
 /** Everything the cache-invalidation queue needs from the Strapi global: logging plus DB access. */
-export type StrapiWithDb = StrapiLike & StrapiDb;
+export type StrapiWithDb = StrapiDb;
 
 type QueueItem = {event: InvalidationEvent; dbIds: number[]};
 

@@ -34,7 +34,7 @@ export function ArticleDetail({slug, article: initialArticle}: ArticleDetailProp
     if (!article) return null;
 
     const published = getEffectiveDate(article);
-    const readingTime = calculateReadingTime(article.content ?? '');
+    const readingTime = calculateReadingTime(article.wordCount ?? article.content ?? '');
     const {media: optimizedMedia} = pickAndOptimizeImage(article, article.categories, 'large');
 
     const jsonLd = generateArticleJsonLd(article);

@@ -5,6 +5,7 @@
  * and sets it in the data object before save.
  */
 
+import {countWords} from '../shared/contracts/markdown/countWords';
 import type {
     DocumentServiceContext,
     DocumentServiceNext,
@@ -13,113 +14,10 @@ import type {
     PodcastDocument,
 } from '../types/middleware';
 
-/**
- * Compute the number of words in markdown or richtext content.
- *
- * Returns 0 for null, empty, or non-string input.
- *
- * @param content - Markdown or richtext string to count words in
- * @returns `0` for null, empty, or non-string input; otherwise the number of words found
- */
-/**
- * Remove fenced code blocks, accepting both fence characters and closing only
- * on the character that opened the fence (backreference).
- */
-function stripFencedCodeBlocks(markdown: string): string {
-    return markdown.replace(/(```|~~~)[\s\S]*?\1/g, '');
-}
-
-export function countWords(content: string | null | undefined): number {
-    if (!content || typeof content !== 'string' || content.trim().length === 0) {
-        return 0;
-    }
-
-    // Strip markdown syntax to extract plain text
-    let text = content;
-
-    // Remove fenced code blocks, accepting both fence characters and closing
-    // only on the character that opened the fence.
-    text = stripFencedCodeBlocks(text);
-
-    // Remove indented code blocks (4+ spaces at start of line)
-    text = text.replace(/^ {4,}.*$/gm, '');
-
-    // Remove inline code (`code`)
-    text = text.replace(/`[^`]+`/g, '');
-
-    // Remove images but keep alt text: ![alt](url) -> alt
-    text = text.replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1');
-
-    // Remove links but keep text: [text](url) -> text
-    text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-
-    // Remove headers (# ## ### etc.)
-    text = text.replace(/^#{1,6}\s+/gm, '');
-
-    // Remove bold (**text** or __text__). The underscore variants must not match
-    // inside snake_case identifiers, so they only count as emphasis when the
-    // underscores are bounded by non-word characters (or string boundaries).
-    text = text.replace(/\*\*([^*]+)\*\*/g, '$1');
-    text = text.replace(/(^|\W)__([^_]+)__(?=\W|$)/g, '$1$2');
-
-    // Remove italic (*text* or _text_)
-    text = text.replace(/\*([^*]+)\*/g, '$1');
-    text = text.replace(/(^|\W)_([^_]+)_(?=\W|$)/g, '$1$2');
-
-    // Remove strikethrough (~~text~~)
-    text = text.replace(/~~([^~]+)~~/g, '$1');
-
-    // Remove list markers (-, *, +, 1., etc.)
-    text = text.replace(/^[\s]*[-*+]\s+/gm, '');
-    text = text.replace(/^\s*\d+\.\s+/gm, '');
-
-    // Remove blockquote markers (>)
-    text = text.replace(/^>\s+/gm, '');
-
-    // Remove horizontal rules (---, ***, ___)
-    text = text.replace(/^[-*_]{3,}$/gm, '');
-
-    // Remove HTML tags if any — the tag-name requirement keeps comparison
-    // operators like `3 < 4` from being swallowed as a fake tag.
-    text = text.replace(/<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, '');
-
-    // Remove extra whitespace and normalize
-    text = text.replace(/\s+/g, ' ').trim();
-
-    // Count words by splitting on whitespace and filtering empty strings
-    const words = text.split(/\s+/).filter((word) => word.length > 0);
-    return words.length;
-}
-
-/**
- * Extract text content from a Strapi richtext field.
- *
- * Both `content` and `shownotes` are declared as Strapi `richtext`, which the
- * entity validator only accepts as a Markdown string. Returns null for empty
- * or missing input.
- */
-export function extractTextFromRichtext(
-    richtext: string | null | undefined
-): string | null {
-    return typeof richtext === 'string' && richtext.length > 0 ? richtext : null;
-}
-
 const RICHTEXT_FIELD = {
     article: 'content',
     podcast: 'shownotes',
 } as const;
-
-/**
- * Returns true when the payload includes the body richtext field (even if null/empty).
- * Strapi updates often send only changed keys; missing keys must not trigger a wordCount reset.
- */
-function hasRichtextFieldInPayload(
-    data: ArticleDocument | PodcastDocument,
-    contentType: 'article' | 'podcast',
-): boolean {
-    const key = RICHTEXT_FIELD[contentType];
-    return Object.prototype.hasOwnProperty.call(data, key);
-}
 
 /**
  * Sets `data.wordCount` from `content` (articles) or `shownotes` (podcasts).
@@ -132,40 +30,21 @@ export async function extractWordCount(
     contentType: 'article' | 'podcast',
 ): Promise<void> {
     try {
-        if (!hasRichtextFieldInPayload(data, contentType)) {
-            // Partial update (e.g. cron only sets wordCount) — leave wordCount unchanged
+        const field = RICHTEXT_FIELD[contentType];
+        if (!Object.prototype.hasOwnProperty.call(data, field)) {
             return;
         }
 
-        // `contentType` is 'article' | 'podcast'; narrow the payload union accordingly
-        // (runtime behaviour is unchanged — the field names drive everything below).
-        let richtextValue: string | undefined;
-        if (contentType === 'article' && 'content' in data) {
-            richtextValue = data.content;
-        } else if ('shownotes' in data) {
-            richtextValue = data.shownotes;
-        }
-
-        const content = extractTextFromRichtext(richtextValue);
-
-        if (!richtextValue) {
+        const content = (data as PodcastDocument)[field];
+        if (typeof content !== 'string' || content.length === 0) {
             strapi.log.warn(
-                `No richtext value found for ${contentType} (${data.slug || 'new'}), setting wordCount to 0`,
-            );
-            data.wordCount = 0;
-            return;
-        }
-
-        if (!content) {
-            strapi.log.warn(
-                `Could not extract text from richtext for ${contentType} (${data.slug || 'new'}), type: ${typeof richtextValue}, setting wordCount to 0`,
+                `No richtext value found for ${contentType} (${data.slug || 'new'}), type: ${typeof content}, setting wordCount to 0`,
             );
             data.wordCount = 0;
             return;
         }
 
         const wordCount = countWords(content);
-
         data.wordCount = wordCount;
 
         if (wordCount > 0) {
@@ -218,7 +97,7 @@ export async function wordCountMiddleware(
     if (context.action === 'clone') {
         if (strapiInstance) {
             try {
-                const richtextField = contentType === 'article' ? 'content' : 'shownotes';
+                const richtextField = RICHTEXT_FIELD[contentType];
                 const overrideValue = (context.params?.data as Record<string, unknown> | undefined)?.[richtextField];
 
                 let probe: ArticleDocument | PodcastDocument;

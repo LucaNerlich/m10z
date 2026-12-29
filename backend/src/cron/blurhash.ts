@@ -28,23 +28,8 @@ export async function generateMissingBlurhashes({strapi}: {strapi: StrapiInstanc
         const files: ContentDocument[] = await strapi.documents('plugin::upload.file').findMany({
             filters: {
                 $and: [
-                    {
-                        mime: {
-                            $startsWith: 'image/',
-                        },
-                    },
-                    {
-                        $or: [
-                            {
-                                blurhash: {
-                                    $null: true,
-                                },
-                            },
-                            {
-                                blurhash: '',
-                            },
-                        ],
-                    },
+                    {mime: {$startsWith: 'image/'}},
+                    {$or: [{blurhash: {$null: true}}, {blurhash: ''}]},
                 ],
             },
             // Newest first: rows that can never succeed (missing/corrupt files)
@@ -117,9 +102,7 @@ export async function generateMissingBlurhashes({strapi}: {strapi: StrapiInstanc
                     }
                     await strapi.documents('plugin::upload.file').update({
                         documentId,
-                        data: {
-                            blurhash: blurDataUrl,
-                        },
+                        data: {blurhash: blurDataUrl},
                     });
                     successful++;
                     strapi.log.debug(`Generated blurhash for: ${fileUrl}`);

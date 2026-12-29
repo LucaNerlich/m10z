@@ -37,21 +37,20 @@ export default factories.createCoreController('api::search-index.search-index', 
         // Normalization lives in getHistoricalSearchIndexMetrics; the controller only
         // parses what it can and forwards it. Whitespace-padded dates are trimmed —
         // Date.parse rejects padded strings, so the bound would be silently ignored.
-        const rawLimit = (ctx?.request?.query?.limit ?? ctx?.query?.limit) as unknown;
-        const rawFrom = (ctx?.request?.query?.from ?? ctx?.query?.from) as unknown;
-        const rawTo = (ctx?.request?.query?.to ?? ctx?.query?.to) as unknown;
+        const query = (name: string) => (ctx?.request?.query?.[name] ?? ctx?.query?.[name]) as unknown;
+        const date = (name: string) => {
+            const raw = query(name);
+            return typeof raw === 'string' ? raw.trim() : undefined;
+        };
+        const limit = Number(query('limit'));
 
-        const limit = Number(rawLimit);
-        const from = typeof rawFrom === 'string' ? rawFrom.trim() : undefined;
-        const to = typeof rawTo === 'string' ? rawTo.trim() : undefined;
-
-        const history = getHistoricalSearchIndexMetrics(limit, from, to);
+        const history = getHistoricalSearchIndexMetrics(limit, date('from'), date('to'));
 
         // Response format:
         // {
         //   now: number (ms since epoch),
         //   metrics: SearchIndexMetricsSnapshot | null, // latest snapshot for backward compatibility
-        //   history: SearchIndexMetricsHistoryEntry[]   // most-recent-first historical entries
+        //   history: SearchIndexMetricsSnapshot[]   // most-recent-first historical entries
         // }
         ctx.set('Cache-Control', 'no-store');
         ctx.body = {

@@ -9,12 +9,9 @@
  * socket, and unbounded with a stalled request.
  */
 
-/** Structural logger contract (Strapi's logger satisfies it). */
-export type ShutdownLogger = {
-    info: (message: string, ...args: unknown[]) => void;
-    warn: (message: string, ...args: unknown[]) => void;
-    error: (message: string, ...args: unknown[]) => void;
-};
+import {type StrapiLogger} from '../types/middleware';
+
+type ShutdownLogger = Pick<StrapiLogger, 'info' | 'warn' | 'error'>;
 
 /** How often to drop sockets that went idle after shutdown started. */
 const IDLE_SWEEP_INTERVAL_MS = 250;

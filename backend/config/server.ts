@@ -58,19 +58,6 @@ export default ({env}: any) => ({
     mcp: {
         enabled: env.bool('STRAPI_MCP_ENABLED', false),
     },
-    /**
-     * HTTP server configuration.
-     * Note: Timeout settings (keepAliveTimeout, headersTimeout, requestTimeout) are
-     * Server instance properties that must be set after the server is created.
-     * They are configured in src/index.ts register() hook via configureServerTimeouts().
-     * See: https://docs.strapi.io/dev-docs/configurations/server#http
-     */
-    http: {
-        serverOptions: {
-            // Additional server options can be added here if needed
-            // Timeout properties are set on the server instance in src/index.ts
-        },
-    },
     logger: {
         // https://docs.strapi.io/cms/migration/v4-to-v5/breaking-changes/server-default-log-level#manual-migration
         config: {
