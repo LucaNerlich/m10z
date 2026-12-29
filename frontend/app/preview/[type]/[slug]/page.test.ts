@@ -7,7 +7,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('next/headers', () => ({headers: vi.fn()}));
 
-import {classifyPreviewToken, handlePreviewFetchError, previewToken} from './page';
+import {handlePreviewFetchError, isValidPreviewToken, previewToken} from './page';
 
 describe('handlePreviewFetchError', () => {
     test('returns null only for a genuine 404', () => {
@@ -42,31 +42,29 @@ describe('previewToken', () => {
     });
 });
 
-describe('classifyPreviewToken', () => {
+describe('isValidPreviewToken', () => {
     const uid = 'api::article.article';
 
     test('accepts the status-bound token', () => {
-        expect(
-            classifyPreviewToken('secret', uid, 'slug', 'draft', previewToken('secret', uid, 'slug', 'draft')),
-        ).toBe('valid');
+        expect(isValidPreviewToken('secret', uid, 'slug', 'draft', previewToken('secret', uid, 'slug', 'draft'))).toBe(true);
     });
 
     test('does not accept a token issued for the other status', () => {
         expect(
-            classifyPreviewToken('secret', uid, 'slug', 'published', previewToken('secret', uid, 'slug', 'draft')),
-        ).toBe('invalid');
+            isValidPreviewToken('secret', uid, 'slug', 'published', previewToken('secret', uid, 'slug', 'draft')),
+        ).toBe(false);
     });
 
-    test('recognises the legacy status-less token of a stale backend without accepting it', async () => {
+    test('rejects the legacy status-less token of a stale backend', async () => {
         const {createHmac} = await import('node:crypto');
         const token = createHmac('sha256', 'secret').update(`${uid}:slug`).digest('hex');
 
-        expect(classifyPreviewToken('secret', uid, 'slug', 'draft', token)).toBe('legacy');
-        expect(classifyPreviewToken('secret', uid, 'slug', 'published', token)).toBe('legacy');
+        expect(isValidPreviewToken('secret', uid, 'slug', 'draft', token)).toBe(false);
+        expect(isValidPreviewToken('secret', uid, 'slug', 'published', token)).toBe(false);
     });
 
     test('rejects a missing or foreign token', () => {
-        expect(classifyPreviewToken('secret', uid, 'slug', 'draft', null)).toBe('invalid');
-        expect(classifyPreviewToken('secret', uid, 'slug', 'draft', 'f'.repeat(64))).toBe('invalid');
+        expect(isValidPreviewToken('secret', uid, 'slug', 'draft', null)).toBe(false);
+        expect(isValidPreviewToken('secret', uid, 'slug', 'draft', 'f'.repeat(64))).toBe(false);
     });
 });

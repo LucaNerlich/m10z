@@ -1,6 +1,5 @@
 # Audio Feed Golden
 
-etagSeed: 3:2026-04-20T09:00:00.000Z
 lastModified: 2026-04-20T09:00:00.000Z
 renderedEpisodeCount: 3
 xmlSha256: 92fcdf419664c3721df026dde67fa95f7fd0b9ccb095482bbabd37631fa7ec12

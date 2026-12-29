@@ -13,8 +13,7 @@ type StrapiMediaFormat = {
     sizeInBytes?: number;
 };
 
-// Shared field shape for both flat v5 media objects and wrapped media references.
-type StrapiMediaShape = {
+export type StrapiMedia = {
     id?: number;
     documentId?: string;
     name?: string;
@@ -37,8 +36,6 @@ type StrapiMediaShape = {
     publishedAt?: string | null;
 };
 
-export type StrapiMedia = StrapiMediaShape;
-
 /** Media reference as embedded in content payloads (flat Strapi v5 shape). */
 export type StrapiMediaRef = StrapiMedia;
 
@@ -46,17 +43,17 @@ export type StrapiContentMedia = {
     title: string;
     description?: string | null;
     date?: string | null;
-    cover?: StrapiMediaRef | null;
-    banner?: StrapiMediaRef | null;
+    cover?: StrapiMedia | null;
+    banner?: StrapiMedia | null;
 };
 
 export type StrapiCategoryRef = {
     slug?: string;
     title?: string | null;
     description?: string | null;
-    cover?: StrapiMediaRef | null;
-    banner?: StrapiMediaRef | null;
-    image?: StrapiMediaRef | null;
+    cover?: StrapiMedia | null;
+    banner?: StrapiMedia | null;
+    image?: StrapiMedia | null;
 };
 
 export type StrapiAuthor = {
@@ -65,7 +62,7 @@ export type StrapiAuthor = {
     title?: string | null;
     slug?: string | null;
     description?: string | null;
-    avatar?: StrapiMediaRef | null;
+    avatar?: StrapiMedia | null;
 };
 
 export type StrapiYoutube = {
@@ -115,15 +112,14 @@ function pickMediaByField(
     categories: StrapiCategoryRef[] | undefined,
     field: MediaField,
 ): StrapiMedia | undefined {
-    const primary = normalizeStrapiMedia(content?.[field] ?? undefined);
-    if (primary.url) return primary;
+    const primary = content?.[field];
+    if (primary?.url) return {...primary};
 
     const firstCategory = categories?.[0];
     const categoryCandidate = field === 'cover'
         ? (firstCategory?.cover ?? firstCategory?.image)
         : firstCategory?.banner;
-    const categoryMedia = normalizeStrapiMedia(categoryCandidate);
-    if (categoryMedia.url) return categoryMedia;
+    if (categoryCandidate?.url) return {...categoryCandidate};
 
     return undefined;
 }
@@ -219,7 +215,7 @@ export function resolveAuthorAvatarUrl(
     author: StrapiAuthor | null | undefined,
     size: ImageSize = 'small',
 ): string | undefined {
-    const avatar = getOptimalMediaFormat(normalizeStrapiMedia(author?.avatar), size);
+    const avatar = getOptimalMediaFormat(author?.avatar, size);
     return mediaUrlToAbsolute({media: avatar});
 }
 

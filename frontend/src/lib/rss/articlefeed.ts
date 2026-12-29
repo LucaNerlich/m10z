@@ -1,11 +1,7 @@
 import {normalizeEnclosureLengthBytes} from '@/src/lib/rss/audiofeed';
 import {markdownToHtml} from '@/src/lib/rss/markdownToHtml';
 import {getEffectiveDate, sortByDateDesc} from '@/src/lib/effectiveDate';
-import {
-    buildFeedEtagSeed,
-    latestPublishedDate,
-    resolveChannelImageUrl,
-} from '@/src/lib/rss/feedDefinition';
+import {latestPublishedDate, resolveChannelImageUrl} from '@/src/lib/rss/feedDefinition';
 import {pickAndOptimizeImage} from '@/src/lib/strapi/media';
 import {type StrapiArticle, type StrapiArticleFeedSingle} from '@/src/lib/strapi/contentTypes';
 import {escapeCdata, escapeXml, formatRssDate, parseFeedDate, sha256Hex} from '@/src/lib/rss/xml';
@@ -20,14 +16,13 @@ export type {StrapiArticle, StrapiArticleFeedSingle};
  * @param args.articles - Array of articles to include in the feed
  * @returns An object with:
  *   - `xml`: the complete RSS 2.0 XML document as a string
- *   - `etagSeed`: a seed string formatted as "<itemCount>:<latestPublishedAt|none>" suitable for ETag computation
  *   - `lastModified`: the Date of the latest published article, or `null` if there are no published articles
  */
 export function generateArticleFeedXml(args: {
     siteUrl: string; // e.g. https://m10z.de
     channel: StrapiArticleFeedSingle['channel'];
     articles: StrapiArticle[];
-}): {xml: string; etagSeed: string; lastModified: Date | null} {
+}): {xml: string; lastModified: Date | null} {
     const {siteUrl, channel, articles} = args;
 
     const sorted = sortByDateDesc(articles);
@@ -97,9 +92,5 @@ export function generateArticleFeedXml(args: {
         .join('');
 
     const footer = `</channel></rss>`;
-    // ETag seed: itemCount + latestPublishedAt. The full XML is also hashed by the caller,
-    // so the seed serves as a quick-change indicator while the XML hash catches content edits.
-    const etagSeed = buildFeedEtagSeed(sorted.length, latestPublishedAt);
-
-    return {xml: `${header}${items}${footer}`, etagSeed, lastModified: latestPublishedAt};
+    return {xml: `${header}${items}${footer}`, lastModified: latestPublishedAt};
 }

@@ -98,14 +98,12 @@ export async function sendPodcastDownloadEvent(args: {
         headers['x-forwarded-for'] = clientIp;
     }
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), UMAMI_SEND_TIMEOUT_MS);
     try {
         const response = await fetch(`${umamiUrl}/api/send`, {
             method: 'POST',
             headers,
             body,
-            signal: controller.signal,
+            signal: AbortSignal.timeout(UMAMI_SEND_TIMEOUT_MS),
             cache: 'no-store',
         });
         // The response is irrelevant; release the pooled socket instead of
@@ -113,7 +111,5 @@ export async function sendPodcastDownloadEvent(args: {
         await response.body?.cancel().catch(() => {});
     } catch {
         // Fail securely: analytics errors must never break the download redirect.
-    } finally {
-        clearTimeout(timeout);
     }
 }

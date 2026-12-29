@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import {
     type AudioFeedConfig,
@@ -7,6 +7,7 @@ import {
     type StrapiAudioFeedSingle,
     type StrapiPodcast,
 } from './audiofeed';
+import * as markdown from './markdownToHtml';
 import {sha256Hex} from './xml';
 
 const baseCfg: AudioFeedConfig = {
@@ -59,20 +60,24 @@ function parseEnclosure(xml: string): {url: string; length: string; type: string
     return {url: enc[1], length: enc[2], type: enc[3], guid: guid[1]};
 }
 
+function generate(episodes: StrapiPodcast[] = [episode], cfg: AudioFeedConfig = baseCfg) {
+    return generateAudioFeedXml({cfg, channel, episodeFooter: null, episodes});
+}
+
 function render(cfg: AudioFeedConfig): string {
-    return generateAudioFeedXml({cfg, channel, episodeFooter: null, episodes: [episode]}).xml;
+    return generate([episode], cfg).xml;
+}
+
+function otherEpisode(id: number): StrapiPodcast {
+    const slug = `episode-00${id}`;
+    return {...episode, id, slug, file: {...episode.file, url: `https://cdn.example.test/${slug}.mp3`}};
 }
 
 describe('generateAudioFeedXml — dates', () => {
     test('falls back to publishedAt when the episode date is unparseable', () => {
-        const {xml} = generateAudioFeedXml({
-            cfg: baseCfg,
-            channel,
-            episodeFooter: null,
-            episodes: [
-                {...episode, date: 'garbage', publishedAt: '2026-04-21T09:00:00.000Z'},
-            ],
-        });
+        const {xml} = generate([
+            {...episode, date: 'garbage', publishedAt: '2026-04-21T09:00:00.000Z'},
+        ]);
         expect(xml).toContain('<pubDate>Tue, 21 Apr 2026 09:00:00 GMT</pubDate>');
     });
 });
@@ -98,17 +103,7 @@ describe('generateAudioFeedXml — download tracking', () => {
     });
 
     test('each episode gets its own slug-specific .mp3-suffixed tracking URL', () => {
-        const second: StrapiPodcast = {
-            ...episode,
-            slug: 'episode-002',
-            file: {...episode.file, url: 'https://cdn.example.test/episode-002.mp3'},
-        };
-        const {xml} = generateAudioFeedXml({
-            cfg: {...baseCfg, downloadTracking: true},
-            channel,
-            episodeFooter: null,
-            episodes: [episode, second],
-        });
+        const {xml} = generate([episode, otherEpisode(2)], {...baseCfg, downloadTracking: true});
         expect(xml).toContain('<enclosure url="https://m10z.de/api/podcast-download/episode-001.mp3"');
         expect(xml).toContain('<enclosure url="https://m10z.de/api/podcast-download/episode-002.mp3"');
     });
@@ -141,7 +136,7 @@ describe('normalizeEnclosureLengthBytes', () => {
 
 describe('generateAudioFeedXml — channel & item structure', () => {
     test('renders iTunes channel metadata and a self atom:link', () => {
-        const {xml} = generateAudioFeedXml({cfg: baseCfg, channel, episodeFooter: null, episodes: [episode]});
+        const {xml} = generate();
         expect(xml).toContain('<title>M10Z Podcast</title>');
         expect(xml).toContain('<itunes:type>episodic</itunes:type>');
         expect(xml).toContain('<podcast:guid>TEST-GUID</podcast:guid>');
@@ -149,7 +144,7 @@ describe('generateAudioFeedXml — channel & item structure', () => {
     });
 
     test('derives the item GUID from the real Strapi file URL', () => {
-        const {xml} = generateAudioFeedXml({cfg: baseCfg, channel, episodeFooter: null, episodes: [episode]});
+        const {xml} = generate();
         expect(xml).toContain(`<guid isPermaLink="false">${sha256Hex(episode.file.url as string)}</guid>`);
         expect(xml).toContain('<itunes:duration>3540</itunes:duration>');
         expect(xml).toContain('<link>https://m10z.de/podcasts/episode-001</link>');
@@ -157,112 +152,67 @@ describe('generateAudioFeedXml — channel & item structure', () => {
 
     test('uses the original cover for <itunes:image>, not the display derivative', () => {
         // Apple requires 1400-3000 px episode art; the `medium` derivative is 750 px.
-        const {xml} = generateAudioFeedXml({
-            cfg: baseCfg,
-            channel,
-            episodeFooter: null,
-            episodes: [
-                {
-                    ...episode,
-                    cover: {
-                        url: 'https://cdn.example.test/cover-original.jpg',
-                        mime: 'image/jpeg',
-                        width: 3000,
-                        height: 3000,
-                        formats: {
-                            medium: {url: 'https://cdn.example.test/medium_cover.jpg', width: 750, height: 750},
-                        },
+        const {xml} = generate([
+            {
+                ...episode,
+                cover: {
+                    url: 'https://cdn.example.test/cover-original.jpg',
+                    mime: 'image/jpeg',
+                    width: 3000,
+                    height: 3000,
+                    formats: {
+                        medium: {url: 'https://cdn.example.test/medium_cover.jpg', width: 750, height: 750},
                     },
                 },
-            ],
-        });
+            },
+        ]);
 
         expect(xml).toContain('<itunes:image href="https://cdn.example.test/cover-original.jpg"/>');
         expect(xml).not.toContain('medium_cover.jpg');
     });
 
-    test('omits <itunes:duration> when the CMS value is null', () => {
-        // The CMS field is optional (required: false), so a saved podcast can carry null
-        // although the frontend type declares it non-nullable.
-        const withoutDuration = {...episode, duration: null as unknown as number};
-        const {xml} = generateAudioFeedXml({
-            cfg: baseCfg,
-            channel,
-            episodeFooter: null,
-            episodes: [withoutDuration],
-        });
-        expect(xml).not.toContain('<itunes:duration>');
-    });
-
-    test('omits <itunes:duration> for a non-positive value', () => {
-        const {xml} = generateAudioFeedXml({
-            cfg: baseCfg,
-            channel,
-            episodeFooter: null,
-            episodes: [{...episode, duration: 0}],
-        });
+    // The CMS field is optional (required: false), so a saved podcast can carry null
+    // although the frontend type declares it non-nullable.
+    test.each([null, 0])('omits <itunes:duration> for a duration of %s', (duration) => {
+        const {xml} = generate([{...episode, duration: duration as unknown as number}]);
         expect(xml).not.toContain('<itunes:duration>');
     });
 
     test('reports renderedEpisodeCount and caching metadata', () => {
-        const result = generateAudioFeedXml({cfg: baseCfg, channel, episodeFooter: null, episodes: [episode]});
+        const result = generate();
         expect(result.renderedEpisodeCount).toBe(1);
-        expect(result.etagSeed).toBe('1:2026-04-20T09:00:00.000Z');
         expect(result.lastModified?.toISOString()).toBe('2026-04-20T09:00:00.000Z');
     });
 
     test('skips episodes that have no resolvable enclosure URL', () => {
         const noFile: StrapiPodcast = {...episode, slug: 'no-file', file: {}};
-        const result = generateAudioFeedXml({
-            cfg: baseCfg,
-            channel,
-            episodeFooter: null,
-            episodes: [episode, noFile],
-        });
-        // Both episodes are counted in the etag seed, but only one is rendered.
+        const result = generate([episode, noFile]);
         expect(result.renderedEpisodeCount).toBe(1);
-        expect(result.etagSeed.startsWith('2:')).toBe(true);
+        expect(result.xml.match(/<item>/g)).toHaveLength(1);
         expect(result.xml).not.toContain('/podcasts/no-file');
     });
 
     test('orders episodes newest-first', () => {
         const older: StrapiPodcast = {...episode, slug: 'older', publishedAt: '2026-01-01T00:00:00.000Z'};
         const newer: StrapiPodcast = {...episode, slug: 'newer', publishedAt: '2026-06-01T00:00:00.000Z'};
-        const {xml} = generateAudioFeedXml({cfg: baseCfg, channel, episodeFooter: null, episodes: [older, newer]});
+        const {xml} = generate([older, newer]);
         expect(xml.indexOf('/podcasts/newer')).toBeLessThan(xml.indexOf('/podcasts/older'));
     });
 });
 
 describe('generateAudioFeedXml — feed-wide footer', () => {
     test('converts the footer once for a multi-episode feed', () => {
-        const footerCalls: number[] = [];
-        const converter = (args: {episodeId: number; kind: 'shownotes' | 'footer'; markdownText: string}) => {
-            if (args.kind === 'footer') footerCalls.push(args.episodeId);
-            return `<p>${args.markdownText}</p>`;
-        };
-        const second: StrapiPodcast = {
-            ...episode,
-            id: 2,
-            slug: 'episode-002',
-            file: {...episode.file, url: 'https://cdn.example.test/episode-002.mp3'},
-        };
-        const third: StrapiPodcast = {
-            ...episode,
-            id: 3,
-            slug: 'episode-003',
-            file: {...episode.file, url: 'https://cdn.example.test/episode-003.mp3'},
-        };
-
+        const convert = vi.spyOn(markdown, 'markdownToHtml');
         const {xml, timing} = generateAudioFeedXml({
             cfg: baseCfg,
             channel,
             episodeFooter: 'Support us',
-            episodes: [episode, second, third],
-            markdownConverter: converter,
+            episodes: [episode, otherEpisode(2), otherEpisode(3)],
         });
 
         // One feed-wide footer conversion, regardless of episode count.
-        expect(footerCalls).toHaveLength(1);
+        expect(convert.mock.calls.filter(([text]) => text === 'Support us')).toHaveLength(1);
+        convert.mockRestore();
         // The footer conversion is part of the markdown timing breakdown, so
         // diagnostics do not under-report the work hoisting moved out of renderItem.
         expect(timing.markdownConversion.count).toBe(4);

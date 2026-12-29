@@ -107,7 +107,7 @@ Tags and revalidate periods work together:
 
 **Example**:
 ```typescript
-const res = await fetchJson('/api/articles', {
+const res = await readStrapi('/api/articles', {
   tags: ['strapi:article', 'strapi:article:list'],
   revalidate: CACHE_REVALIDATE_DEFAULT, // 3600 seconds
 });
@@ -151,8 +151,8 @@ const res = await fetch(url, {
 
 All fetch functions support cache configuration with both tags and revalidate periods:
 
-**Transport** (`src/lib/strapiTransport.ts`) and **content access** (`src/lib/strapi/contentAccess.ts`):
-- `fetchJson()` / `fetchJsonNoStore()`: Accept `tags` and `revalidate` (or bypass the cache entirely for preview reads)
+**Transport** (`src/lib/strapiTransport.ts`):
+- `readStrapi()`: Accepts `tags` and `revalidate`, or `cache: 'no-store'` to bypass the cache entirely for preview reads
 
 **Single-type pages** (`src/lib/strapi/singleTypes.ts`):
 - `getPrivacy()`, `getImprint()`, `getAbout()`, `getFeedsInfo()`: Default to `CACHE_REVALIDATE_DEFAULT`
@@ -169,12 +169,8 @@ All fetch functions support cache configuration with both tags and revalidate pe
 - `fetchAuthorBySlug()`: Uses `CACHE_REVALIDATE_CONTENT_PAGE`
 - `fetchCategoryBySlug()`: Uses `CACHE_REVALIDATE_CONTENT_PAGE`
 
-**RSS feeds** (`src/lib/rss/feedRoute.ts`):
-- `fetchStrapiJson()`: Accepts `revalidate` parameter in `StrapiFetchArgs`
-
-**RSS feed handlers**:
-- `buildArticleFeedResponse()` (`src/lib/rss/articleFeedRouteHandler.ts`): Uses `CACHE_REVALIDATE_DEFAULT` for all Strapi fetches
-- `buildAudioFeedResponse()` (`src/lib/rss/audioFeedRouteHandler.ts`): Uses `CACHE_REVALIDATE_DEFAULT` for all Strapi fetches
+**RSS feeds** (`src/lib/rss/buildArticleFeed.ts`, `src/lib/rss/buildAudioFeed.ts`):
+- `createPrivilegedFeedReader()` (`src/lib/strapiTransport.ts`): Uses `CACHE_REVALIDATE_DEFAULT` for all Strapi fetches in production
 
 Most fetch helpers accept an optional `revalidate` override; the single-type getters (`getAbout`, `getImprint`, `getPrivacy`, `getFeedsInfo`) take no arguments and use their fixed tag/revalidate defaults.
 

@@ -110,7 +110,6 @@ side effects. Route handlers and `handleInvalidation` both call into it.
 
 ### Content access read interface
 
-The unified seam for Strapi HTTP reads (`strapi/contentAccess.ts`). Callers pass
-either a collection endpoint (`articles`) or a full `/api/...` path; path shape,
-privileged auth, and cache directives are implementation details behind
-`readCollection`, `readSingle`, and `readApiPath`.
+The unified seam for Strapi HTTP reads (`strapiTransport.ts`). Callers pass a
+full `/api/...` path to `readStrapi`; privileged auth and cache directives are
+explicit options on that call.

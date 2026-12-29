@@ -1,11 +1,10 @@
 import {NextResponse} from 'next/server';
 
+import {feedRegistry} from '@/src/lib/rss/feedRegistry';
 import {getMarkdownToHtmlState} from '@/src/lib/rss/markdownToHtml';
 
 import {requireDiagnosticsAuth} from './requireDiagnosticsAuth';
 import {getRecentDiagnosticEvents} from './runtimeDiagnostics';
-import {getAudioFeedRuntimeState} from '../rss/audioFeedRouteHandler';
-import {getSchedulerState as getArticleFeedSchedulerState} from '../rss/articleFeedRouteHandler';
 
 export async function handleDiagnosticsGet(request: Request): Promise<NextResponse> {
     const denied = requireDiagnosticsAuth(request, {bucket: 'diag', max: 30});
@@ -20,8 +19,8 @@ export async function handleDiagnosticsGet(request: Request): Promise<NextRespon
             // which existed only to expose this one extra field.
             markdownToHtml: getMarkdownToHtmlState(),
             schedulers: {
-                audioFeed: getAudioFeedRuntimeState(),
-                articleFeed: getArticleFeedSchedulerState(),
+                audioFeed: feedRegistry.getAudioFeedRuntimeState(),
+                articleFeed: feedRegistry.article.getSchedulerState(),
             },
         },
         {headers: {'Cache-Control': 'no-store'}},

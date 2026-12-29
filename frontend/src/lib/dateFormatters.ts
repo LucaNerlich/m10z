@@ -9,23 +9,26 @@
  * React hydration mismatches.
  */
 
-/**
- * German month names (abbreviated).
- */
-const GERMAN_MONTHS_SHORT: readonly string[] = [
-    'Jan.',
-    'Feb.',
+/** German month names. */
+export const GERMAN_MONTHS = [
+    'Januar',
+    'Februar',
     'März',
-    'Apr.',
+    'April',
     'Mai',
     'Juni',
     'Juli',
-    'Aug.',
-    'Sept.',
-    'Okt.',
-    'Nov.',
-    'Dez.',
+    'August',
+    'September',
+    'Oktober',
+    'November',
+    'Dezember',
 ] as const;
+
+/** German month names (abbreviated). */
+export const GERMAN_MONTHS_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'] as const;
+
+const WEEKDAY_INDEX: Record<string, number> = {Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6};
 
 /**
  * Europe/Berlin calendar-day formatter. The explicit time zone keeps server and
@@ -36,26 +39,20 @@ const BERLIN_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
+    weekday: 'short',
 });
 
-/**
- * Formats a Date object into German short date format manually.
- *
- * @param dateObj - Date object (must be valid, already parsed)
- * @returns Formatted date string in format "15. Jan. 2024"
- */
-function formatGermanDateShort(dateObj: Date): string {
-    const year = dateObj.getUTCFullYear();
-    const month = dateObj.getUTCMonth(); // 0-11
-    const day = dateObj.getUTCDate();
-
-    return `${day}. ${GERMAN_MONTHS_SHORT[month]} ${year}`;
-}
+export type CalendarParts = {
+    year: number;
+    /** 1–12 */
+    month: number;
+    day: number;
+    /** 0 = Monday … 6 = Sunday */
+    weekday: number;
+};
 
 /**
- * Parses a date string and resolves its Europe/Berlin calendar day as a UTC
- * date-only Date object, so the month table and formatGermanDateShort stay
- * unchanged.
+ * Resolves a date string to its Europe/Berlin calendar day.
  *
  * Strapi stores calendar dates entered at Berlin midnight as the previous day's
  * 23:00Z (winter) / 22:00Z (summer) timestamp, so the UTC calendar day can be
@@ -63,19 +60,16 @@ function formatGermanDateShort(dateObj: Date): string {
  * Europe/Berlin recovers that day for midnight-convention dates and gives the
  * correct day for genuine late-night posts (e.g. 23:30Z in winter is already
  * 00:30 the next day in Berlin).
- *
- * @param date - Date string (ISO 8601 or any valid date string)
- * @returns Date object holding the Europe/Berlin calendar day at 00:00:00 UTC
  */
-function parseDateAsBerlinDateOnly(date: string): Date {
-    const parsed = new Date(date);
-    if (Number.isNaN(parsed.getTime())) return parsed;
-
-    const parts = BERLIN_DATE_FORMATTER.formatToParts(parsed);
-    const get = (type: Intl.DateTimeFormatPartTypes) =>
-        parts.find((part) => part.type === type)?.value ?? '';
-
-    return new Date(Date.UTC(Number(get('year')), Number(get('month')) - 1, Number(get('day'))));
+export function toCalendarParts(date: string): CalendarParts {
+    const parts = BERLIN_DATE_FORMATTER.formatToParts(new Date(date));
+    const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '';
+    return {
+        year: Number(get('year')),
+        month: Number(get('month')),
+        day: Number(get('day')),
+        weekday: WEEKDAY_INDEX[get('weekday')] ?? 0,
+    };
 }
 
 /**
@@ -87,11 +81,19 @@ function parseDateAsBerlinDateOnly(date: string): Date {
  * @returns Formatted date string, or '—' if date is invalid or missing
  */
 export function formatDateShort(date: string | null | undefined): string {
-    if (!date) return '—';
-    const dateObj = parseDateAsBerlinDateOnly(date);
-    if (Number.isNaN(dateObj.getTime())) return '—';
+    if (!date || Number.isNaN(new Date(date).getTime())) return '—';
+    const {year, month, day} = toCalendarParts(date);
+    return `${day}. ${GERMAN_MONTHS_SHORT[month - 1]} ${year}`;
+}
 
-    return formatGermanDateShort(dateObj);
+/** Splits a duration in whole seconds into hours, minutes and seconds. */
+export function splitDuration(seconds: number): {hours: number; minutes: number; seconds: number} {
+    const totalSeconds = Math.floor(seconds);
+    return {
+        hours: Math.floor(totalSeconds / 3600),
+        minutes: Math.floor((totalSeconds % 3600) / 60),
+        seconds: totalSeconds % 60,
+    };
 }
 
 /**
@@ -106,10 +108,7 @@ export function formatDateShort(date: string | null | undefined): string {
  * formatDuration(125) // Returns "2:05"
  */
 export function formatDuration(seconds: number): string {
-    const totalSeconds = Math.floor(seconds);
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const secs = totalSeconds % 60;
+    const {hours, minutes, seconds: secs} = splitDuration(seconds);
 
     if (hours > 0) {
         return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;

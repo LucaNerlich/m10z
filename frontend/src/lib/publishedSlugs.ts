@@ -1,4 +1,4 @@
-import {fetchStrapiCollection} from '@/src/lib/strapi/contentAccess';
+import {readStrapi} from '@/src/lib/strapiTransport';
 import {type StrapiCollectionResponse} from '@/src/lib/strapi/responses';
 import {buildSlugIndexQuery} from '@/src/lib/strapi-queries/queries';
 import {CACHE_REVALIDATE_DEFAULT} from '@/src/lib/cache/constants';
@@ -31,7 +31,7 @@ async function collectPublishedSlugs(
 
         let res: StrapiCollectionResponse<StrapiSlugItem>;
         try {
-            res = await fetchStrapiCollection<StrapiSlugItem>(endpoint, query, {
+            res = await readStrapi<StrapiCollectionResponse<StrapiSlugItem>>(`/api/${endpoint}?${query}`, {
                 tags,
                 // Without an explicit revalidate the fetch is uncached (Next 15+),
                 // making the tags inert and hammering Strapi on every sitemap

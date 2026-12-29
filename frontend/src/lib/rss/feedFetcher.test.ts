@@ -21,10 +21,16 @@ function makeFetcher(pages: Record<number, PageDef>): {fetcher: StrapiFeedFetche
 
 const buildQueryString = (page: number, pageSize: number) => `page=${page}&size=${pageSize}`;
 
+type Options = Partial<Parameters<typeof fetchAllPaginated>[0]>;
+
+function fetchAll<T = string>(fetcher: StrapiFeedFetcher, options: Options = {}): Promise<T[]> {
+    return fetchAllPaginated<T>({fetcher, apiBasePath: '/api/x', buildQueryString, ...options});
+}
+
 describe('fetchAllPaginated', () => {
     test('returns a single page when pageCount is 1', async () => {
         const {fetcher, calls} = makeFetcher({1: {data: ['a', 'b'], pageCount: 1}});
-        const items = await fetchAllPaginated<string>({fetcher, apiBasePath: '/api/articles', buildQueryString});
+        const items = await fetchAll(fetcher, {apiBasePath: '/api/articles'});
         expect(items).toEqual(['a', 'b']);
         expect(calls).toHaveLength(1);
     });
@@ -35,7 +41,7 @@ describe('fetchAllPaginated', () => {
             2: {data: ['c', 'd'], pageCount: 3},
             3: {data: ['e'], pageCount: 3},
         });
-        const items = await fetchAllPaginated<string>({fetcher, apiBasePath: '/api/x', buildQueryString});
+        const items = await fetchAll(fetcher);
         expect(items).toEqual(['a', 'b', 'c', 'd', 'e']);
         expect(calls).toHaveLength(3);
     });
@@ -46,13 +52,7 @@ describe('fetchAllPaginated', () => {
             2: {data: ['c', 'd'], pageCount: 3},
             3: {data: ['e', 'f'], pageCount: 3},
         });
-        const items = await fetchAllPaginated<string>({
-            fetcher,
-            apiBasePath: '/api/x',
-            buildQueryString,
-            resolveMaxItems: () => 3,
-            pageSize: 2,
-        });
+        const items = await fetchAll(fetcher, {resolveMaxItems: () => 3, pageSize: 2});
         expect(items).toEqual(['a', 'b', 'c']);
     });
 
@@ -61,12 +61,7 @@ describe('fetchAllPaginated', () => {
             1: {data: ['a'], pageCount: 10},
             2: {data: ['b'], pageCount: 10},
         });
-        const items = await fetchAllPaginated<string>({
-            fetcher,
-            apiBasePath: '/api/x',
-            buildQueryString,
-            maxPages: 2,
-        });
+        const items = await fetchAll(fetcher, {maxPages: 2});
         expect(items).toEqual(['a', 'b']);
         expect(calls).toHaveLength(2);
     });
@@ -78,19 +73,14 @@ describe('fetchAllPaginated', () => {
             pages[page] = {data: Array.from({length: 100}, (_, i) => `p${page}-${i}`), pageCount: 30};
         }
         const {fetcher, calls} = makeFetcher(pages);
-        const items = await fetchAllPaginated<string>({
-            fetcher,
-            apiBasePath: '/api/x',
-            buildQueryString,
-            resolveMaxItems: () => 250,
-        });
+        const items = await fetchAll(fetcher, {resolveMaxItems: () => 250});
         expect(items).toHaveLength(250);
         expect(calls).toHaveLength(3);
     });
 
     test('stops when the first page is empty', async () => {
         const {fetcher, calls} = makeFetcher({1: {data: [], pageCount: 5}});
-        const items = await fetchAllPaginated<string>({fetcher, apiBasePath: '/api/x', buildQueryString});
+        const items = await fetchAll(fetcher);
         expect(items).toEqual([]);
         expect(calls).toHaveLength(1);
     });
@@ -102,12 +92,7 @@ describe('fetchAllPaginated', () => {
             1: {data: [{id: 1}, {id: 2}], pageCount: 2},
             2: {data: [{id: 2}, {id: 3}], pageCount: 2},
         });
-        const items = await fetchAllPaginated<{id: number}>({
-            fetcher,
-            apiBasePath: '/api/x',
-            buildQueryString,
-            pageSize: 2,
-        });
+        const items = await fetchAll<{id: number}>(fetcher, {pageSize: 2});
         expect(items).toEqual([{id: 1}, {id: 2}, {id: 3}]);
     });
 
@@ -116,12 +101,7 @@ describe('fetchAllPaginated', () => {
             1: {data: [{documentId: 'a', slug: 'one'}, {slug: 'two'}], pageCount: 2},
             2: {data: [{documentId: 'a', slug: 'one-renamed'}, {slug: 'two'}], pageCount: 2},
         });
-        const items = await fetchAllPaginated<Record<string, string>>({
-            fetcher,
-            apiBasePath: '/api/x',
-            buildQueryString,
-            pageSize: 2,
-        });
+        const items = await fetchAll<Record<string, string>>(fetcher, {pageSize: 2});
         expect(items).toEqual([{documentId: 'a', slug: 'one'}, {slug: 'two'}]);
     });
 
@@ -131,7 +111,7 @@ describe('fetchAllPaginated', () => {
             calls.push(pathWithQuery);
             return {data: ['only']} as T; // no meta
         };
-        const items = await fetchAllPaginated<string>({fetcher, apiBasePath: '/api/x', buildQueryString});
+        const items = await fetchAll(fetcher);
         expect(items).toEqual(['only']);
         expect(calls).toHaveLength(1);
     });

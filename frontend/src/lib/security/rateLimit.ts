@@ -72,3 +72,11 @@ export function createRateLimiter(cfg: RateLimitConfig): RateLimiter {
 
     return {check};
 }
+
+/** JSON 429 response shared by the public API routes. */
+export function tooManyRequestsResponse(retryAfterSeconds: number): Response {
+    return Response.json(
+        {error: 'Too Many Requests'},
+        {status: 429, headers: {'Retry-After': String(retryAfterSeconds), 'Cache-Control': 'no-store'}},
+    );
+}

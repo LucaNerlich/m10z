@@ -80,15 +80,13 @@ export function createUmamiStatsClient({fetchImpl, now, log}: ClientDeps = {}) {
             timeoutMs: number;
         }
     ): Promise<JsonResult> {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), options.timeoutMs);
         try {
             const init: RequestInit = {
                 method: options.method,
                 headers: options.headers,
                 body: options.body,
                 redirect: 'error',
-                signal: controller.signal,
+                signal: AbortSignal.timeout(options.timeoutMs),
                 cache: 'no-store',
             };
 
@@ -113,12 +111,13 @@ export function createUmamiStatsClient({fetchImpl, now, log}: ClientDeps = {}) {
             return {unauthorized: false, data};
         } catch (error) {
             if (error instanceof UmamiClientError) throw error;
-            const reason = error instanceof Error && error.name === 'AbortError' ? 'timeout' : 'network error';
+            const reason =
+                error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+                    ? 'timeout'
+                    : 'network error';
             // URL only — never headers/body (credentials live there).
             logger.warn(`[umami-stats] Umami request failed (${reason}): ${url}`);
             throw new UmamiClientError('UMAMI_UPSTREAM', 'Umami API is unreachable.');
-        } finally {
-            clearTimeout(timeout);
         }
     }
 

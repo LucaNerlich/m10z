@@ -26,10 +26,8 @@ const {
 vi.mock('@/src/lib/security/verifySecret', () => ({verifySecret}));
 vi.mock('@/src/lib/security/rateLimit', () => ({createRateLimiter}));
 vi.mock('@/src/lib/diagnostics/runtimeDiagnostics', () => ({getRecentDiagnosticEvents}));
-vi.mock('@/src/lib/rss/audioFeedRouteHandler', () => ({getAudioFeedRuntimeState}));
-vi.mock('@/src/lib/rss/articleFeedRouteHandler', () => ({
-    getSchedulerState,
-    buildArticleFeedResponse: vi.fn(),
+vi.mock('@/src/lib/rss/feedRegistry', () => ({
+    feedRegistry: {getAudioFeedRuntimeState, article: {getSchedulerState}},
 }));
 vi.mock('@/src/lib/net/getClientIp', () => ({getClientIp}));
 

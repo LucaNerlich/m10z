@@ -76,6 +76,7 @@ describe('fetchPublishedSlugs', () => {
     test('passes an explicit revalidate so the fetch is cached by tags', async () => {
         const seen = mockTransport({1: {pageCount: 1, data: [{slug: 'a', publishedAt: '2025-01-01'}]}});
         await fetchPublishedSlugs('articles', ['t']);
+        expect(seen[0]?.path).toMatch(/^\/api\/articles\?/);
         expect(seen[0]?.cache).toEqual({mode: 'tags', tags: ['t'], revalidate: 3600});
     });
 

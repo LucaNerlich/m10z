@@ -1,3 +1,6 @@
+import {setTimeout as delay} from 'node:timers/promises';
+
+import {CACHE_REVALIDATE_DEFAULT} from '@/src/lib/cache/constants';
 import {recordDiagnosticEvent} from '@/src/lib/diagnostics/runtimeDiagnostics';
 import {isTimeoutOrSocketError} from '@/src/lib/errors';
 import {type StrapiPopulate} from '@/src/lib/strapi-queries/populate';
@@ -57,9 +60,6 @@ export type StrapiRequest = {
     cache: StrapiCacheDirective;
     // Read mode. Omit (or 'public') for content reads; 'privileged' for feeds/search.
     auth?: StrapiAuthMode;
-    // Escape hatch for an explicit Bearer token; takes precedence over `auth`.
-    token?: string;
-    timeoutMs?: number;
     diagnosticName?: string;
     context?: {slug?: string; contentType?: string; populateOptions?: StrapiPopulate};
 };
@@ -68,7 +68,6 @@ export type StrapiTransport = <T>(req: StrapiRequest) => Promise<T>;
 
 // The single place the privileged token is read from the environment.
 function resolveToken(req: StrapiRequest): string | undefined {
-    if (req.token) return req.token;
     if (req.auth !== 'privileged') return undefined;
 
     const token = process.env.STRAPI_API_TOKEN?.trim();
@@ -83,13 +82,9 @@ function resolveToken(req: StrapiRequest): string | undefined {
     return token;
 }
 
-const DEFAULT_TIMEOUT_MS = 30_000;
+const TIMEOUT_MS = 30_000;
 const MAX_RETRIES = 1;
 const RETRY_DELAY_MS = 500;
-
-function tagCountOf(cache: StrapiCacheDirective): number {
-    return cache.mode === 'tags' ? cache.tags.length : (cache.tags?.length ?? 0);
-}
 
 function buildRequestInit(req: StrapiRequest): RequestInit {
     const headers = new Headers();
@@ -104,15 +99,22 @@ function buildRequestInit(req: StrapiRequest): RequestInit {
     return {headers, next: {tags: req.cache.tags, revalidate: req.cache.revalidate}};
 }
 
-async function fetchOnce<T>(req: StrapiRequest, url: URL, timeout: number): Promise<T> {
+async function fetchOnce<T>(req: StrapiRequest, url: URL): Promise<T> {
     const diagnosticName = req.diagnosticName ?? 'strapi.fetch';
     const startedAt = Date.now();
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
+    const record = (ok: boolean, detail: Record<string, string | number> = {}) =>
+        recordDiagnosticEvent({
+            kind: 'fetch',
+            name: diagnosticName,
+            ok,
+            durationMs: Date.now() - startedAt,
+            detail: {path: url.pathname, ...detail, tagCount: req.cache.tags?.length ?? 0},
+        });
 
     try {
-        const res = await fetch(url.toString(), {signal: controller.signal, ...buildRequestInit(req)});
+        // The timeout covers the body read too: only consuming the response
+        // completes the request, not merely receiving its headers.
+        const res = await fetch(url.toString(), {signal: AbortSignal.timeout(TIMEOUT_MS), ...buildRequestInit(req)});
 
         if (!res.ok) {
             // Release the pooled socket immediately. Next only buffers/consumes
@@ -128,42 +130,23 @@ async function fetchOnce<T>(req: StrapiRequest, url: URL, timeout: number): Prom
 
         const body = (await res.json()) as T;
 
-        const durationMs = Date.now() - startedAt;
-        if (durationMs >= 800) {
-            recordDiagnosticEvent({
-                ts: Date.now(),
-                kind: 'fetch',
-                name: diagnosticName,
-                ok: true,
-                durationMs,
-                detail: {path: url.pathname, tagCount: tagCountOf(req.cache)},
-            });
-        }
+        if (Date.now() - startedAt >= 800) record(true);
 
         return body;
     } catch (error: unknown) {
-        const durationMs = Date.now() - startedAt;
-
-        if (error instanceof Error && error.name === 'AbortError') {
-            const timeoutError = new Error(`Strapi request timed out after ${timeout}ms: ${url.toString()}`);
+        if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+            const timeoutError = new Error(`Strapi request timed out after ${TIMEOUT_MS}ms: ${url.toString()}`);
             console.error(
                 JSON.stringify({
                     error: 'Request timeout',
                     errorCode: 'TIMEOUT',
                     timeout: true,
-                    timeoutMs: timeout,
+                    timeoutMs: TIMEOUT_MS,
                     url: url.toString(),
                     context: req.context,
                 }),
             );
-            recordDiagnosticEvent({
-                ts: Date.now(),
-                kind: 'fetch',
-                name: diagnosticName,
-                ok: false,
-                durationMs,
-                detail: {path: url.pathname, error: 'TIMEOUT', timeoutMs: timeout, tagCount: tagCountOf(req.cache)},
-            });
+            record(false, {error: 'TIMEOUT', timeoutMs: TIMEOUT_MS});
             throw timeoutError;
         }
 
@@ -211,50 +194,27 @@ async function fetchOnce<T>(req: StrapiRequest, url: URL, timeout: number): Prom
                     context: req.context,
                 }),
             );
-            recordDiagnosticEvent({
-                ts: Date.now(),
-                kind: 'fetch',
-                name: diagnosticName,
-                ok: false,
-                durationMs,
-                detail: {
-                    path: url.pathname,
-                    error: reportedCode,
-                    tagCount: tagCountOf(req.cache),
-                },
-            });
+            record(false, {error: reportedCode});
             throw new Error(`Strapi connection error (${reportedCode}): ${err.message}`);
         }
 
         if (error instanceof Error) {
-            recordDiagnosticEvent({
-                ts: Date.now(),
-                kind: 'fetch',
-                name: diagnosticName,
-                ok: false,
-                durationMs,
-                detail: {path: url.pathname, error: 'ERROR', message: error.message, tagCount: tagCountOf(req.cache)},
-            });
+            record(false, {error: 'ERROR', message: error.message});
         }
 
         throw error;
-    } finally {
-        // The timer stays armed through the body read: only consuming the
-        // response completes the request, not merely receiving its headers.
-        clearTimeout(timeoutId);
     }
 }
 
 // The production adapter: real `fetch`, base-URL resolution, timeout, one retry on
 // transient failures, and diagnostics. The deep implementation behind the seam.
 const defaultStrapiTransport: StrapiTransport = async <T>(req: StrapiRequest): Promise<T> => {
-    const timeout = req.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const url = new URL(req.path, getStrapiApiBaseUrl());
 
     let lastError: unknown;
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         try {
-            return await fetchOnce<T>(req, url, timeout);
+            return await fetchOnce<T>(req, url);
         } catch (error) {
             lastError = error;
             // Only retry on transient network/timeout failures — not on 4xx/5xx HTTP
@@ -263,7 +223,7 @@ const defaultStrapiTransport: StrapiTransport = async <T>(req: StrapiRequest): P
             // server-side issues that won't resolve by retrying.
             const hasHttpStatus = typeof (error as {status?: unknown})?.status === 'number';
             if (attempt < MAX_RETRIES && !hasHttpStatus && isTimeoutOrSocketError(error)) {
-                await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * (attempt + 1)));
+                await delay(RETRY_DELAY_MS * (attempt + 1));
                 continue;
             }
             throw error;
@@ -277,6 +237,34 @@ let activeTransport: StrapiTransport = defaultStrapiTransport;
 // The single entry point callers use. Delegates to whichever transport is active.
 export function strapiFetch<T>(req: StrapiRequest): Promise<T> {
     return activeTransport<T>(req);
+}
+
+export type StrapiReadOptions = Omit<StrapiRequest, 'path' | 'cache'> & {
+    tags?: string[];
+    revalidate?: number;
+    cache?: 'tags' | 'no-store';
+};
+
+/** Read a Strapi `/api/...` path with tag-based caching, or uncached with `cache: 'no-store'`. */
+export function readStrapi<T>(path: string, {tags = [], revalidate, cache, ...rest}: StrapiReadOptions): Promise<T> {
+    return strapiFetch<T>({
+        ...rest,
+        path,
+        auth: rest.auth ?? 'public',
+        cache: cache === 'no-store' ? {mode: 'no-store', tags} : {mode: 'tags', tags, revalidate},
+    });
+}
+
+/** Privileged feed read with production revalidate defaults. */
+export function createPrivilegedFeedReader(tags: string[]): <T>(pathWithQuery: string) => Promise<T> {
+    return <T>(pathWithQuery: string) =>
+        readStrapi<T>(pathWithQuery, {
+            tags,
+            auth: 'privileged',
+            cache: process.env.NODE_ENV === 'production' ? 'tags' : 'no-store',
+            revalidate: CACHE_REVALIDATE_DEFAULT,
+            diagnosticName: 'strapi.feed',
+        });
 }
 
 // Test seam: swap in an in-memory adapter. Not for production use.

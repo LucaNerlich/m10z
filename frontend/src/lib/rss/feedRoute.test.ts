@@ -3,13 +3,8 @@ import {describe, expect, test} from 'vitest';
 import {buildRssHeaders, fallbackFeedXml, maybeReturn304, normalizeBaseUrl} from './feedRoute';
 
 describe('normalizeBaseUrl', () => {
-    test('trims one or more trailing slashes', () => {
-        expect(normalizeBaseUrl('https://m10z.de/')).toBe('https://m10z.de');
-        expect(normalizeBaseUrl('https://m10z.de///')).toBe('https://m10z.de');
-    });
-
-    test('leaves a URL without a trailing slash unchanged', () => {
-        expect(normalizeBaseUrl('https://m10z.de')).toBe('https://m10z.de');
+    test.each(['https://m10z.de/', 'https://m10z.de///', 'https://m10z.de'])('trims trailing slashes from %s', (url) => {
+        expect(normalizeBaseUrl(url)).toBe('https://m10z.de');
     });
 });
 
@@ -27,12 +22,10 @@ describe('buildRssHeaders', () => {
         const lastModified = new Date('2026-04-20T09:00:00.000Z');
         const headers = buildRssHeaders({
             etag: '"abc"',
-            contentDisposition: 'attachment',
             cacheControl: 'no-store',
             lastModified,
         });
         expect(headers.get('Cache-Control')).toBe('no-store');
-        expect(headers.get('Content-Disposition')).toBe('attachment');
         expect(headers.get('ETag')).toBe('"abc"');
         expect(headers.get('Last-Modified')).toBe('Mon, 20 Apr 2026 09:00:00 GMT');
     });
@@ -56,14 +49,8 @@ describe('maybeReturn304', () => {
         expect(maybeReturn304(requestWith(), '"v1"', headers)).toBeNull();
     });
 
-    test('returns a 304 response when the etag matches', () => {
-        const res = maybeReturn304(requestWith('"v1"'), '"v1"', headers);
-        expect(res?.status).toBe(304);
-    });
-
-    test('matches against a comma-separated If-None-Match list', () => {
-        const res = maybeReturn304(requestWith('"v0", "v1", "v2"'), '"v1"', headers);
-        expect(res?.status).toBe(304);
+    test.each(['"v1"', '"v0", "v1", "v2"'])('returns a 304 response when %s matches the etag', (ifNoneMatch) => {
+        expect(maybeReturn304(requestWith(ifNoneMatch), '"v1"', headers)?.status).toBe(304);
     });
 
     test('returns null when the etag does not match', () => {

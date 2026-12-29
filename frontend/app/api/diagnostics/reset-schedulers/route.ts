@@ -1,14 +1,10 @@
 import {NextResponse} from 'next/server';
 
-import {
-    getSchedulerState as getAudioSchedulerState,
-    stopScheduler as stopAudioScheduler,
-} from '@/src/lib/rss/audioFeedRouteHandler';
-import {
-    getSchedulerState as getArticleSchedulerState,
-    stopScheduler as stopArticleScheduler,
-} from '@/src/lib/rss/articleFeedRouteHandler';
 import {requireDiagnosticsAuth} from '@/src/lib/diagnostics/requireDiagnosticsAuth';
+import {type FeedCache} from '@/src/lib/rss/feedCache';
+import {feedRegistry} from '@/src/lib/rss/feedRegistry';
+
+type SchedulerState = ReturnType<FeedCache['getSchedulerState']>;
 
 /**
  * Auth: requires `DIAGNOSTICS_TOKEN` (same as `/api/diagnostics`), provided via
@@ -26,52 +22,37 @@ export async function GET(request: Request) {
     const unauthorized = requireDiagnosticsAuth(request, {bucket: 'diag-reset', max: 10});
     if (unauthorized) return unauthorized;
 
-    return stateResponse(false);
+    return stateResponse();
 }
 
 export async function POST(request: Request) {
     const unauthorized = requireDiagnosticsAuth(request, {bucket: 'diag-reset', max: 10});
     if (unauthorized) return unauthorized;
 
-    const audioBefore = getAudioSchedulerState();
-    const articleBefore = getArticleSchedulerState();
+    const audio = feedRegistry.audio.getSchedulerState();
+    const article = feedRegistry.article.getSchedulerState();
 
-    stopAudioScheduler();
-    stopArticleScheduler();
+    feedRegistry.audio.stopScheduler();
+    feedRegistry.article.stopScheduler();
 
-    return stateResponse(true, {audioBefore, articleBefore});
+    return stateResponse({audio, article});
 }
 
-function stateResponse(
-    stopped: boolean,
-    before?: {audioBefore: ReturnType<typeof getAudioSchedulerState>; articleBefore: ReturnType<typeof getArticleSchedulerState>},
-): NextResponse {
-    const audioAfter = getAudioSchedulerState();
-    const articleAfter = getArticleSchedulerState();
+function schedulerSnapshot(feed: FeedCache, previous?: SchedulerState) {
+    const current = feed.getSchedulerState();
+    return previous
+        ? {previous, stopped: previous.schedulerStarted || previous.hasTimer, current}
+        : {current};
+}
 
-    const audio = before
-        ? {
-              previous: before.audioBefore,
-              stopped: before.audioBefore.schedulerStarted || before.audioBefore.hasTimer,
-              current: audioAfter,
-          }
-        : {current: audioAfter};
-
-    const article = before
-        ? {
-              previous: before.articleBefore,
-              stopped: before.articleBefore.schedulerStarted || before.articleBefore.hasTimer,
-              current: articleAfter,
-          }
-        : {current: articleAfter};
-
+function stateResponse(before?: {audio: SchedulerState; article: SchedulerState}): NextResponse {
     return NextResponse.json(
         {
             now: Date.now(),
             memory: process.memoryUsage(),
-            stopped,
-            audio,
-            article,
+            stopped: before !== undefined,
+            audio: schedulerSnapshot(feedRegistry.audio, before?.audio),
+            article: schedulerSnapshot(feedRegistry.article, before?.article),
         },
         {headers: {'Cache-Control': 'no-store'}},
     );

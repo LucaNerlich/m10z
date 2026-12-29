@@ -1,10 +1,6 @@
 import {getEffectiveDate, sortByDateDesc} from '@/src/lib/effectiveDate';
 import {markdownToHtml} from '@/src/lib/rss/markdownToHtml';
-import {
-    buildFeedEtagSeed,
-    latestPublishedDate,
-    resolveChannelImageUrl,
-} from '@/src/lib/rss/feedDefinition';
+import {latestPublishedDate, resolveChannelImageUrl} from '@/src/lib/rss/feedDefinition';
 import {normalizeBaseUrl} from '@/src/lib/rss/feedRoute';
 import {
     mediaUrlToAbsolute,
@@ -50,12 +46,6 @@ export type AudioFeedTiming = Record<TimingOp, TimingSummary>;
 type AudioFeedTimingCollector = {
     record(op: TimingOp, durationMs: number): void;
 };
-
-export type AudioFeedMarkdownConverter = (args: {
-    episodeId: number;
-    kind: 'shownotes' | 'footer';
-    markdownText: string;
-}) => string;
 
 /**
  * Get the current timestamp in milliseconds, preferring high-resolution timers when available.
@@ -196,27 +186,26 @@ function renderChannelHeader(
  * @param cfg - Feed configuration (site URL, author/email, iTunes flags, etc.)
  * @param episode - Episode data from Strapi
  * @param htmlFooter - Pre-converted footer HTML appended to every episode description (feed-wide)
- * @param timings - Optional per-operation timing collector (used for diagnostics)
+ * @param timings - Per-operation timing collector (used for diagnostics)
  * @returns An XML string for the episode's <item> element suitable for inclusion in an RSS feed, or `null` if no valid enclosure URL exists
  */
 function renderItem(
     cfg: AudioFeedConfig,
     episode: StrapiPodcast,
     htmlFooter: string,
-    timings: AudioFeedTimingCollector | undefined,
-    markdownConverter: AudioFeedMarkdownConverter,
+    timings: AudioFeedTimingCollector,
 ): string | null {
     const tFileMeta0 = nowMs();
     const fileMedia = normalizeStrapiMedia(episode.file);
     const lengthBytes = normalizeEnclosureLengthBytes(fileMedia) ?? 0;
     const enclosureType = fileMedia.mime ?? 'audio/mpeg';
     const tFileMeta1 = nowMs();
-    timings?.record('fileMetadata', tFileMeta1 - tFileMeta0);
+    timings.record('fileMetadata', tFileMeta1 - tFileMeta0);
 
     const tEnclosure0 = nowMs();
     const enclosureUrl = mediaUrlToAbsolute({media: fileMedia});
     const tEnclosure1 = nowMs();
-    timings?.record('enclosure', tEnclosure1 - tEnclosure0);
+    timings.record('enclosure', tEnclosure1 - tEnclosure0);
     if (!enclosureUrl) {
         console.warn(`[audiofeed] Skipping episode "${episode.title}" (slug: ${episode.slug}): no valid enclosure URL`);
         return null;
@@ -243,9 +232,9 @@ function renderItem(
     const shownotes = (episode.shownotes ?? '').toString();
     const descriptionText = shownotes || effectiveDescription || '';
     const tMd0 = nowMs();
-    const htmlShownotes = markdownConverter({episodeId: episode.id, kind: 'shownotes', markdownText: descriptionText});
+    const htmlShownotes = markdownToHtml(descriptionText, cfg.siteUrl);
     const tMd1 = nowMs();
-    timings?.record('markdownConversion', tMd1 - tMd0);
+    timings.record('markdownConversion', tMd1 - tMd0);
     const cdataShownotes = escapeCdata(htmlShownotes);
     const cdataFooter = escapeCdata(htmlFooter ? '<br/>' + htmlFooter : '');
     const description = `${cdataShownotes}${cdataFooter}`;
@@ -264,7 +253,7 @@ function renderItem(
     const tGuid0 = nowMs();
     const guid = sha256Hex(enclosureUrl);
     const tGuid1 = nowMs();
-    timings?.record('guidGeneration', tGuid1 - tGuid0);
+    timings.record('guidGeneration', tGuid1 - tGuid0);
 
     return (
         `<item>` +
@@ -286,17 +275,15 @@ function renderItem(
  * Produce the complete RSS/Atom XML for an audio podcast feed and return related caching and timing metadata.
  *
  * Filters and orders the provided episodes, renders the channel header and episode items, and returns the
- * assembled XML plus ETag seed, last-modified date, timing summary, and the count of successfully rendered items.
+ * assembled XML plus last-modified date, timing summary, and the count of successfully rendered items.
  *
  * @param args - Function inputs
  * @param args.cfg - Feed configuration (site URL, TTL, iTunes settings, etc.)
  * @param args.channel - Channel metadata for the feed
  * @param args.episodeFooter - Optional footer content appended to each episode's description
  * @param args.episodes - Array of episode objects to include in the feed
- * @param args.markdownConverter - Optional converter to transform episode markdown (`shownotes`/`footer`) into HTML
  * @returns An object containing:
  *  - `xml`: the complete RSS/Atom feed XML string
- *  - `etagSeed`: a seed string in the form `"<count>:<ISO date>"` where `<count>` is the total episodes considered and `<ISO date>` is the latest published date or `"none"`
  *  - `lastModified`: the Date of the latest published episode, or `null` if none are published
  *  - `timing`: aggregated per-operation timing summaries for markdown conversion, GUID generation, file metadata and enclosure processing
  *  - `renderedEpisodeCount`: the number of episodes successfully rendered into feed items
@@ -306,8 +293,7 @@ export function generateAudioFeedXml(args: {
     channel: StrapiAudioFeedSingle['channel'];
     episodeFooter: StrapiAudioFeedSingle['episodeFooter'];
     episodes: StrapiPodcast[];
-    markdownConverter?: AudioFeedMarkdownConverter;
-}): {xml: string; etagSeed: string; lastModified: Date | null; timing: AudioFeedTiming; renderedEpisodeCount: number} {
+}): {xml: string; lastModified: Date | null; timing: AudioFeedTiming; renderedEpisodeCount: number} {
     const {cfg, channel, episodeFooter, episodes} = args;
     const aggregator = createTimingAggregator();
     const timingCollector = aggregator.collector;
@@ -326,32 +312,19 @@ export function generateAudioFeedXml(args: {
     // `episodeFooter` is one string for the whole feed, so convert it once here
     // instead of once per episode inside `renderItem` (JSDOM + marked + DOMPurify
     // per conversion). The result is identical for every episode.
-    const convert =
-        args.markdownConverter ??
-        ((markdownArgs: {markdownText: string}) => markdownToHtml(markdownArgs.markdownText, cfg.siteUrl));
     const tFooter0 = nowMs();
-    const htmlFooter = convert({episodeId: 0, kind: 'footer', markdownText: episodeFooter ?? ''});
+    const htmlFooter = markdownToHtml(episodeFooter ?? '', cfg.siteUrl);
     const tFooter1 = nowMs();
     timingCollector.record('markdownConversion', tFooter1 - tFooter0);
 
-    let renderedEpisodeCount = 0;
     const items = sorted
-        .map((ep) => {
-            const item = renderItem(cfg, ep, htmlFooter, timingCollector, convert);
-            if (item !== null) renderedEpisodeCount += 1;
-            return item;
-        })
-        .filter((item): item is string => item !== null)
-        .join('');
-    const footer = `</channel></rss>`;
-
-    const etagSeed = buildFeedEtagSeed(sorted.length, latestPublishedAt);
+        .map((ep) => renderItem(cfg, ep, htmlFooter, timingCollector))
+        .filter((item): item is string => item !== null);
 
     return {
-        xml: `${header}${items}${footer}`,
-        etagSeed,
+        xml: `${header}${items.join('')}</channel></rss>`,
         lastModified: latestPublishedAt,
         timing: aggregator.summarize(),
-        renderedEpisodeCount,
+        renderedEpisodeCount: items.length,
     };
 }

@@ -3,7 +3,7 @@ import {NextResponse} from 'next/server';
 import {recordDiagnosticEvent} from '@/src/lib/diagnostics/runtimeDiagnostics';
 import {getClientIp} from '@/src/lib/net/getClientIp';
 import {sha256Hex} from '@/src/lib/rss/xml';
-import {createRateLimiter} from '@/src/lib/security/rateLimit';
+import {createRateLimiter, tooManyRequestsResponse} from '@/src/lib/security/rateLimit';
 import {
     augmentIndexWithStaticPages,
     getCachedFuse,
@@ -39,43 +39,24 @@ function searchIndexErrorResponse(
     phase: SearchIndexPhase,
 ): NextResponse {
     const messages = ERROR_LOG_MESSAGES[phase];
-    const name = `api.search-index.${phase}` as const;
-    const durationMs = Date.now() - startedAt;
+    const isFetch = error instanceof SearchIndexFetchError;
+    const isValidation = error instanceof SearchIndexValidationError;
 
-    if (error instanceof SearchIndexFetchError) {
-        console.error(`[search-index] ${messages.fetch}:`, error.message, error.stack);
-        recordDiagnosticEvent({
-            ts: Date.now(),
-            kind: 'route',
-            name,
-            ok: false,
-            durationMs,
-            detail: {error: 'FETCH'},
-        });
-        return NextResponse.json({error: 'Unable to fetch search index'}, {status: 502});
+    if (isFetch || isValidation) {
+        console.error(`[search-index] ${isFetch ? messages.fetch : messages.validation}:`, error.message, error.stack);
+    } else {
+        console.error(`[search-index] ${messages.unexpected}:`, error);
     }
-    if (error instanceof SearchIndexValidationError) {
-        console.error(`[search-index] ${messages.validation}:`, error.message, error.stack);
-        recordDiagnosticEvent({
-            ts: Date.now(),
-            kind: 'route',
-            name,
-            ok: false,
-            durationMs,
-            detail: {error: 'VALIDATION'},
-        });
-        return NextResponse.json({error: 'Internal server error'}, {status: 500});
-    }
-    console.error(`[search-index] ${messages.unexpected}:`, error);
     recordDiagnosticEvent({
-        ts: Date.now(),
         kind: 'route',
-        name,
+        name: `api.search-index.${phase}`,
         ok: false,
-        durationMs,
-        detail: {error: 'ERROR'},
+        durationMs: Date.now() - startedAt,
+        detail: {error: isFetch ? 'FETCH' : isValidation ? 'VALIDATION' : 'ERROR'},
     });
-    return NextResponse.json({error: 'Internal server error'}, {status: 500});
+    return isFetch
+        ? NextResponse.json({error: 'Unable to fetch search index'}, {status: 502})
+        : NextResponse.json({error: 'Internal server error'}, {status: 500});
 }
 
 export async function GET(request: Request) {
@@ -85,18 +66,7 @@ export async function GET(request: Request) {
 
     const ip = getClientIp(request);
     const rl = searchLimiter.check(`search:${ip}`);
-    if (!rl.ok) {
-        return NextResponse.json(
-            {error: 'Too Many Requests'},
-            {
-                status: 429,
-                headers: {
-                    'Retry-After': String(rl.retryAfterSeconds),
-                    'Cache-Control': 'no-store',
-                },
-            },
-        );
-    }
+    if (!rl.ok) return tooManyRequestsResponse(rl.retryAfterSeconds);
 
     if (!query) {
         try {
@@ -108,7 +78,6 @@ export async function GET(request: Request) {
             const durationMs = Date.now() - startedAt;
             if (durationMs >= 500) {
                 recordDiagnosticEvent({
-                    ts: Date.now(),
                     kind: 'route',
                     name: 'api.search-index.full',
                     ok: true,
@@ -170,7 +139,6 @@ export async function GET(request: Request) {
         const durationMs = Date.now() - startedAt;
         if (durationMs >= 250) {
             recordDiagnosticEvent({
-                ts: Date.now(),
                 kind: 'route',
                 name: 'api.search-index.query',
                 ok: true,

@@ -126,77 +126,26 @@ describe('parseMonth — error cases', () => {
             .toThrow(M12GParseError);
     });
 
-    test('missing frontmatter delimiter throws', () => {
-        expect(() => parseMonth('* [A](https://a.example) 1', '2025-12'))
-            .toThrow(/missing frontmatter delimiter/);
+    test.each([
+        ['missing frontmatter delimiter', '* [A](https://a.example) 1', /missing frontmatter delimiter/],
+        ['unterminated frontmatter', '---\nforum: x\ntitle: x\nfinalized: true', /unterminated frontmatter/],
+        ['a game line without a list marker', build('[A](https://a.example) 1'), /malformed list item/],
+        ['a missing space after the marker', build('*[A](https://a.example) 1'), /malformed list item/],
+        ['malformed frontmatter line', '---\nforum: x\nthis is garbage\nfinalized: true\n---', /malformed frontmatter line/],
+        ['missing finalized field', '---\nforum: x\ntitle: x\n---', /missing required 'finalized'/],
+        ['non-boolean finalized', '---\nforum: x\ntitle: x\nfinalized: maybe\n---', /finalized must be/],
+        ['missing forum on finalized month', '---\ntitle: x\nfinalized: true\n---\n* [A](https://a.example) 1', /missing required 'forum'/],
+        ['missing title on finalized month', '---\nforum: x\nfinalized: true\n---\n* [A](https://a.example) 1', /missing required 'title'/],
+        ['malformed list item', build('* not a real list item'), /malformed list item/],
+        ['an empty canonical game name', build('* [(Early Access)](https://a.example) 1'), /empty game name/],
+        ['a duplicate game name', build('* [A](https://a.example) 5\n* [A](https://a.example) 3'), /duplicate game/],
+        // Unsupported list markers fail loudly instead of being skipped.
+        ['a + list marker', build('+ [A](https://a.example) 3'), /malformed list item/],
+        ['a 1. list marker', build('1. [A](https://a.example) 3'), /malformed list item/],
+        ['a 2) list marker', build('2) [A](https://a.example) 3'), /malformed list item/],
+    ])('%s throws', (_label, raw, error) => {
+        expect(() => parseMonth(raw, '2025-12')).toThrow(error);
     });
-
-    test('unterminated frontmatter throws', () => {
-        const raw = '---\nforum: x\ntitle: x\nfinalized: true';
-        expect(() => parseMonth(raw, '2025-12')).toThrow(/unterminated frontmatter/);
-    });
-
-    test('a game line without a list marker throws', () => {
-        expect(() => parseMonth(build('[A](https://a.example) 1'), '2025-12'))
-            .toThrow(/malformed list item/);
-    });
-
-    test('a missing space after the marker throws', () => {
-        expect(() => parseMonth(build('*[A](https://a.example) 1'), '2025-12'))
-            .toThrow(/malformed list item/);
-    });
-
-    test('malformed frontmatter line throws', () => {
-        const fm = ['---', 'forum: x', 'this is garbage', 'finalized: true', '---'].join('\n');
-        expect(() => parseMonth(fm, '2025-12')).toThrow(/malformed frontmatter line/);
-    });
-
-    test('missing finalized field throws', () => {
-        const fm = ['---', 'forum: x', 'title: x', '---'].join('\n');
-        expect(() => parseMonth(fm, '2025-12')).toThrow(/missing required 'finalized'/);
-    });
-
-    test('non-boolean finalized throws', () => {
-        const fm = ['---', 'forum: x', 'title: x', 'finalized: maybe', '---'].join('\n');
-        expect(() => parseMonth(fm, '2025-12')).toThrow(/finalized must be/);
-    });
-
-    test('missing forum on finalized month throws', () => {
-        const fm = ['---', 'title: x', 'finalized: true', '---'].join('\n');
-        expect(() => parseMonth(`${fm}\n* [A](https://a.example) 1`, '2025-12'))
-            .toThrow(/missing required 'forum'/);
-    });
-
-    test('missing title on finalized month throws', () => {
-        const fm = ['---', 'forum: x', 'finalized: true', '---'].join('\n');
-        expect(() => parseMonth(`${fm}\n* [A](https://a.example) 1`, '2025-12'))
-            .toThrow(/missing required 'title'/);
-    });
-
-    test('malformed list item throws', () => {
-        const raw = build('* not a real list item');
-        expect(() => parseMonth(raw, '2025-12')).toThrow(/malformed list item/);
-    });
-
-    test('an empty canonical game name throws', () => {
-        const raw = build('* [(Early Access)](https://a.example) 1');
-        expect(() => parseMonth(raw, '2025-12')).toThrow(/empty game name/);
-    });
-
-    test('a duplicate game name throws', () => {
-        const raw = build([
-            '* [A](https://a.example) 5',
-            '* [A](https://a.example) 3',
-        ].join('\n'));
-        expect(() => parseMonth(raw, '2025-12')).toThrow(/duplicate game/);
-    });
-
-    test.each(['+ [A](https://a.example) 3', '1. [A](https://a.example) 3', '2) [A](https://a.example) 3'])(
-        'unsupported list marker "%s" fails loudly instead of being skipped',
-        (line) => {
-            expect(() => parseMonth(build(line), '2025-12')).toThrow(/malformed list item/);
-        },
-    );
 
     test('error message includes the file name', () => {
         try {

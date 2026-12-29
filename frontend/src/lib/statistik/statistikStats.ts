@@ -1,3 +1,5 @@
+import {type CalendarParts, toCalendarParts} from '@/src/lib/dateFormatters';
+
 import {
     type StatistikBreakdownEntry,
     type StatistikBucket,
@@ -12,9 +14,10 @@ import {
     type StatistikYear,
 } from './types';
 
-// All calendar maths happens in the publication's home time zone so that an
+export {toCalendarParts};
+
+// All calendar maths happens in the publication's home time zone (Europe/Berlin) so that an
 // article dated "midnight Berlin" (e.g. 2018-12-17T23:00:00Z) lands on the right day.
-const TIME_ZONE = 'Europe/Berlin';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TOP_LIMIT = 5;
 
@@ -26,36 +29,6 @@ export const STATISTIK_EXCLUDED: {readonly articles: readonly string[]; readonly
     articles: ['pyre'],
     podcasts: [],
 };
-
-const WEEKDAY_INDEX: Record<string, number> = {Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6};
-
-const partsFormatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: TIME_ZONE,
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    weekday: 'short',
-});
-
-type CalendarParts = {
-    year: number;
-    /** 1–12 */
-    month: number;
-    day: number;
-    /** 0 = Monday … 6 = Sunday */
-    weekday: number;
-};
-
-export function toCalendarParts(iso: string): CalendarParts {
-    const parts = partsFormatter.formatToParts(new Date(iso));
-    const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '';
-    return {
-        year: Number(get('year')),
-        month: Number(get('month')),
-        day: Number(get('day')),
-        weekday: WEEKDAY_INDEX[get('weekday')] ?? 0,
-    };
-}
 
 export function toMonthKey(year: number, month: number): string {
     return `${year}-${String(month).padStart(2, '0')}`;

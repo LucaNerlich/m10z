@@ -1,4 +1,5 @@
 import {type ImageObject, type JsonLd, type Person} from './types';
+import {splitDuration} from '@/src/lib/dateFormatters';
 import {absoluteRoute, routes} from '@/src/lib/routes';
 import {mediaUrlToAbsolute, normalizeStrapiMedia, type StrapiAuthor, type StrapiMedia} from '@/src/lib/strapi/media';
 import {OG_SITE_NAME} from '@/src/lib/metadata/constants';
@@ -27,10 +28,7 @@ export function formatIso8601Duration(seconds: number): string {
     if (!Number.isFinite(seconds) || seconds < 0) {
         return 'PT0S';
     }
-    const totalSeconds = Math.floor(seconds);
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const remainingSeconds = totalSeconds % 60;
+    const {hours, minutes, seconds: remainingSeconds} = splitDuration(seconds);
 
     const parts: string[] = ['PT'];
     if (hours > 0) parts.push(`${hours}H`);
