@@ -56,10 +56,10 @@ test('the first file wins when both define a key', () => {
   assert.equal(process.env[keys.both], 'from-local');
 });
 
-test('a base environment entry wins over both files', () => {
-  delete process.env[keys.shell];
+test('an existing environment entry wins over both files', () => {
+  process.env[keys.shell] = 'from-shell';
 
-  applyEnvPrecedence([localFile, envFile], {[keys.shell]: 'from-shell'});
+  applyEnvPrecedence([localFile, envFile]);
 
   assert.equal(process.env[keys.shell], 'from-shell');
 });

@@ -10,7 +10,6 @@ import {
     isRasterImageMime,
     mapPool,
     type McpAsset,
-    normalizeListPayload,
     opencodeAuthPath,
     parseArgs,
     parseProposals,
@@ -18,8 +17,8 @@ import {
     resolveAssetUrl,
     selectAssets,
     toGatewayModelId,
-    withRetry,
 } from './captionImagesUtils';
+import {normalizeListPayload, withRetry} from '../../src/shared/contracts/mcp/transport';
 
 const asset = (overrides: Partial<McpAsset> = {}): McpAsset => ({
     id: 1,
@@ -79,27 +78,18 @@ describe('parseArgs', () => {
         expect(parseArgs(['--apply', '--dry-run']).apply).toBe(false);
     });
 
-    it('rejects inline values on boolean flags', () => {
-        expect(() => parseArgs(['--apply=false'])).toThrow(
-            /does not accept a value/
-        );
-        expect(() => parseArgs(['--force=false', '--apply'])).toThrow(
-            /does not accept a value/
-        );
-        expect(() => parseArgs(['--local=1'])).toThrow(/does not accept a value/);
-        expect(() => parseArgs(['--dry-run=true'])).toThrow(
-            /does not accept a value/
-        );
-    });
-
-    it('rejects unknown flags and missing or invalid values', () => {
-        expect(() => parseArgs(['--nope'])).toThrow(/Unknown argument/);
-        expect(() => parseArgs(['--limit'])).toThrow(/Missing value/);
-        expect(() => parseArgs(['--limit', '0'])).toThrow(/positive integer/);
-        expect(() => parseArgs(['--limit', 'abc'])).toThrow(/positive integer/);
-        expect(() => parseArgs(['positional'])).toThrow(
-            /Unexpected positional/
-        );
+    it.each([
+        [['--apply=false'], /does not take an argument/],
+        [['--force=false', '--apply'], /does not take an argument/],
+        [['--local=1'], /does not take an argument/],
+        [['--dry-run=true'], /does not take an argument/],
+        [['--nope'], /Unknown option/],
+        [['--limit'], /argument missing/],
+        [['--limit', '0'], /positive integer/],
+        [['--limit', 'abc'], /positive integer/],
+        [['positional'], /positional arguments/],
+    ])('rejects %j', (argv, message) => {
+        expect(() => parseArgs(argv)).toThrow(message);
     });
 });
 
@@ -285,35 +275,14 @@ describe('pickUpdates', () => {
 });
 
 describe('normalizeListPayload', () => {
-    it('reads a paginated payload', () => {
-        expect(
-            normalizeListPayload<number>({
-                results: [1, 2],
-                pagination: {pageCount: 2, total: 3},
-            })
-        ).toEqual({
-            results: [1, 2],
-            pageCount: 2,
-            total: 3,
-        });
-    });
-
-    it('reads a bare array and a data wrapper', () => {
-        expect(normalizeListPayload<number>([1])).toEqual({
-            results: [1],
-            pageCount: null,
-            total: null,
-        });
-        expect(normalizeListPayload<number>({data: [1]})).toEqual({
-            results: [1],
-            pageCount: null,
-            total: null,
-        });
-    });
-
-    it('falls back to an empty result for unknown shapes', () => {
-        expect(normalizeListPayload<number>({}).results).toEqual([]);
-        expect(normalizeListPayload<number>(null).results).toEqual([]);
+    it.each<[unknown, number[], number | null]>([
+        [{results: [1, 2], pagination: {pageCount: 2, total: 3}}, [1, 2], 2],
+        [[1], [1], null],
+        [{data: [1]}, [1], null],
+        [{}, [], null],
+        [null, [], null],
+    ])('normalizes %j', (payload, results, pageCount) => {
+        expect(normalizeListPayload<number>(payload)).toEqual({results, pageCount});
     });
 });
 
@@ -359,20 +328,6 @@ describe('withRetry', () => {
         } finally {
             vi.useRealTimers();
         }
-    });
-
-    it('does not retry when shouldRetry returns false', async () => {
-        let calls = 0;
-        await expect(
-            withRetry(
-                async () => {
-                    calls += 1;
-                    throw new Error('undecodable');
-                },
-                {attempts: 3, baseDelayMs: 10, shouldRetry: () => false}
-            )
-        ).rejects.toThrow('undecodable');
-        expect(calls).toBe(1);
     });
 
     it('rethrows the last error after exhausting attempts', async () => {

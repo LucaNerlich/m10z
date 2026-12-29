@@ -16,9 +16,6 @@ import {
     AUTHOR_FIELDS_LIST,
     authorBySlugPopulate,
     authorListPopulate,
-    buildBySlugQuery,
-    buildBySlugsQuery,
-    buildListQuery,
     CATEGORY_FIELDS_LIST,
     categoryWithContentPopulate,
     PODCAST_DETAIL_FIELDS,
@@ -26,9 +23,9 @@ import {
     podcastDetailPopulate,
     podcastListPopulate,
     podcastRelatedPopulate,
-    type StrapiContentStatus,
     type StrapiPopulate,
-} from '@/src/lib/strapi-queries';
+} from '@/src/lib/strapi-queries/populate';
+import {buildBySlugQuery, buildBySlugsQuery, buildListQuery, type StrapiContentStatus} from '@/src/lib/strapi-queries/queries';
 
 export type {StrapiMediaRef};
 export type {PaginatedResult, PaginationMeta} from '@/src/lib/strapi/responses';

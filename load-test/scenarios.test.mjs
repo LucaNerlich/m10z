@@ -8,7 +8,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 const read = (file) => readFileSync(path.join(dir, file), 'utf8');
 
 test('ramp and spike do not search', () => {
-    for (const file of ['ramp.js', 'spike.js']) {
+    for (const file of ['lib/helpers.js', 'ramp.js', 'spike.js']) {
         assert.doesNotMatch(
             read(file),
             /r\.search\(/,

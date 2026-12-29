@@ -28,7 +28,7 @@ import {
     serializeMediaIndex,
 } from '@/src/lib/media/mediaIndex';
 
-import {createMcpClient, resolveMcpConfig} from './lib/strapiMcp';
+import {createMcpTransport, resolveMcpConfig} from '../src/lib/shared/contracts/mcp/transport';
 
 const args = new Set(process.argv.slice(2));
 const useLocal = args.has('--local');
@@ -70,7 +70,7 @@ async function fetchMediaUploads(origin: string): Promise<MediaUploadInput[]> {
 
 async function main(): Promise<void> {
     const config = resolveMcpConfig({useLocal});
-    const client = createMcpClient(config);
+    const client = createMcpTransport(config);
     console.log(`Fetching media assets from ${config.endpoint} …`);
 
     const [assets, uploads] = await Promise.all([

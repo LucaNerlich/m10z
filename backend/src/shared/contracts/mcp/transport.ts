@@ -3,7 +3,7 @@
  *
  * Consumed by the frontend snapshot/index scripts and the backend caption
  * pipeline; both workspaces sync this file into their committed contracts
- * copies. Paging strategies and pipeline-specific batching stay in the callers.
+ * copies. Pipeline-specific batching stays in the callers.
  */
 
 export type McpConfig = {
@@ -96,12 +96,75 @@ export type McpTransportOptions = {
     retry?: McpRetryOptions;
 };
 
+export type McpListOptions = {
+    pageSize?: number;
+    maxPages?: number;
+};
+
 export type McpTransport = {
     callTool: <T>(
         name: string,
         toolArgs: Record<string, unknown>
     ) => Promise<T>;
+    /** Page through a `list_*` tool until every item is collected. */
+    listAll: <T>(
+        tool: string,
+        extraArgs?: Record<string, unknown>,
+        options?: McpListOptions
+    ) => Promise<T[]>;
 };
+
+/** Retries `fn` with exponential backoff, rethrowing the last error. */
+export async function withRetry<T>(
+    fn: () => Promise<T>,
+    {
+        attempts = 3,
+        baseDelayMs = 500,
+        onRetry,
+    }: {
+        attempts?: number;
+        baseDelayMs?: number;
+        onRetry?: (error: unknown, attempt: number) => void;
+    } = {}
+): Promise<T> {
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+        try {
+            return await fn();
+        } catch (error) {
+            lastError = error;
+            if (attempt >= attempts) break;
+            onRetry?.(error, attempt);
+            await new Promise((resolve) =>
+                setTimeout(resolve, baseDelayMs * 2 ** (attempt - 1))
+            );
+        }
+    }
+    throw lastError instanceof Error ? lastError : new Error(String(lastError));
+}
+
+/** Normalises the MCP list payloads (`{results, pagination}`, `{data}` or a bare array). */
+export function normalizeListPayload<T>(payload: unknown): {
+    results: T[];
+    pageCount: number | null;
+} {
+    if (Array.isArray(payload)) return {results: payload as T[], pageCount: null};
+    const record = (payload ?? {}) as {
+        results?: unknown;
+        data?: unknown;
+        pagination?: {pageCount?: unknown};
+    };
+    const results = Array.isArray(record.results)
+        ? record.results
+        : Array.isArray(record.data)
+          ? record.data
+          : [];
+    const pageCount = record.pagination?.pageCount;
+    return {
+        results: results as T[],
+        pageCount: typeof pageCount === 'number' ? pageCount : null,
+    };
+}
 
 /**
  * Create a transport for the stateless Strapi MCP server: each `tools/call` is
@@ -180,31 +243,58 @@ export function createMcpTransport(
         return JSON.parse(text) as T;
     }
 
-    async function callTool<T>(
+    function callTool<T>(
         name: string,
         toolArgs: Record<string, unknown>
     ): Promise<T> {
-        const attempts = options.retry?.attempts ?? 1;
-        const baseDelayMs = options.retry?.baseDelayMs ?? 700;
-        let lastError: unknown;
-
-        for (let attempt = 1; attempt <= attempts; attempt += 1) {
-            try {
-                return await callOnce<T>(name, toolArgs);
-            } catch (error) {
-                lastError = error;
-                if (attempt >= attempts) break;
-                options.retry?.onRetry?.(error, attempt, name);
-                await new Promise((resolve) =>
-                    setTimeout(resolve, baseDelayMs * 2 ** (attempt - 1))
-                );
-            }
-        }
-
-        throw lastError instanceof Error
-            ? lastError
-            : new Error(String(lastError));
+        const {attempts = 1, baseDelayMs = 700, onRetry} = options.retry ?? {};
+        return withRetry(() => callOnce<T>(name, toolArgs), {
+            attempts,
+            baseDelayMs,
+            onRetry: (error, attempt) => onRetry?.(error, attempt, name),
+        });
     }
 
-    return {callTool};
+    async function listAll<T>(
+        tool: string,
+        extraArgs: Record<string, unknown> = {},
+        {pageSize = 100, maxPages = 100}: McpListOptions = {}
+    ): Promise<T[]> {
+        const fetchPage = async (page: number) =>
+            normalizeListPayload<T>(
+                await callTool(tool, {pageSize, page, ...extraArgs})
+            );
+        const tooManyPages = () =>
+            new Error(`${tool}: more than ${maxPages} pages — aborting`);
+
+        const first = await fetchPage(1);
+        const all = [...first.results];
+        if (all.length === 0) return all;
+
+        if (first.pageCount !== null) {
+            if (first.pageCount <= 1) return all;
+            const lastPage = Math.min(Math.ceil(first.pageCount), maxPages);
+            const remaining = await Promise.all(
+                Array.from({length: lastPage - 1}, (_, index) =>
+                    fetchPage(index + 2)
+                )
+            );
+            for (const {results} of remaining) {
+                all.push(...results);
+                if (results.length === 0) return all;
+            }
+            if (first.pageCount <= maxPages) return all;
+            throw tooManyPages();
+        }
+
+        if (all.length < pageSize) return all;
+        for (let page = 2; page <= maxPages; page += 1) {
+            const {results} = await fetchPage(page);
+            all.push(...results);
+            if (results.length < pageSize) return all;
+        }
+        throw tooManyPages();
+    }
+
+    return {callTool, listAll};
 }

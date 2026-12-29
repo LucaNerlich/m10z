@@ -25,11 +25,8 @@ const failCounters = new Map(
   ENDPOINT_NAMES.map((name) => [name, new Counter(failureMetricKey(name))])
 );
 
-export function getJson(url, tags = {}) {
-  const res = http.get(url, {
-    headers: {Accept: 'application/json'},
-    tags,
-  });
+function get(url, accept, tags) {
+  const res = http.get(url, {headers: {Accept: accept}, tags});
   recordStatus(res.status, tags?.name);
   check(res, {
     'status is 2xx/3xx': (r) => r.status >= 200 && r.status < 400,
@@ -37,16 +34,19 @@ export function getJson(url, tags = {}) {
   return res;
 }
 
-export function getHtml(url, tags = {}) {
-  const res = http.get(url, {
-    headers: {Accept: 'text/html'},
-    tags,
-  });
-  recordStatus(res.status, tags?.name);
-  check(res, {
-    'status is 2xx/3xx': (r) => r.status >= 200 && r.status < 400,
-  });
-  return res;
+export const getJson = (url, tags = {}) => get(url, 'application/json', tags);
+export const getHtml = (url, tags = {}) => get(url, 'text/html', tags);
+
+/** Cycle through the page-like endpoints and the light content-feed API. */
+export function browse(r) {
+  getHtml(r.home, {name: 'home'});
+  think();
+  getHtml(r.articles, {name: 'articles'});
+  think();
+  getHtml(r.podcasts, {name: 'podcasts'});
+  think();
+  getJson(r.contentFeed(1, 10), {name: 'api_contentfeed'});
+  think();
 }
 
 export function think(minSeconds = 0.2, maxSeconds = 0.8) {

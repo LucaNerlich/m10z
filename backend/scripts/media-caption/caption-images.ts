@@ -31,6 +31,7 @@ import {readFileSync} from 'node:fs';
 import {writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
 
 import {config} from 'dotenv';
 import sharp from 'sharp';
@@ -48,7 +49,6 @@ import {
     extractJsonObject,
     mapPool,
     type McpAsset,
-    normalizeListPayload,
     opencodeAuthPath,
     parseArgs,
     parseProposals,
@@ -57,13 +57,12 @@ import {
     selectAssets,
     SYSTEM_PROMPT,
     toGatewayModelId,
-    withRetry,
 } from './captionImagesUtils';
 import {
     createMcpTransport,
     type McpConfig,
-    type McpTransport,
     resolveMcpConfig,
+    withRetry,
 } from '../../src/shared/contracts/mcp/transport';
 
 config();
@@ -98,42 +97,6 @@ function log(...args: unknown[]): void {
 
 function warn(...args: unknown[]): void {
     console.warn('[caption-images] WARN:', ...args);
-}
-
-function sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/* ------------------------------------------------------------------ */
-/* MCP client — provided by the shared transport module (see import)    */
-/* ------------------------------------------------------------------ */
-
-/** Pages through `media_list_assets` until every `image/*` asset is collected. */
-async function listImageAssets(
-    transport: McpTransport,
-    pageSize: number
-): Promise<McpAsset[]> {
-    const all: McpAsset[] = [];
-    for (let page = 1; page <= MCP_MAX_PAGES; page += 1) {
-        const payload = await transport.callTool<unknown>('media_list_assets', {
-            page,
-            pageSize,
-            mime: 'image',
-            sort: 'name:ASC',
-        });
-        const {results, pageCount} = normalizeListPayload<McpAsset>(payload);
-        all.push(...results);
-
-        if (results.length === 0) break;
-        if (pageCount !== null && page >= pageCount) break;
-        if (pageCount === null && results.length < pageSize) break;
-        if (page === MCP_MAX_PAGES) {
-            throw new Error(
-                `media_list_assets: more than ${MCP_MAX_PAGES} pages — aborting`
-            );
-        }
-    }
-    return all;
 }
 
 /* ------------------------------------------------------------------ */
@@ -240,7 +203,6 @@ type GatewayResult = {
     text: string;
     finishReason: string | null;
     usage: Usage | null;
-    requestTokens: number;
 };
 
 async function callGateway(input: {
@@ -291,7 +253,6 @@ async function callGateway(input: {
         text,
         finishReason: choice?.finish_reason ?? null,
         usage: payload.usage ?? null,
-        requestTokens: payload.usage?.prompt_tokens ?? 0,
     };
 }
 
@@ -501,7 +462,11 @@ async function main(): Promise<void> {
             : 'Mode: DRY RUN — nothing will be written.'
     );
 
-    const assets = await listImageAssets(transport, args.pageSize);
+    const assets = await transport.listAll<McpAsset>(
+        'media_list_assets',
+        {mime: 'image', sort: 'name:ASC'},
+        {pageSize: args.pageSize, maxPages: MCP_MAX_PAGES}
+    );
     log(`Media library: ${assets.length} image asset(s).`);
 
     const inScope = selectAssets(assets, {force: args.force, limit: null});

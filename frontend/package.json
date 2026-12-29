@@ -3,18 +3,19 @@
     "version": "1.19.2",
     "private": true,
     "scripts": {
-        "predev": "node scripts/sync-shared-contracts.mjs && node scripts/copy-changelog.mjs",
+        "sync:shared": "node -e \"const fs=require('fs'),f='../shared/sync.mjs';fs.existsSync(f)?import(f):fs.accessSync('src/lib/shared/contracts')\"",
+        "predev": "pnpm run sync:shared",
         "dev": "next dev",
-        "prebuild": "node scripts/sync-shared-contracts.mjs && node scripts/copy-changelog.mjs",
+        "prebuild": "pnpm run sync:shared",
         "build": "vitest run && next build",
         "start": "next start",
         "snapshot:feeds": "tsx scripts/feed-snapshot.ts",
         "snapshot:feeds:write": "tsx scripts/feed-snapshot.ts --write",
         "snapshot:statistik": "tsx scripts/statistik-snapshot.ts",
         "media:index": "tsx scripts/media-index.ts",
-        "pretest": "node scripts/sync-shared-contracts.mjs",
+        "pretest": "pnpm run sync:shared",
         "test": "vitest",
-        "pretest:run": "node scripts/sync-shared-contracts.mjs",
+        "pretest:run": "pnpm run sync:shared",
         "test:run": "vitest run"
     },
     "dependencies": {

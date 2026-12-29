@@ -8,7 +8,26 @@
  * and the write side (the invalidate route) — so the two cannot drift apart.
  */
 
-import type {ContentTypeKey} from './contentTypeKeys';
+/** The closed vocabulary of cache-relevant content-type keys. */
+export const CONTENT_TYPE_KEYS = [
+    'article',
+    'podcast',
+    'author',
+    'category',
+    'article-feed',
+    'audio-feed',
+    'about',
+    'about-feed',
+    'imprint',
+    'privacy',
+    // Synthetic (non-Strapi-backed) types: never matched against a mutation by `uid`,
+    // only ever constructed programmatically (by the search-index rebuild queue) to
+    // reuse the same tag-computation path for a couple of flat, cross-cutting caches.
+    'search-index',
+    'sitemap',
+] as const;
+
+export type ContentTypeKey = (typeof CONTENT_TYPE_KEYS)[number];
 
 /** The subset of content types that appear in author/category-scoped list pages. */
 export type ListableContentType = 'article' | 'podcast';

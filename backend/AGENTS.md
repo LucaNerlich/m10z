@@ -66,7 +66,6 @@ src/
   utils/                    # Utilities (blurhash generation, Next.js cache invalidation)
   scripts/                  # One-off migration scripts (src/scripts/, run via tsx)
 scripts/
-  sync-shared-contracts.mjs # Copies shared/contracts into src/shared/contracts (prebuild/pretest)
   media-caption/            # AI caption/alt-text pipeline + README (`pnpm caption:images`)
 config/
   admin.ts                  # Admin panel, preview URLs, auth config
