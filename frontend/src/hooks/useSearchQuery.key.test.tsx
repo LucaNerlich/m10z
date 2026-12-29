@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 const {useSWR} = vi.hoisted(() => ({
     // Typed with parameters so `mock.calls` carries the key tuple.
@@ -16,9 +15,8 @@ const {useSWR} = vi.hoisted(() => ({
 vi.mock('swr', () => ({default: useSWR}));
 vi.mock('@/src/lib/swr/config', () => ({fetcher: vi.fn()}));
 
+import {container, render, setupRender} from '@/src/test/render';
 import {useSearchQuery} from './useSearchQuery';
-
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 const DEBOUNCE_MS = 150;
 
@@ -32,29 +30,16 @@ function lastKey(): unknown {
     return useSWR.mock.calls.at(-1)?.[0];
 }
 
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    vi.useFakeTimers();
-    useSWR.mockClear();
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-    vi.useRealTimers();
+setupRender({
+    before: () => {
+        vi.useFakeTimers();
+        useSWR.mockClear();
+    },
+    after: () => vi.useRealTimers(),
 });
 
 async function renderQuery(query: string): Promise<void> {
-    await act(async () => {
-        root.render(<Consumer query={query} />);
-    });
+    await render(<Consumer query={query} />);
 }
 
 async function settleDebounce(ms = DEBOUNCE_MS): Promise<void> {
@@ -64,18 +49,16 @@ async function settleDebounce(ms = DEBOUNCE_MS): Promise<void> {
 }
 
 describe('useSearchQuery SWR key', () => {
-    test('does not fetch below the two-character minimum', async () => {
-        await renderQuery('a');
+    test.each([
+        ['does not fetch below the two-character minimum', 'a', null],
+        ['fetches the encoded query once the debounced value reaches the minimum', 'mI x', '/api/search-index?q=mI%20x'],
+        ['caps the key at the server query limit', 'a'.repeat(250), `/api/search-index?q=${'a'.repeat(200)}`],
+        ['trims the query before using it as the key', '  hallo  ', '/api/search-index?q=hallo'],
+    ])('%s', async (_, query, key) => {
+        await renderQuery(query);
         await settleDebounce();
 
-        expect(lastKey()).toBeNull();
-    });
-
-    test('fetches the encoded query once the debounced value reaches the minimum', async () => {
-        await renderQuery('mI x');
-        await settleDebounce();
-
-        expect(lastKey()).toBe('/api/search-index?q=mI%20x');
+        expect(lastKey()).toBe(key);
     });
 
     test('debounces: only the final query of a burst is fetched', async () => {
@@ -92,20 +75,6 @@ describe('useSearchQuery SWR key', () => {
         expect(keys).toContain('/api/search-index?q=mi');
         expect(keys).not.toContain('/api/search-index?q=m');
         expect(lastKey()).toBe('/api/search-index?q=mi');
-    });
-
-    test('caps the key at the server query limit', async () => {
-        await renderQuery('a'.repeat(250));
-        await settleDebounce();
-
-        expect(lastKey()).toBe(`/api/search-index?q=${'a'.repeat(200)}`);
-    });
-
-    test('trims the query before using it as the key', async () => {
-        await renderQuery('  hallo  ');
-        await settleDebounce();
-
-        expect(lastKey()).toBe('/api/search-index?q=hallo');
     });
 
     test('returns empty results without fetching for an empty query', async () => {

@@ -1,7 +1,7 @@
 import {type ImageObject, type JsonLd, type Person} from './types';
 import {splitDuration} from '@/src/lib/dateFormatters';
 import {absoluteRoute, routes} from '@/src/lib/routes';
-import {mediaUrlToAbsolute, normalizeStrapiMedia, type StrapiAuthor, type StrapiMedia} from '@/src/lib/strapi/media';
+import {mediaUrlToAbsolute, type StrapiAuthor, type StrapiMedia} from '@/src/lib/strapi/media';
 import {OG_SITE_NAME} from '@/src/lib/metadata/constants';
 import serialize from 'serialize-javascript';
 
@@ -88,7 +88,7 @@ export function authorToPerson(author: StrapiAuthor): Person {
     }
 
     if (author.avatar) {
-        const avatarMedia = normalizeStrapiMedia(author.avatar);
+        const avatarMedia = author.avatar;
         const avatarUrl = mediaUrlToAbsolute({media: avatarMedia});
         if (avatarUrl) {
             if (avatarMedia.width && avatarMedia.height) {

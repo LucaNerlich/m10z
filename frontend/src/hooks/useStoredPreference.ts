@@ -8,6 +8,11 @@ const getIsClient = () => true;
 const getIsClientServer = () => false;
 const subscribeNoop = () => () => {};
 
+/** False during SSR and hydration, true once the client has hydrated. */
+export function useHydrated(): boolean {
+    return useSyncExternalStore(subscribeNoop, getIsClient, getIsClientServer);
+}
+
 export type StoredPreference<T extends string> = {
     /** The effective value: the user's in-session override, else the stored one. */
     value: T;
@@ -54,7 +59,7 @@ export function useStoredPreference<T extends string>({
         if (userValue !== null) setUserValue(null);
     }
     const value = userValue ?? stored;
-    const hydrated = useSyncExternalStore(subscribeNoop, getIsClient, getIsClientServer);
+    const hydrated = useHydrated();
 
     useEffect(() => {
         if (!hydrated) return;

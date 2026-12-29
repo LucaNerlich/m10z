@@ -2,8 +2,10 @@ import {type Metadata} from 'next';
 import {Suspense} from 'react';
 
 import {ContentListSkeleton} from '@/src/components/ContentListSkeleton';
-import {PodcastListPage} from '@/src/components/PodcastListPage';
+import {PodcastCard} from '@/src/components/PodcastCard';
+import {ContentListPage} from '@/src/components/ContentListPage';
 import {parsePageParam, type PageSearchParams} from '@/src/lib/params';
+import {fetchPodcastsPage} from '@/src/lib/strapiContent';
 import {buildStaticListMetadata} from '@/src/lib/metadata/staticListMetadata';
 
 export async function generateMetadata({
@@ -25,7 +27,7 @@ export async function generateMetadata({
 /**
  * Render the podcasts listing page.
  *
- * Wraps the PodcastListPage component in a Suspense boundary and provides a skeleton fallback.
+ * Wraps the ContentListPage component in a Suspense boundary and provides a skeleton fallback.
  *
  * @returns The JSX element that renders the podcast list.
  */
@@ -36,7 +38,15 @@ export default function PodcastsPage({
 }) {
     return (
         <Suspense fallback={<ContentListSkeleton title="Podcasts" />}>
-            <PodcastListPage searchParams={searchParams} />
+            <ContentListPage
+                title="Podcasts"
+                basePath="/podcasts"
+                searchParams={searchParams}
+                fetchPage={fetchPodcastsPage}
+                renderCard={(podcast) => (
+                    <PodcastCard key={podcast.slug} podcast={podcast} showAuthors={true} showCategories={true} />
+                )}
+            />
         </Suspense>
     );
 }

@@ -14,6 +14,7 @@ import {
 } from '@/src/lib/search/searchStatus';
 import {isImageHostnameAllowed, normalizeSearchImageUrl} from '@/src/lib/image';
 import {lockBodyScroll} from '@/src/lib/bodyScrollLock';
+import {trapTabFocus} from '@/src/lib/focusTrap';
 import {type SearchResult} from '@/src/lib/search/types';
 import {type SearchRecord} from '@/src/lib/shared/contracts/search/types';
 import {umamiEventId} from '@/src/lib/analytics/umami';
@@ -64,7 +65,6 @@ export function SearchModal({onClose}: SearchModalProps): React.ReactElement {
     const [activeIndex, setActiveIndex] = useState(0);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const modalRef = useRef<HTMLDivElement | null>(null);
-    const closeButtonRef = useRef<HTMLButtonElement | null>(null);
     const router = useRouter();
     const resultsId = useId();
     const shouldScrollRef = useRef(false);
@@ -88,55 +88,8 @@ export function SearchModal({onClose}: SearchModalProps): React.ReactElement {
     }, []);
 
     useEffect(() => {
-        const handleTabKey = (event: globalThis.KeyboardEvent) => {
-            if (event.key !== 'Tab') return;
-
-            if (!modalRef.current) return;
-
-            // Only handle Tab if focus is within the modal
-            if (!modalRef.current.contains(document.activeElement)) return;
-
-            // Get all tabbable elements: input, close button, and result buttons
-            const tabbableElements = Array.from(
-                modalRef.current.querySelectorAll<HTMLElement>(
-                    'input, button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-                ),
-            ).filter((el) => !el.hasAttribute('disabled'));
-
-            if (tabbableElements.length === 0) return;
-
-            const isInput = document.activeElement === inputRef.current;
-            const isCloseButton = document.activeElement === closeButtonRef.current;
-            const isResultButton = tabbableElements.includes(document.activeElement as HTMLElement) && !isInput && !isCloseButton;
-
-            // Only trap Tab when focus is on input, close button, or result buttons
-            if (!isInput && !isCloseButton && !isResultButton) return;
-
-            event.preventDefault();
-
-            const currentIndex = tabbableElements.indexOf(document.activeElement as HTMLElement);
-            if (currentIndex === -1) return;
-
-            if (event.shiftKey) {
-                // Shift+Tab: backward
-                if (currentIndex === 0) {
-                    // Cycle to last element
-                    tabbableElements[tabbableElements.length - 1]?.focus();
-                } else {
-                    // Move to previous element
-                    tabbableElements[currentIndex - 1]?.focus();
-                }
-            } else {
-                // Tab: forward
-                if (currentIndex === tabbableElements.length - 1) {
-                    // Cycle to first element
-                    tabbableElements[0]?.focus();
-                } else {
-                    // Move to next element
-                    tabbableElements[currentIndex + 1]?.focus();
-                }
-            }
-        };
+        const handleTabKey = (event: globalThis.KeyboardEvent) =>
+            trapTabFocus(event, modalRef.current, 'input, button:not([disabled]), [tabindex]:not([tabindex="-1"])', true);
 
         // The Tab handler only cycles focus while focus is already inside the
         // modal. A focusin guard pulls focus back if it escapes through other
@@ -258,7 +211,6 @@ export function SearchModal({onClose}: SearchModalProps): React.ReactElement {
                         aria-expanded={results.length > 0}
                     />
                     <button
-                        ref={closeButtonRef}
                         type="button"
                         className={styles.closeButton}
                         onClick={onClose}

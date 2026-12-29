@@ -6,38 +6,33 @@ function escapeMarkdown(value: string): string {
         .replace(/[\\`*_{}[\]()#+\-!]/g, '\\$&');
 }
 
+function formatReceiver(receiver: Participant): string {
+    const profileInfo = receiver.profileUrl
+        ? ` (Profil: ${escapeMarkdown(receiver.profileUrl)})`
+        : '';
+    return `**${escapeMarkdown(receiver.name)}**${profileInfo}`;
+}
+
 export function generateMarkdown(
     participants: Participant[],
     assignments: Assignment[]
 ): string {
     const participantMap = new Map(participants.map((p) => [p.id, p]));
 
-    const lines: string[] = [];
-    lines.push('# Wichteln Ergebnisse');
-    lines.push('');
-    lines.push(
-        `Erstellt am: ${new Date().toLocaleDateString('de-DE', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        })}`
-    );
-    lines.push('');
-    lines.push('## Zuordnungen');
-    lines.push('');
+    const createdAt = new Date().toLocaleDateString('de-DE', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+    const lines = ['# Wichteln Ergebnisse', '', `Erstellt am: ${createdAt}`, '', '## Zuordnungen', ''];
 
     for (const assignment of assignments) {
         const giver = participantMap.get(assignment.giverId);
         const receiver = participantMap.get(assignment.receiverId);
         if (giver && receiver) {
-            const profileInfo = receiver.profileUrl
-                ? ` (Profil: ${escapeMarkdown(receiver.profileUrl)})`
-                : '';
-            lines.push(
-                `- **${escapeMarkdown(giver.name)}** → **${escapeMarkdown(receiver.name)}**${profileInfo}`
-            );
+            lines.push(`- **${escapeMarkdown(giver.name)}** → ${formatReceiver(receiver)}`);
         }
     }
 
@@ -47,12 +42,12 @@ export function generateMarkdown(
 
 // One owner for the Blob/anchor/revoke dance shared by both downloads; callers
 // keep their own content generation and filename derivation.
-function downloadMarkdownFile(markdown: string, filename: string): void {
+function downloadMarkdownFile(markdown: string, prefix: string): void {
     const blob = new Blob([markdown], {type: 'text/markdown;charset=utf-8'});
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = filename;
+    anchor.download = `${prefix}-${new Date().toISOString().slice(0, 10)}.md`;
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
@@ -63,8 +58,7 @@ export function downloadMarkdown(
     participants: Participant[],
     assignments: Assignment[]
 ): void {
-    const markdown = generateMarkdown(participants, assignments);
-    downloadMarkdownFile(markdown, `wichteln-${new Date().toISOString().slice(0, 10)}.md`);
+    downloadMarkdownFile(generateMarkdown(participants, assignments), 'wichteln');
 }
 
 /**
@@ -83,21 +77,18 @@ export function generateMarkdownForGiver(
     const receiver = assignment ? participantMap.get(assignment.receiverId) : undefined;
     if (!giver || !receiver) return '';
 
-    const lines: string[] = [];
-    lines.push('# Dein Wichtel-Geschenk');
-    lines.push('');
-    lines.push(`Hallo ${escapeMarkdown(giver.name)},`);
-    lines.push('');
-    lines.push('Du beschenkst:');
-    lines.push('');
-    const profileInfo = receiver.profileUrl
-        ? ` (Profil: ${escapeMarkdown(receiver.profileUrl)})`
-        : '';
-    lines.push(`- **${escapeMarkdown(receiver.name)}**${profileInfo}`);
-    lines.push('');
-    lines.push('Bitte niemandem verraten!');
-    lines.push('');
-    return lines.join('\n');
+    return [
+        '# Dein Wichtel-Geschenk',
+        '',
+        `Hallo ${escapeMarkdown(giver.name)},`,
+        '',
+        'Du beschenkst:',
+        '',
+        `- ${formatReceiver(receiver)}`,
+        '',
+        'Bitte niemandem verraten!',
+        '',
+    ].join('\n');
 }
 
 /**
@@ -112,8 +103,5 @@ export function downloadMarkdownForGiver(
     const markdown = generateMarkdownForGiver(participants, assignments, giverId);
     const giver = participants.find((p) => p.id === giverId);
     const safeName = (giver?.name ?? 'teilnehmer').replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-|-$/g, '');
-    downloadMarkdownFile(
-        markdown,
-        `wichteln-${safeName || 'teilnehmer'}-${new Date().toISOString().slice(0, 10)}.md`
-    );
+    downloadMarkdownFile(markdown, `wichteln-${safeName || 'teilnehmer'}`);
 }

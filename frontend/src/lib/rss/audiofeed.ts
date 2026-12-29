@@ -4,7 +4,6 @@ import {latestPublishedDate, resolveChannelImageUrl} from '@/src/lib/rss/feedDef
 import {normalizeBaseUrl} from '@/src/lib/rss/feedRoute';
 import {
     mediaUrlToAbsolute,
-    normalizeStrapiMedia,
     pickCoverOrBannerMedia,
     type StrapiMedia,
 } from '@/src/lib/strapi/media';
@@ -196,7 +195,7 @@ function renderItem(
     timings: AudioFeedTimingCollector,
 ): string | null {
     const tFileMeta0 = nowMs();
-    const fileMedia = normalizeStrapiMedia(episode.file);
+    const fileMedia = episode.file ?? {};
     const lengthBytes = normalizeEnclosureLengthBytes(fileMedia) ?? 0;
     const enclosureType = fileMedia.mime ?? 'audio/mpeg';
     const tFileMeta1 = nowMs();

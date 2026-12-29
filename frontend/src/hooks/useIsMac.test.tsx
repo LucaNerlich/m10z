@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
-import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
+import {container, render as renderNode, setupRender} from '@/src/test/render';
 import {useIsMac} from './useIsMac';
-
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 function setPlatform(platform: string): void {
     Object.defineProperty(window.navigator, 'platform', {value: platform, configurable: true});
@@ -15,27 +12,10 @@ function Consumer() {
     return <output>{useIsMac() ? 'mac' : 'other'}</output>;
 }
 
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-    vi.restoreAllMocks();
-});
+setupRender({after: () => vi.restoreAllMocks()});
 
 async function render(): Promise<string> {
-    await act(async () => {
-        root.render(<Consumer />);
-    });
+    await renderNode(<Consumer />);
     return container.textContent ?? '';
 }
 

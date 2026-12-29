@@ -4,7 +4,6 @@ import {getEffectiveDate} from '@/src/lib/effectiveDate';
 import {
     getOptimalMediaFormat,
     mediaUrlToAbsolute,
-    normalizeStrapiMedia,
     pickAndOptimizeImage,
 } from '@/src/lib/strapi/media';
 import {normalizeEnclosureLengthBytes} from '@/src/lib/rss/audiofeed';
@@ -37,7 +36,7 @@ export function PodcastDetail({slug, podcast: initialPodcast}: PodcastDetailProp
     if (!podcast) return null;
 
     const published = getEffectiveDate(podcast);
-    const fileMedia = normalizeStrapiMedia(podcast.file);
+    const fileMedia = podcast.file ?? {};
     const audioUrl = mediaUrlToAbsolute({media: fileMedia});
     // Always route on-site playback and downloads through the download-tracking endpoint so plays
     // are recorded; it 302-redirects to the real Strapi file. The Podlove player requests this URL
@@ -48,11 +47,9 @@ export function PodcastDetail({slug, podcast: initialPodcast}: PodcastDetailProp
 
     // Player poster: prefer the episode cover, then its banner, then the first category's image
     // (mirrors the chained image resolution used for other images).
-    const coverMedia = normalizeStrapiMedia(podcast.cover);
-    const bannerMedia = normalizeStrapiMedia(podcast.banner);
-    const categoryMedia = normalizeStrapiMedia(
-        podcast.categories?.[0]?.cover ?? podcast.categories?.[0]?.image ?? podcast.categories?.[0]?.banner
-    );
+    const coverMedia = podcast.cover ?? {};
+    const bannerMedia = podcast.banner ?? {};
+    const categoryMedia = podcast.categories?.[0]?.cover ?? podcast.categories?.[0]?.image ?? podcast.categories?.[0]?.banner ?? {};
     const posterMedia = coverMedia.url ? coverMedia : bannerMedia.url ? bannerMedia : categoryMedia;
     const optimizedPoster = posterMedia.url ? getOptimalMediaFormat(posterMedia, 'medium') : undefined;
     const playerPosterUrl = optimizedPoster ? mediaUrlToAbsolute({media: optimizedPoster}) : undefined;

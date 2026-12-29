@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 const bind = vi.hoisted(() => vi.fn());
 
@@ -9,35 +8,17 @@ vi.mock('@fancyapps/ui', () => ({
     Fancybox: {bind, destroy: vi.fn()},
 }));
 
+import {container, render, setupRender} from '@/src/test/render';
 import {FancyboxClient} from './FancyboxClient';
 
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
-
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    bind.mockClear();
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-});
+setupRender({before: () => bind.mockClear()});
 
 async function renderAndGetOptions() {
-    await act(async () => {
-        root.render(
-            <FancyboxClient>
-                <div />
-            </FancyboxClient>,
-        );
-    });
+    await render(
+        <FancyboxClient>
+            <div />
+        </FancyboxClient>,
+    );
     // The effect dynamically imports the module; flush the microtask queue.
     await act(async () => {
         await Promise.resolve();

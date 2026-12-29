@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {type ReactNode} from 'react';
 
-import {pickAndOptimizeImage, type StrapiAuthor, type StrapiCategoryRef, type StrapiMediaRef} from '@/src/lib/strapi/media';
+import {pickAndOptimizeImage, type StrapiAuthor, type StrapiCategoryRef, type StrapiMedia} from '@/src/lib/strapi/media';
 import {formatDateShort} from '@/src/lib/dateFormatters';
 import {getLineClampCSS} from '@/src/lib/textUtils';
 import styles from './ContentCard.module.css';
@@ -15,8 +15,8 @@ type ContentCardProps = {
     description?: string | null;
     /** Effective date (ISO string) shown in the card meta row. */
     date?: string | null;
-    cover?: StrapiMediaRef | null;
-    banner?: StrapiMediaRef | null;
+    cover?: StrapiMedia | null;
+    banner?: StrapiMedia | null;
     categories?: StrapiCategoryRef[] | null;
     authors?: StrapiAuthor[] | null;
     href: string;

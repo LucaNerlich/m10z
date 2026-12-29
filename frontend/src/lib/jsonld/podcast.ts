@@ -5,7 +5,6 @@ import {authorsToPeople, formatIso8601Date, formatIso8601Duration, mediaToImage}
 import {absoluteRoute, routes} from '@/src/lib/routes';
 import {
     mediaUrlToAbsolute,
-    normalizeStrapiMedia,
     pickAndOptimizeImage,
 } from '@/src/lib/strapi/media';
 import {deriveContentDescription} from '@/src/lib/metadata/excerpt';
@@ -29,7 +28,7 @@ export function generatePodcastJsonLd(podcast: StrapiPodcast): PodcastEpisode {
 
     const podcastUrl = absoluteRoute(routes.podcast(podcast.slug));
 
-    const fileMedia = normalizeStrapiMedia(podcast.file);
+    const fileMedia = podcast.file ?? {};
     const audioUrl = mediaUrlToAbsolute({media: fileMedia});
 
     const associatedMedia: AudioObject | undefined = audioUrl

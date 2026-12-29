@@ -1,6 +1,6 @@
 import {type Metadata} from 'next';
 import {getAbout} from '@/src/lib/strapi/singleTypes';
-import {getOptimalMediaFormat, mediaUrlToAbsolute, normalizeStrapiMedia} from '@/src/lib/strapi/media';
+import {getOptimalMediaFormat, mediaUrlToAbsolute} from '@/src/lib/strapi/media';
 import {buildStaticListMetadata} from '@/src/lib/metadata/staticListMetadata';
 import {deriveExcerpt} from '@/src/lib/metadata/excerpt';
 import {ContentImage} from '@/src/components/ContentImage';
@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AboutUsPage() {
     const about = await getAbout();
 
-    const logoMedia = about.logo ? normalizeStrapiMedia(about.logo) : null;
+    const logoMedia = about.logo || null;
     const optimizedMedia = logoMedia ? getOptimalMediaFormat(logoMedia, 'large') : undefined;
 
     const fallbackSrc = placeholderCover;

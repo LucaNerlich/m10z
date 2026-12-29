@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-import React, {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import React from 'react';
+import {describe, expect, test, vi} from 'vitest';
 
 const pathname = vi.hoisted(() => ({current: '/'}));
 
@@ -12,33 +11,17 @@ vi.mock('next/script', () => ({
     ),
 }));
 
+import {container, render, setupRender} from '@/src/test/render';
 import UmamiAnalytics, {umamiBeforeSend} from './UmamiAnalytics';
 
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
-
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'test-website');
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-    vi.unstubAllEnvs();
+setupRender({
+    before: () => vi.stubEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', 'test-website'),
+    after: () => vi.unstubAllEnvs(),
 });
 
 async function renderAt(path: string): Promise<HTMLElement[]> {
     pathname.current = path;
-    await act(async () => {
-        root.render(<UmamiAnalytics />);
-    });
+    await render(<UmamiAnalytics />);
     return Array.from(container.querySelectorAll('[data-script-src]')) as HTMLElement[];
 }
 

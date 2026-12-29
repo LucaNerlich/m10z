@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
-import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
+import {container, render, setupRender} from '@/src/test/render';
 import {type M12GMonthWithWinner} from '@/src/lib/m12g/types';
 
 import {M12GMonthCard} from './M12GMonthCard';
-
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 const MONTH: M12GMonthWithWinner = {
     month: '2026-09',
@@ -21,26 +18,10 @@ const MONTH: M12GMonthWithWinner = {
     titleDefenders: ['Sieger Spiel', 'Zweites Spiel'],
 };
 
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-});
+setupRender();
 
 async function renderCard(month: M12GMonthWithWinner): Promise<void> {
-    await act(async () => {
-        root.render(<M12GMonthCard month={month} />);
-    });
+    await render(<M12GMonthCard month={month} />);
 }
 
 // Same name-group content for both rows: the equality assertion below compares the

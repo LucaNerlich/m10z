@@ -1,15 +1,15 @@
 import {type Metadata} from 'next';
 import {notFound} from 'next/navigation';
+import {type ReactNode} from 'react';
 
 import {
     fetchArticlesByAuthorPaginated,
     fetchAuthorBySlug,
     fetchPodcastsByAuthorPaginated,
 } from '@/src/lib/strapiContent';
-import {validateSlugSafe} from '@/src/lib/security/slugValidation';
+import {requireSlug} from '@/src/lib/slugPage';
 import {buildContentSlugMetadata} from '@/src/lib/metadata/contentSlugMetadata';
-import {transientPageFallback} from '@/src/lib/transientPageFallback';
-import {getErrorMessage, isTimeoutOrSocketError} from '@/src/lib/errors';
+import {logSlugFetchError, transientPageFallback} from '@/src/lib/transientPageFallback';
 import {ContentGrid} from '@/src/components/ContentGrid';
 import {ArticleCard} from '@/src/components/ArticleCard';
 import {PodcastCard} from '@/src/components/PodcastCard';
@@ -20,7 +20,7 @@ import {sortByDateDesc} from '@/src/lib/effectiveDate';
 import {AuthorNav} from '@/src/components/AuthorNav';
 import Link from 'next/link';
 import {Tag} from '@/src/components/Tag';
-import {computeAuthorContentStats} from '@/src/lib/authorContentStats';
+import {computeAuthorContentStats, type AuthorContentStats} from '@/src/lib/authorContentStats';
 import {generateBreadcrumbJsonLd} from '@/src/lib/jsonld/breadcrumb';
 import {generateAuthorProfileJsonLd} from '@/src/lib/jsonld/author';
 import {fetchPublishedSlugs} from '@/src/lib/publishedSlugs';
@@ -61,6 +61,43 @@ export async function generateMetadata({params}: SlugPageParams): Promise<Metada
     });
 }
 
+type AuthorSectionProps = {
+    path: string;
+    label: string;
+    total: number;
+    categories: AuthorContentStats['articles']['categories'];
+    cards: ReactNode[];
+};
+
+function AuthorSection({path, label, total, categories, cards}: AuthorSectionProps) {
+    if (!(total > 0)) return null;
+    return (
+        <section>
+            <h2>{`${label} (${total})`}</h2>
+            <div className={styles.summaryRow}>
+                {categories.slice(0, 6).map((c) => (
+                    <Link
+                        key={c.slug}
+                        href={`${path}?category=${encodeURIComponent(c.slug)}`}
+                        className={styles.categoryLink}
+                    >
+                        <Tag>{c.title} ({c.count})</Tag>
+                    </Link>
+                ))}
+                <div className={styles.viewAll}>
+                    <Link href={path}>Alle ansehen</Link>
+                </div>
+            </div>
+            {cards.length > 0 ? (
+                <ContentGrid gap="comfortable">{cards}</ContentGrid>
+            ) : (
+                <EmptyState
+                    message={`${label} konnten gerade nicht geladen werden. Bitte später erneut versuchen.`} />
+            )}
+        </section>
+    );
+}
+
 /**
  * Render the author page for the given route slug.
  *
@@ -70,21 +107,13 @@ export async function generateMetadata({params}: SlugPageParams): Promise<Metada
  * @returns The page's JSX element containing the author's profile and any associated articles or podcasts.
  */
 export default async function AuthorPage({params}: SlugPageParams) {
-    const {slug: rawSlug} = await params;
-    const slug = validateSlugSafe(rawSlug);
-    if (!slug) return notFound();
+    const slug = await requireSlug(params);
 
     let author;
     try {
         author = await fetchAuthorBySlug(slug);
     } catch (error) {
-        const errorMessage = getErrorMessage(error);
-
-        if (isTimeoutOrSocketError(error)) {
-            console.error(`Socket/timeout error fetching author for slug "${slug}":`, errorMessage);
-        } else {
-            console.error(`Error fetching author for slug "${slug}":`, errorMessage);
-        }
+        logSlugFetchError(error, 'author', slug);
 
         // Transient failure, not a genuine absence: at runtime the error is rethrown so
         // Next's ISR keeps serving the last successfully cached page instead of caching
@@ -129,8 +158,6 @@ export default async function AuthorPage({params}: SlugPageParams) {
 
     const articleTotal = articlesPage?.pagination.total ?? stats.articles.total;
     const podcastTotal = podcastsPage?.pagination.total ?? stats.podcasts.total;
-    const shouldRenderArticleSection = articleTotal > 0;
-    const shouldRenderPodcastSection = podcastTotal > 0;
 
     const breadcrumbJsonLd = generateBreadcrumbJsonLd([
         {name: 'Startseite', path: '/'},
@@ -151,67 +178,25 @@ export default async function AuthorPage({params}: SlugPageParams) {
             <AuthorHeader author={author} />
             <AuthorNav authorSlug={slug} activeSection="overview" />
 
-            {shouldRenderArticleSection ? (
-                <section>
-                    <h2>{`Artikel (${articleTotal})`}</h2>
-                    <div className={styles.summaryRow}>
-                        {stats.articles.categories.slice(0, 6).map((c) => (
-                            <Link
-                                key={c.slug}
-                                href={`/team/${slug}/artikel?category=${encodeURIComponent(c.slug)}`}
-                                className={styles.categoryLink}
-                            >
-                                <Tag>{c.title} ({c.count})</Tag>
-                            </Link>
-                        ))}
-                        <div className={styles.viewAll}>
-                            <Link href={`/team/${slug}/artikel`}>Alle ansehen</Link>
-                        </div>
-                    </div>
-                    {sortedArticles.length > 0 ? (
-                        <ContentGrid gap="comfortable">
-                            {sortedArticles.map((article) => (
-                                <ArticleCard key={article.slug} article={article} showAuthors={false}
-                                             showCategories={true} />
-                            ))}
-                        </ContentGrid>
-                    ) : (
-                        <EmptyState
-                            message="Artikel konnten gerade nicht geladen werden. Bitte später erneut versuchen." />
-                    )}
-                </section>
-            ) : null}
+            <AuthorSection
+                path={`/team/${slug}/artikel`}
+                label="Artikel"
+                total={articleTotal}
+                categories={stats.articles.categories}
+                cards={sortedArticles.map((article) => (
+                    <ArticleCard key={article.slug} article={article} showAuthors={false} showCategories={true} />
+                ))}
+            />
 
-            {shouldRenderPodcastSection ? (
-                <section>
-                    <h2>{`Podcasts (${podcastTotal})`}</h2>
-                    <div className={styles.summaryRow}>
-                        {stats.podcasts.categories.slice(0, 6).map((c) => (
-                            <Link
-                                key={c.slug}
-                                href={`/team/${slug}/podcasts?category=${encodeURIComponent(c.slug)}`}
-                                className={styles.categoryLink}
-                            >
-                                <Tag>{c.title} ({c.count})</Tag>
-                            </Link>
-                        ))}
-                        <div className={styles.viewAll}>
-                            <Link href={`/team/${slug}/podcasts`}>Alle ansehen</Link>
-                        </div>
-                    </div>
-                    {sortedPodcasts.length > 0 ? (
-                        <ContentGrid gap="comfortable">
-                            {sortedPodcasts.map((podcast) => (
-                                <PodcastCard key={podcast.slug} podcast={podcast} showAuthors={false}
-                                             showCategories={true} />
-                            ))}
-                        </ContentGrid>
-                    ) : (
-                        <EmptyState
-                            message="Podcasts konnten gerade nicht geladen werden. Bitte später erneut versuchen." />
-                    )}
-                </section>
-            ) : null}
+            <AuthorSection
+                path={`/team/${slug}/podcasts`}
+                label="Podcasts"
+                total={podcastTotal}
+                categories={stats.podcasts.categories}
+                cards={sortedPodcasts.map((podcast) => (
+                    <PodcastCard key={podcast.slug} podcast={podcast} showAuthors={false} showCategories={true} />
+                ))}
+            />
 
             {articleTotal === 0 && podcastTotal === 0 ? (
                 <EmptyState message="Keine Inhalte von diesem Autor gefunden." />

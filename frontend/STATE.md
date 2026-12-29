@@ -26,7 +26,7 @@ pure transition function keeps the legal moves testable.
 |------|-------|-------|
 | Search | `src/components/SearchModal.tsx`, `src/hooks/useSearchQuery.ts`, `src/lib/search/searchStatus.ts` | `SearchStatus` union via `deriveSearchStatus`; `pending` wins over a stale error from the previous query. |
 | Podcast player | `app/podcasts/[slug]/Player.tsx`, `playerState.ts` | `PlayerPhase` union + `playerReducer`; a loaded script without the embed global falls back instead of leaving a blank shell. |
-| Stale-chunk recovery | `app/error.tsx`, `app/global-error.tsx` | `staleChunk` + `reloadBlocked`; two states, duplicated because the two boundaries render different documents. Left as-is. |
+| Stale-chunk recovery | `src/hooks/useStaleChunkRecovery.ts` (used by `app/error.tsx`, `app/global-error.tsx`) | `staleChunk` + `reloadBlocked`; two states shared by both boundaries. |
 | Wichteln | `app/apps/wichteln/page.tsx` | Add/edit form plus participant/assignment lifecycle. Invariants are validated at the storage boundary (`parseWichtelnStorage`); a reducer would add ceremony without removing an invalid state. Left as-is. |
 | Mermaid | `src/components/markdown/Mermaid.tsx` | Explicit reducer with `error` / `dataUrl`; already modeled. |
 | Umami widget | `backend/src/plugins/umami-stats/admin/.../UmamiStatsWidget.tsx` | Explicit `Status` union (`loading` / `unconfigured` / `forbidden` / `error` / `empty` / `ready`). |

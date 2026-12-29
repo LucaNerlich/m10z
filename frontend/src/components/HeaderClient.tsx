@@ -4,9 +4,9 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import React, {useEffect, useRef, useState} from 'react';
 
-import {useIsMac} from '@/src/hooks/useIsMac';
+import {useShortcutToggle} from '@/src/hooks/useShortcutToggle';
 import {lockBodyScroll} from '@/src/lib/bodyScrollLock';
-import {isEditableTarget} from '@/src/lib/editableTarget';
+import {trapTabFocus} from '@/src/lib/focusTrap';
 
 import styles from './Header.module.css';
 
@@ -14,8 +14,6 @@ type HeaderClientProps = {
     primaryLinks: ReadonlyArray<{label: string; href: string}>;
     secondaryLinks: ReadonlyArray<{label: string; href: string}>;
 };
-
-const shortcutKeyMenu = 'J';
 
 /**
  * Renders a responsive header with a toggleable mobile menu and accessible keyboard interactions.
@@ -31,24 +29,15 @@ export default function HeaderClient({
                                          secondaryLinks,
                                      }: HeaderClientProps): React.ReactElement {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const isMac = useIsMac();
+    const shortcutLabel = useShortcutToggle('J', setIsMenuOpen);
     const pathname = usePathname();
     const menuRef = useRef<HTMLDivElement | null>(null);
     const burgerButtonRef = useRef<HTMLButtonElement | null>(null);
     const prevMenuOpenRef = useRef(false);
 
-    const shortcutLabel = isMac ? 'Cmd+' + shortcutKeyMenu : 'Ctrl+' + shortcutKeyMenu;
-
     const closeMenu = () => setIsMenuOpen(false);
 
     const toggleMenu = () => setIsMenuOpen((prev) => !prev);
-
-    const getFocusableElements = (): HTMLElement[] => {
-        if (!menuRef.current) return [];
-        const focusableSelectors = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
-        const elements = menuRef.current.querySelectorAll<HTMLElement>(focusableSelectors);
-        return Array.from(elements).filter((el) => !el.hasAttribute('disabled'));
-    };
 
     const handleMenuLinkKeyDown = (event: React.KeyboardEvent<HTMLAnchorElement>) => {
         if (event.key === ' ') {
@@ -88,18 +77,6 @@ export default function HeaderClient({
         };
     }, [isMenuOpen]);
 
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            const isShortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === shortcutKeyMenu.toLowerCase();
-            if (isShortcut && !isEditableTarget(event.target)) {
-                event.preventDefault();
-                setIsMenuOpen((prev) => !prev);
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isMenuOpen]);
-
     // Focus trap: Tab/Shift+Tab cycles within the menu; Escape closes it.
     useEffect(() => {
         if (!isMenuOpen) return;
@@ -109,28 +86,7 @@ export default function HeaderClient({
                 closeMenu();
                 return;
             }
-
-            if (event.key === 'Tab' && menuRef.current?.contains(document.activeElement)) {
-                const focusableElements = getFocusableElements();
-                if (focusableElements.length === 0) return;
-
-                const firstElement = focusableElements[0];
-                const lastElement = focusableElements[focusableElements.length - 1];
-
-                if (event.shiftKey) {
-                    // Shift+Tab: backward
-                    if (document.activeElement === firstElement) {
-                        event.preventDefault();
-                        lastElement.focus();
-                    }
-                } else {
-                    // Tab: forward
-                    if (document.activeElement === lastElement) {
-                        event.preventDefault();
-                        firstElement.focus();
-                    }
-                }
-            }
+            trapTabFocus(event, menuRef.current, 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
         };
 
         document.addEventListener('keydown', handleKeyDown);
@@ -186,20 +142,8 @@ export default function HeaderClient({
             >
                 <nav aria-label="Weitere Navigation">
                     <ul className={styles.menuList}>
-                        {primaryLinks.map((link) => (
-                            <li key={link.href} className={styles.mobileOnly}>
-                                <Link
-                                    className={styles.menuLink}
-                                    href={link.href}
-                                    onClick={closeMenu}
-                                    onKeyDown={handleMenuLinkKeyDown}
-                                >
-                                    {link.label}
-                                </Link>
-                            </li>
-                        ))}
-                        {secondaryLinks.map((link) => (
-                            <li key={link.href}>
+                        {[...primaryLinks, ...secondaryLinks].map((link, index) => (
+                            <li key={link.href} className={index < primaryLinks.length ? styles.mobileOnly : undefined}>
                                 <Link
                                     className={styles.menuLink}
                                     href={link.href}

@@ -3,7 +3,6 @@ import {afterEach, describe, expect, test, vi} from 'vitest';
 import {
     getOptimalMediaFormat,
     mediaUrlToAbsolute,
-    normalizeStrapiMedia,
     pickAndOptimizeImage,
     pickBannerMedia,
     pickBannerOrCoverMedia,
@@ -17,20 +16,6 @@ import {
 
 afterEach(() => {
     vi.unstubAllEnvs();
-});
-
-describe('normalizeStrapiMedia', () => {
-    test('returns an empty object for null/undefined', () => {
-        expect(normalizeStrapiMedia(null)).toEqual({});
-        expect(normalizeStrapiMedia(undefined)).toEqual({});
-    });
-
-    test('passes through a flat v5 media object', () => {
-        const result = normalizeStrapiMedia({url: '/uploads/a.jpg', width: 100, mime: 'image/jpeg'});
-        expect(result.url).toBe('/uploads/a.jpg');
-        expect(result.width).toBe(100);
-        expect(result.mime).toBe('image/jpeg');
-    });
 });
 
 describe('mediaUrlToAbsolute', () => {

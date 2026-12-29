@@ -1,12 +1,9 @@
 // @vitest-environment jsdom
 import {act} from 'react';
-import {type Root, createRoot, hydrateRoot} from 'react-dom/client';
-import {renderToString} from 'react-dom/server';
-import {afterEach, beforeEach, describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
+import {container, hydrate, render, setupRender} from '@/src/test/render';
 import {useStoredPreference} from './useStoredPreference';
-
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 let applied: string[] = [];
 const apply = (value: string): void => {
@@ -31,31 +28,13 @@ function Consumer() {
     return <output>{hydrated ? 'ready' : 'loading'}</output>;
 }
 
-let container: HTMLDivElement;
-let root: Root | null = null;
-
-beforeEach(() => {
+setupRender({before: () => {
     applied = [];
-    container = document.createElement('div');
-    document.body.appendChild(container);
-});
-
-afterEach(async () => {
-    if (root) {
-        await act(async () => {
-            root?.unmount();
-        });
-        root = null;
-    }
-    container.remove();
-});
+}});
 
 describe('useStoredPreference', () => {
     test('does not apply the server snapshot during hydration', async () => {
-        container.innerHTML = renderToString(<Consumer />);
-        await act(async () => {
-            root = hydrateRoot(container, <Consumer />);
-        });
+        await hydrate(<Consumer />);
         expect(applied).toEqual(['paper']);
     });
 
@@ -83,10 +62,7 @@ describe('useStoredPreference', () => {
             return <output>{value}</output>;
         }
 
-        await act(async () => {
-            root = createRoot(container);
-            root.render(<ExternalConsumer />);
-        });
+        await render(<ExternalConsumer />);
         await act(async () => {
             setPreference?.('dark');
         });

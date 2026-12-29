@@ -1,12 +1,9 @@
 import {type Metadata} from 'next';
-import {notFound} from 'next/navigation';
 
-import {transientPageFallback} from '@/src/lib/transientPageFallback';
-import {fetchPodcastBySlug, fetchRelatedArticles, fetchRelatedPodcasts} from '@/src/lib/strapiContent';
-import {validateSlugSafe} from '@/src/lib/security/slugValidation';
+import {loadRelatedContent, loadSlugPage} from '@/src/lib/slugPage';
+import {fetchPodcastBySlug} from '@/src/lib/strapiContent';
 import {buildContentSlugMetadata} from '@/src/lib/metadata/contentSlugMetadata';
 import {deriveContentDescription} from '@/src/lib/metadata/excerpt';
-import {getErrorMessage, isNotFoundError, isTimeoutOrSocketError} from '@/src/lib/errors';
 import {PodcastDetail} from '@/src/components/PodcastDetail';
 import {RelatedContent} from '@/src/components/RelatedContent';
 import {fetchPublishedSlugs} from '@/src/lib/publishedSlugs';
@@ -43,7 +40,6 @@ export async function generateMetadata({params}: SlugPageParams): Promise<Metada
         getTitle: (episode) => episode.title,
         getDescription: (episode) => deriveContentDescription(episode.description, episode.shownotes),
         ogType: 'article',
-        getMediaSource: (episode) => episode,
     });
 }
 
@@ -54,46 +50,13 @@ export async function generateMetadata({params}: SlugPageParams): Promise<Metada
  * @returns The `PodcastDetail` React element for the resolved episode
  */
 export default async function PodcastDetailPage({params}: SlugPageParams) {
-    const {slug: rawSlug} = await params;
-    const slug = validateSlugSafe(rawSlug);
-    if (!slug) notFound();
-
-    const episode = await fetchPodcastBySlug(slug).catch((error: unknown) => {
-        if (isNotFoundError(error)) {
-            return null;
-        }
-        const errorMessage = getErrorMessage(error);
-        if (isTimeoutOrSocketError(error)) {
-            console.error(`Socket/timeout error fetching podcast for slug "${slug}":`, errorMessage);
-        } else {
-            console.error(`Error fetching podcast for slug "${slug}":`, errorMessage);
-        }
-        // Transient failure, not a genuine absence: the shared policy rethrows at
-        // runtime so ISR keeps the last good page, and returns null during
-        // `next build` where a throw would abort the build.
-        return transientPageFallback(error, () => null);
-    });
-
-    if (!episode) notFound();
-
-    const categorySlugs = episode.categories?.map((c) => c.slug).filter(Boolean) as string[] ?? [];
-    // Related content is optional enrichment: a failure here must not take the
-    // whole podcast page down, but it must stay observable.
-    const [relatedArticles, relatedPodcasts] = await Promise.all([
-        fetchRelatedArticles(categorySlugs, slug).catch((error: unknown) => {
-            console.error(`Failed to fetch related articles for slug "${slug}":`, getErrorMessage(error));
-            return [];
-        }),
-        fetchRelatedPodcasts(categorySlugs, slug).catch((error: unknown) => {
-            console.error(`Failed to fetch related podcasts for slug "${slug}":`, getErrorMessage(error));
-            return [];
-        }),
-    ]);
+    const {slug, data: episode} = await loadSlugPage(params, 'podcast', fetchPodcastBySlug, true);
+    const related = await loadRelatedContent(slug, episode.categories);
 
     return (
         <>
             <PodcastDetail slug={slug} podcast={episode} />
-            <RelatedContent articles={relatedArticles} podcasts={relatedPodcasts} />
+            <RelatedContent {...related} />
         </>
     );
 }

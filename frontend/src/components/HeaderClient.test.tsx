@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 vi.mock('next/navigation', () => ({usePathname: () => '/'}));
 vi.mock('next/link', () => ({
@@ -12,31 +11,17 @@ vi.mock('next/link', () => ({
     ),
 }));
 
+import {container, render, setupRender} from '@/src/test/render';
 import HeaderClient from './HeaderClient';
 
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
-
-let container: HTMLDivElement;
-let root: Root;
 let input: HTMLInputElement;
 
+setupRender({after: () => input.remove()});
+
 beforeEach(async () => {
-    container = document.createElement('div');
-    document.body.appendChild(container);
     input = document.createElement('input');
     document.body.appendChild(input);
-    root = createRoot(container);
-    await act(async () => {
-        root.render(<HeaderClient primaryLinks={[{label: 'Start', href: '/'}]} secondaryLinks={[]} />);
-    });
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-    input.remove();
+    await render(<HeaderClient primaryLinks={[{label: 'Start', href: '/'}]} secondaryLinks={[]} />);
 });
 
 function menuButton(): HTMLButtonElement {
@@ -84,6 +69,19 @@ describe('HeaderClient menu focus', () => {
 
         expect(menuButton().getAttribute('aria-expanded')).toBe('false');
         expect(document.activeElement).toBe(input);
+    });
+
+    test('Tab wraps around at both ends of the menu', async () => {
+        await openMenu();
+        const menuLink = container.querySelector<HTMLAnchorElement>('a[href="/"]');
+        const tab = (shiftKey: boolean) =>
+            document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', shiftKey, bubbles: true}));
+
+        menuButton().focus();
+        tab(true);
+        expect(document.activeElement).toBe(menuLink);
+        tab(false);
+        expect(document.activeElement).toBe(menuButton());
     });
 
     test('Escape returns focus to the burger', async () => {

@@ -1,52 +1,24 @@
 // @vitest-environment jsdom
-import React, {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test} from 'vitest';
+import React from 'react';
+import {describe, expect, test} from 'vitest';
 
+import {container, render, setupRender} from '@/src/test/render';
 import {Pre} from './Pre';
 
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
-
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-});
+setupRender();
 
 describe('Pre', () => {
-    test('renders one pre for a language-less fenced block', async () => {
-        await act(async () => {
-            root.render(
-                <Pre>
-                    <code>{'plain text'}</code>
-                </Pre>,
-            );
-        });
+    test.each([
+        ['a language-less fenced block', undefined, 'plain text'],
+        ['a highlighted block, not a nested pair', 'language-js', 'const x = 1;'],
+    ])('renders one pre for %s', async (_, className, code) => {
+        await render(
+            <Pre>
+                <code className={className}>{code}</code>
+            </Pre>,
+        );
 
         expect(container.querySelectorAll('pre')).toHaveLength(1);
-        expect(container.textContent).toContain('plain text');
-    });
-
-    test('renders one pre for a highlighted block, not a nested pair', async () => {
-        await act(async () => {
-            root.render(
-                <Pre>
-                    <code className='language-js'>{'const x = 1;'}</code>
-                </Pre>,
-            );
-        });
-
-        expect(container.querySelectorAll('pre')).toHaveLength(1);
-        expect(container.textContent).toContain('const x = 1;');
+        expect(container.textContent).toContain(code);
     });
 });

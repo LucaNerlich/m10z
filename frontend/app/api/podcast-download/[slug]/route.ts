@@ -12,7 +12,7 @@ import {parseDownloadAllowedHosts} from '@/src/lib/security/cspOrigins';
 import {validateSlugSafe} from '@/src/lib/security/slugValidation';
 import {getClientIp} from '@/src/lib/net/getClientIp';
 import {createRateLimiter} from '@/src/lib/security/rateLimit';
-import {mediaUrlToAbsolute, normalizeStrapiMedia} from '@/src/lib/strapi/media';
+import {mediaUrlToAbsolute} from '@/src/lib/strapi/media';
 import {getStrapiApiBaseUrl} from '@/src/lib/strapiTransport';
 import {fetchPodcastBySlug} from '@/src/lib/strapiContent';
 import {type SlugPageParams} from '@/src/lib/params';
@@ -88,7 +88,7 @@ export async function GET(request: Request, {params}: SlugPageParams) {
         return new NextResponse('Not Found', {status: 404});
     }
     title = podcast.title;
-    fileUrl = mediaUrlToAbsolute({media: normalizeStrapiMedia(podcast.file)});
+    fileUrl = mediaUrlToAbsolute({media: podcast.file ?? undefined});
 
     if (!fileUrl || !isAllowedDownloadUrl(fileUrl)) {
         return new NextResponse('Not Found', {status: 404});

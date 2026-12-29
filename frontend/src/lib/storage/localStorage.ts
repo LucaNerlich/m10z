@@ -1,62 +1,42 @@
-const inMemoryStore = new Map<string, string>();
-
-// Keys whose latest write never reached the durable store (quota exceeded, or no
-// store at all server-side). Only these may be served from the mirror ahead of
-// localStorage; a successful durable write always wins a read.
-const unsyncedKeys = new Set<string>();
+// Values whose latest write never reached the durable store (quota exceeded, or
+// no store at all server-side). Only these are served ahead of localStorage; a
+// successful durable write always wins a read.
+const unsyncedStore = new Map<string, string>();
 
 export function getItem<T>(key: string): T | null {
-    if (unsyncedKeys.has(key)) {
-        const mirror = inMemoryStore.get(key);
-        if (mirror !== undefined) {
-            try { return JSON.parse(mirror) as T; } catch { return null; }
-        }
-    }
-
-    if (typeof window === 'undefined') return null;
-
     try {
-        const item = window.localStorage.getItem(key);
-        if (item !== null) {
-            try { return JSON.parse(item) as T; } catch { return null; }
-        }
+        const item = unsyncedStore.get(key) ?? (typeof window === 'undefined' ? null : window.localStorage.getItem(key));
+        return item === null ? null : (JSON.parse(item) as T);
     } catch {
-        // localStorage unavailable, no in-memory value either
+        // localStorage unavailable or corrupted JSON.
+        return null;
     }
-
-    return null;
 }
 
 /**
- * Persist a value, mirroring it in memory as a fallback.
+ * Persist a value, keeping it in memory as a fallback when the write fails.
  *
  * @returns `true` only when the durable write succeeded. `false` means the value
- * lives in the mirror for this session only and will not survive a reload, which
+ * lives in memory for this session only and will not survive a reload, which
  * callers that show user data must surface.
  */
 export function setItem<T>(key: string, value: T): boolean {
     const serialized = JSON.stringify(value);
-    inMemoryStore.set(key, serialized);
-
-    if (typeof window === 'undefined') {
-        unsyncedKeys.add(key);
-        return false;
-    }
-
     try {
-        window.localStorage.setItem(key, serialized);
-        unsyncedKeys.delete(key);
-        return true;
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem(key, serialized);
+            unsyncedStore.delete(key);
+            return true;
+        }
     } catch {
-        // The mirror is the only place this write landed.
-        unsyncedKeys.add(key);
-        return false;
+        // Fall through to the in-memory fallback.
     }
+    unsyncedStore.set(key, serialized);
+    return false;
 }
 
 export function removeItem(key: string): void {
-    inMemoryStore.delete(key);
-    unsyncedKeys.delete(key);
+    unsyncedStore.delete(key);
 
     if (typeof window === 'undefined') return;
 
@@ -70,11 +50,9 @@ export function removeItem(key: string): void {
 if (typeof window !== 'undefined') {
     window.addEventListener('storage', (e: StorageEvent) => {
         if (e.key === null) {
-            inMemoryStore.clear();
-            unsyncedKeys.clear();
+            unsyncedStore.clear();
         } else {
-            inMemoryStore.delete(e.key);
-            unsyncedKeys.delete(e.key);
+            unsyncedStore.delete(e.key);
         }
     });
 }
