@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 const {useSearchQuery, push} = vi.hoisted(() => ({
     useSearchQuery: vi.fn(),
@@ -11,43 +10,31 @@ const {useSearchQuery, push} = vi.hoisted(() => ({
 vi.mock('@/src/hooks/useSearchQuery', () => ({useSearchQuery}));
 vi.mock('next/navigation', () => ({useRouter: () => ({push})}));
 
+import {container, render, setupRender, unmount} from '@/src/test/render';
 import type {SearchResult} from '@/src/lib/search/types';
 
 import {SearchModal} from './SearchModal';
-
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 const RESULTS: SearchResult[] = [
     {id: '1', type: 'article', slug: 'eins', title: 'Eins', href: '/artikel/eins', tags: []},
     {id: '2', type: 'podcast', slug: 'zwei', title: 'Zwei', href: '/podcasts/zwei', tags: []},
 ];
 
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    push.mockReset();
-    useSearchQuery.mockReturnValue({
-        results: RESULTS,
-        total: RESULTS.length,
-        isLoading: false,
-        isValidating: false,
-        effectiveQuery: '',
-    });
-    // jsdom does not implement scrollIntoView, which the modal calls on keyboard
-    // navigation.
-    Element.prototype.scrollIntoView = vi.fn();
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-    vi.restoreAllMocks();
+setupRender({
+    before: () => {
+        push.mockReset();
+        useSearchQuery.mockReturnValue({
+            results: RESULTS,
+            total: RESULTS.length,
+            isLoading: false,
+            isValidating: false,
+            effectiveQuery: '',
+        });
+        // jsdom does not implement scrollIntoView, which the modal calls on keyboard
+        // navigation.
+        Element.prototype.scrollIntoView = vi.fn();
+    },
+    after: () => vi.restoreAllMocks(),
 });
 
 function input(): HTMLInputElement {
@@ -72,9 +59,7 @@ async function press(key: string): Promise<void> {
 }
 
 async function renderModal(onClose = vi.fn()): Promise<ReturnType<typeof vi.fn>> {
-    await act(async () => {
-        root.render(<SearchModal onClose={onClose} />);
-    });
+    await render(<SearchModal onClose={onClose} />);
     return onClose;
 }
 
@@ -165,53 +150,28 @@ describe('SearchModal keyboard interaction', () => {
         expect(onClose).not.toHaveBeenCalled();
     });
 
-    test('a one-character query asks the user to keep typing instead of reporting no results', async () => {
+    // While the debounce runs, effectiveQuery still holds the previous value and no
+    // request has been issued — the status must not read as "no results".
+    test.each([
+        ['a one-character query asks the user to keep typing instead of reporting no results', 'a', '', 'Tippe weiter'],
+        ['a valid query in its debounce window shows "Suchen ..." instead of "Keine Treffer gefunden."', 'hal', '', 'Suchen ...'],
+        ['two or more characters with no matches report no results', 'ab', 'ab', 'Keine Treffer gefunden'],
+    ])('%s', async (_, query, effectiveQuery, message) => {
         useSearchQuery.mockReturnValue({
             results: [],
             total: 0,
             isLoading: false,
             isValidating: false,
-            effectiveQuery: '',
+            effectiveQuery,
         });
         await renderModal();
 
-        await type('a');
+        await type(query);
 
-        expect(container.textContent).toContain('Tippe weiter');
-        expect(container.textContent).not.toContain('Keine Treffer gefunden');
-    });
-
-    test('a valid query in its debounce window shows "Suchen ..." instead of "Keine Treffer gefunden."', async () => {
-        // While the debounce runs, effectiveQuery still holds the previous value and no
-        // request has been issued — the status must not read as "no results".
-        useSearchQuery.mockReturnValue({
-            results: [],
-            total: 0,
-            isLoading: false,
-            isValidating: false,
-            effectiveQuery: '',
-        });
-        await renderModal();
-
-        await type('hal');
-
-        expect(container.textContent).toContain('Suchen ...');
-        expect(container.textContent).not.toContain('Keine Treffer gefunden');
-    });
-
-    test('two or more characters with no matches report no results', async () => {
-        useSearchQuery.mockReturnValue({
-            results: [],
-            total: 0,
-            isLoading: false,
-            isValidating: false,
-            effectiveQuery: 'ab',
-        });
-        await renderModal();
-
-        await type('ab');
-
-        expect(container.textContent).toContain('Keine Treffer gefunden');
+        expect(container.textContent).toContain(message);
+        if (message !== 'Keine Treffer gefunden') {
+            expect(container.textContent).not.toContain('Keine Treffer gefunden');
+        }
     });
 
     test('restores focus to the element that opened the modal', async () => {
@@ -225,9 +185,7 @@ describe('SearchModal keyboard interaction', () => {
         // The modal focuses its input on mount.
         expect(document.activeElement).toBe(input());
 
-        await act(async () => {
-            root.unmount();
-        });
+        await unmount();
 
         expect(document.activeElement).toBe(launcher);
         launcher.remove();
@@ -246,12 +204,15 @@ describe('SearchModal backdrop', () => {
         target.dispatchEvent(new MouseEvent('pointerdown', {bubbles: true, button}));
     }
 
-    test('closes when the press starts on the backdrop', async () => {
+    test.each([
+        ['closes when the press starts on the backdrop', 0, 1],
+        ['ignores secondary buttons', 2, 0],
+    ])('%s', async (_, button, calls) => {
         const onClose = await renderModal();
 
-        await act(async () => press(backdrop()));
+        await act(async () => press(backdrop(), button));
 
-        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(onClose).toHaveBeenCalledTimes(calls);
     });
 
     test('does not close when the press starts inside the dialog', async () => {
@@ -264,14 +225,6 @@ describe('SearchModal backdrop', () => {
             press(input());
             backdrop().dispatchEvent(new MouseEvent('click', {bubbles: true}));
         });
-
-        expect(onClose).not.toHaveBeenCalled();
-    });
-
-    test('ignores secondary buttons', async () => {
-        const onClose = await renderModal();
-
-        await act(async () => press(backdrop(), 2));
 
         expect(onClose).not.toHaveBeenCalled();
     });
@@ -299,9 +252,7 @@ describe('SearchModal query change', () => {
             isValidating: false,
             effectiveQuery: 'b',
         });
-        await act(async () => {
-            root.render(<SearchModal onClose={() => {}} />);
-        });
+        await render(<SearchModal onClose={() => {}} />);
         await press('Enter');
 
         expect(push).toHaveBeenCalledWith('/artikel/eins');

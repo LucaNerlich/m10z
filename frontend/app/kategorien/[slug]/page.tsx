@@ -1,6 +1,5 @@
 import {type Metadata} from 'next';
-import {validateSlugSafe} from '@/src/lib/security/slugValidation';
-import {notFound} from 'next/navigation';
+import {loadSlugPage} from '@/src/lib/slugPage';
 import {fetchCategoryBySlug, fetchCategoryPageData} from '@/src/lib/strapiContent';
 import {buildContentSlugMetadata} from '@/src/lib/metadata/contentSlugMetadata';
 import {ContentGrid} from '@/src/components/ContentGrid';
@@ -8,8 +7,6 @@ import {ArticleCard} from '@/src/components/ArticleCard';
 import {PodcastCard} from '@/src/components/PodcastCard';
 
 import {EmptyState} from '@/src/components/EmptyState';
-import {transientPageFallback} from '@/src/lib/transientPageFallback';
-import {getErrorMessage, isTimeoutOrSocketError} from '@/src/lib/errors';
 import {generateBreadcrumbJsonLd} from '@/src/lib/jsonld/breadcrumb';
 import {generateCategoryJsonLd} from '@/src/lib/jsonld/category';
 import {fetchPublishedSlugs} from '@/src/lib/publishedSlugs';
@@ -45,7 +42,6 @@ export async function generateMetadata({params}: SlugPageParams): Promise<Metada
         fetchBySlug: fetchCategoryBySlug,
         getTitle: (category) => category.title || category.slug || 'Kategorie',
         getDescription: (category) => category.description || undefined,
-        getMediaSource: (category) => category,
         getMetadataExtras: () => ({
             robots: {index: true, follow: true},
         }),
@@ -61,32 +57,7 @@ export async function generateMetadata({params}: SlugPageParams): Promise<Metada
  * @returns The page's JSX content when `slug` is valid; invokes a 404 response when `slug` is invalid
  */
 export default async function CategoryDetailPage({params}: SlugPageParams) {
-    const {slug: rawSlug} = await params;
-    const slug = validateSlugSafe(rawSlug);
-    if (!slug) return notFound();
-
-    let pageData;
-    try {
-        pageData = await fetchCategoryPageData(slug);
-    } catch (error) {
-        const errorMessage = getErrorMessage(error);
-
-        if (isTimeoutOrSocketError(error)) {
-            console.error(`Socket/timeout error fetching category for slug "${slug}":`, errorMessage);
-        } else {
-            console.error(`Error fetching category for slug "${slug}":`, errorMessage);
-        }
-
-        // Transient failure, not a genuine absence: at runtime the error is rethrown so
-        // Next's ISR keeps serving the last successfully cached page instead of caching
-        // a 404; during `next build` it degrades to a 404 that ISR replaces later.
-        return transientPageFallback(error, () => notFound());
-    }
-
-    // Genuine absence: outside the try/catch so `notFound()`'s NEXT_HTTP_ERROR_FALLBACK
-    // digest is not logged as a fetch failure.
-    if (!pageData) return notFound();
-
+    const {slug, data: pageData} = await loadSlugPage(params, 'category', fetchCategoryPageData);
     const {category, articles: sortedArticles, podcasts: sortedPodcasts} = pageData;
     const title = category.title ?? category.slug ?? 'Kategorie';
 

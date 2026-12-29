@@ -1,4 +1,5 @@
 import {isBuildPhase} from '@/src/lib/buildPhase';
+import {getErrorMessage, isTimeoutOrSocketError} from '@/src/lib/errors';
 
 /**
  * Shared policy for transient CMS failures in server-rendered detail pages.
@@ -18,4 +19,10 @@ import {isBuildPhase} from '@/src/lib/buildPhase';
 export function transientPageFallback<T>(error: unknown, fallback: () => T): T {
     if (isBuildPhase()) return fallback();
     throw error;
+}
+
+/** Logs a failed slug-page fetch, flagging socket/timeout failures separately. */
+export function logSlugFetchError(error: unknown, label: string, slug: string): void {
+    const prefix = isTimeoutOrSocketError(error) ? 'Socket/timeout error' : 'Error';
+    console.error(`${prefix} fetching ${label} for slug "${slug}":`, getErrorMessage(error));
 }

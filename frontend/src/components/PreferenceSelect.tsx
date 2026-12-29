@@ -2,6 +2,8 @@
 
 import React from 'react';
 
+import styles from './PreferenceSelect.module.css';
+
 export type PreferenceOption = {
     id: string;
     displayName: string;
@@ -12,32 +14,24 @@ export type PreferenceSelectProps = {
     value: string;
     onChange: (value: string) => void;
     ariaLabel: string;
-    /** Class for the wrapper, from the caller's CSS module. */
-    wrapperClassName: string;
-    /** Class for the `<select>`, from the caller's CSS module. */
-    selectClassName: string;
+    /** Fully rounded corners, used by the theme picker. */
+    pill?: boolean;
     selectStyle?: React.CSSProperties;
 };
 
-/**
- * The footer preference dropdown shared by the theme and font pickers.
- *
- * Styling stays with the caller (both pass their own CSS-module classes): the
- * two pickers intentionally differ in the select's corner radius.
- */
+/** The footer preference dropdown shared by the theme and font pickers. */
 export function PreferenceSelect({
     options,
     value,
     onChange,
     ariaLabel,
-    wrapperClassName,
-    selectClassName,
+    pill = false,
     selectStyle,
 }: PreferenceSelectProps): React.ReactElement {
     return (
-        <div className={wrapperClassName}>
+        <div className={styles.pickerWrapper}>
             <select
-                className={selectClassName}
+                className={pill ? `${styles.picker} ${styles.pill}` : styles.picker}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
                 aria-label={ariaLabel}

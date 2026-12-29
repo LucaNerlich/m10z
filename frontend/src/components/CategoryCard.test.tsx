@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 vi.mock('next/image', () => ({
     // Surface the placeholder props the card hands to next/image.
@@ -10,27 +8,12 @@ vi.mock('next/image', () => ({
     ),
 }));
 
+import {container, render as renderNode, setupRender} from '@/src/test/render';
 import {type StrapiCategoryRef} from '@/src/lib/strapi/media';
 
 import {CategoryCard} from './CategoryCard';
 
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
-
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-});
+setupRender();
 
 function media(host: string, blurhash: string) {
     return {
@@ -44,9 +27,7 @@ function media(host: string, blurhash: string) {
 }
 
 async function render(category: StrapiCategoryRef): Promise<void> {
-    await act(async () => {
-        root.render(<CategoryCard category={category} />);
-    });
+    await renderNode(<CategoryCard category={category} />);
 }
 
 function renderedImage(): HTMLImageElement {
@@ -56,37 +37,17 @@ function renderedImage(): HTMLImageElement {
 }
 
 describe('CategoryCard blurhash source', () => {
-    test('takes the blur placeholder from the banner when a banner is shown', async () => {
-        await render({
-            slug: 'gaming',
-            title: 'Gaming',
-            banner: media('banner', 'banner-hash'),
-            cover: media('cover', 'cover-hash'),
-        });
+    const banner = media('banner', 'banner-hash');
+    const cover = media('cover', 'cover-hash');
+
+    test.each([
+        ['takes the blur placeholder from the banner when a banner is shown', {banner, cover}, 'banner-hash'],
+        ['uses the banner blurhash for a banner-only category', {banner}, 'banner-hash'],
+        ['still uses the cover blurhash for a cover-only category', {cover}, 'cover-hash'],
+    ])('%s', async (_, images, expected) => {
+        await render({slug: 'gaming', title: 'Gaming', ...images});
 
         expect(renderedImage().dataset.placeholder).toBe('blur');
-        expect(renderedImage().dataset.blur).toBe('banner-hash');
-    });
-
-    test('uses the banner blurhash for a banner-only category', async () => {
-        await render({
-            slug: 'gaming',
-            title: 'Gaming',
-            banner: media('banner', 'banner-hash'),
-        });
-
-        expect(renderedImage().dataset.placeholder).toBe('blur');
-        expect(renderedImage().dataset.blur).toBe('banner-hash');
-    });
-
-    test('still uses the cover blurhash for a cover-only category', async () => {
-        await render({
-            slug: 'gaming',
-            title: 'Gaming',
-            cover: media('cover', 'cover-hash'),
-        });
-
-        expect(renderedImage().dataset.placeholder).toBe('blur');
-        expect(renderedImage().dataset.blur).toBe('cover-hash');
+        expect(renderedImage().dataset.blur).toBe(expected);
     });
 });

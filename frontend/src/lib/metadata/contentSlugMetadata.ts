@@ -1,6 +1,6 @@
 import {type Metadata} from 'next';
 
-import {getErrorMessage, isTimeoutOrSocketError} from '@/src/lib/errors';
+import {logSlugFetchError} from '@/src/lib/transientPageFallback';
 import {formatOpenGraphImage} from '@/src/lib/metadata/formatters';
 import {FEED_ALTERNATES_TYPES, OG_LOCALE, OG_SITE_NAME} from '@/src/lib/metadata/constants';
 import {absoluteRoute, routes} from '@/src/lib/routes';
@@ -96,14 +96,7 @@ export async function buildContentSlugMetadata<T extends MediaSource>({
             ...getMetadataExtras?.(entity),
         };
     } catch (error) {
-        const errorMessage = getErrorMessage(error);
-
-        if (isTimeoutOrSocketError(error)) {
-            console.error(`Socket/timeout error fetching ${contentLabel} metadata for slug "${slug}":`, errorMessage);
-        } else {
-            console.error(`Error fetching ${contentLabel} metadata for slug "${slug}":`, errorMessage);
-        }
-
+        logSlugFetchError(error, `${contentLabel} metadata`, slug);
         return {};
     }
 }

@@ -12,6 +12,7 @@ import {type Metadata, type Viewport} from 'next';
 import {routes} from '@/src/lib/routes';
 import {FEED_ALTERNATES_TYPES, OG_LOCALE, OG_SITE_NAME} from '@/src/lib/metadata/constants';
 import {getStaleChunkListenerScript} from '@/src/lib/staleChunkReload';
+import {getPreferenceInitScript} from '@/src/lib/theme/initTheme';
 import React from 'react';
 
 export const metadata: Metadata = {
@@ -45,6 +46,7 @@ export const metadata: Metadata = {
 };
 
 const STALE_CHUNK_LISTENER_SCRIPT = getStaleChunkListenerScript();
+const PREFERENCE_INIT_SCRIPT = getPreferenceInitScript();
 
 export const viewport: Viewport = {
     width: 'device-width',
@@ -82,7 +84,7 @@ export default function RootLayout({
             <script id='stale-chunk-reload' dangerouslySetInnerHTML={{__html: STALE_CHUNK_LISTENER_SCRIPT}} />
             {/* Plain script, not next/script: `beforeInteractive` is queued in __next_s and
                 runs after first paint, so the stored theme/font would still flash. */}
-            <script id='theme-init' src='/theme-init.js' />
+            <script id='theme-init' dangerouslySetInnerHTML={{__html: PREFERENCE_INIT_SCRIPT}} />
         </head>
         <body>
         <a href="#main-content" className="skip-to-content">Zum Inhalt springen</a>

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
+import {container, render as renderNode, setupRender} from '@/src/test/render';
 import type {PodloveEpisodeConfig, PodlovePlayerConfig} from '@/src/lib/podlove/types';
 
 vi.mock('next/script', async () => {
@@ -20,35 +20,18 @@ vi.mock('next/script', async () => {
 
 import {PodcastPlayer} from './Player';
 
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
-
 const EPISODE = {
     audio: [{url: 'https://example.com/episode.mp3', mimeType: 'audio/mpeg'}],
 } as PodloveEpisodeConfig;
 const CONFIG = {} as PodlovePlayerConfig;
 
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    delete window.podlovePlayer;
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-    delete window.podlovePlayer;
+setupRender({
+    before: () => delete window.podlovePlayer,
+    after: () => delete window.podlovePlayer,
 });
 
 async function render(episode: PodloveEpisodeConfig | null = EPISODE): Promise<void> {
-    await act(async () => {
-        root.render(<PodcastPlayer episode={episode} config={CONFIG} />);
-    });
+    await renderNode(<PodcastPlayer episode={episode} config={CONFIG} />);
 }
 
 async function settle(): Promise<void> {

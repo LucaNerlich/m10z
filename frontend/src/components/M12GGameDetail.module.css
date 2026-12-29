@@ -32,10 +32,6 @@
     text-decoration: underline;
 }
 
-.subline .dot {
-    color: var(--color-border);
-}
-
 .stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -108,23 +104,7 @@
 }
 
 .meter {
-    width: 100%;
-}
-
-.meter::-webkit-meter-bar {
-    background: var(--color-border);
-    border-radius: var(--border-radius);
-    border: none;
-}
-
-.meter::-webkit-meter-optimum-value {
-    background: var(--color-primary);
-    border-radius: var(--border-radius);
-}
-
-.meter::-moz-meter-bar {
-    background: var(--color-primary);
-    border-radius: var(--border-radius);
+    composes: meter from './M12GGameIndex.module.css';
 }
 
 .votes {

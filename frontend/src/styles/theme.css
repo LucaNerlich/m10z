@@ -1,4 +1,5 @@
-:root {
+:root,
+:root[data-theme='light'] {
     /* Light mode tokens derived from the primary hue */
     --color-background-light: oklch(0.99 0.002 250);
     --color-surface-light: oklch(0.975 0.004 250);
@@ -55,31 +56,6 @@
     --code-operator: var(--code-operator-light);
 }
 
-@media (prefers-color-scheme: light) {
-    :root {
-        color-scheme: light;
-        --color-background: var(--color-background-light);
-        --color-surface: var(--color-surface-light);
-        --color-surface-strong: var(--color-surface-strong-light);
-        --color-border: var(--color-border-light);
-        --color-text: var(--color-text-light);
-        --color-text-muted: var(--color-text-muted-light);
-        --color-link: var(--color-link-light);
-        --color-secondary: var(--color-secondary-light);
-        --color-secondary-strong: var(--color-secondary-strong-light);
-        --shadow-soft: var(--shadow-soft-light);
-        /* Code syntax highlighting tokens - light mode */
-        --code-bg: var(--code-bg-light);
-        --code-text: var(--code-text-light);
-        --code-keyword: var(--code-keyword-light);
-        --code-string: var(--code-string-light);
-        --code-comment: var(--code-comment-light);
-        --code-function: var(--code-function-light);
-        --code-number: var(--code-number-light);
-        --code-operator: var(--code-operator-light);
-    }
-}
-
 @media (prefers-color-scheme: dark) {
     :root {
         color-scheme: dark;
@@ -103,29 +79,6 @@
         --code-number: var(--code-number-dark);
         --code-operator: var(--code-operator-dark);
     }
-}
-
-:root[data-theme='light'] {
-    color-scheme: light;
-    --color-background: var(--color-background-light);
-    --color-surface: var(--color-surface-light);
-    --color-surface-strong: var(--color-surface-strong-light);
-    --color-border: var(--color-border-light);
-    --color-text: var(--color-text-light);
-    --color-text-muted: var(--color-text-muted-light);
-    --color-link: var(--color-link-light);
-    --color-secondary: var(--color-secondary-light);
-    --color-secondary-strong: var(--color-secondary-strong-light);
-    --shadow-soft: var(--shadow-soft-light);
-    /* Code syntax highlighting tokens - light theme */
-    --code-bg: var(--code-bg-light);
-    --code-text: var(--code-text-light);
-    --code-keyword: var(--code-keyword-light);
-    --code-string: var(--code-string-light);
-    --code-comment: var(--code-comment-light);
-    --code-function: var(--code-function-light);
-    --code-number: var(--code-number-light);
-    --code-operator: var(--code-operator-light);
 }
 
 :root[data-theme='night'] {

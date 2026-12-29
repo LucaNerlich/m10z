@@ -1,39 +1,17 @@
 .card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    box-shadow: var(--shadow-soft);
+    composes: card from './CardShared.module.css';
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: box-shadow 120ms ease, border-color 120ms ease;
     content-visibility: auto;
     contain-intrinsic-size: auto 400px;
 }
 
-.card:hover {
-    box-shadow: var(--shadow-soft);
-    border-color: var(--color-primary);
-}
-
 .media {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    background: var(--color-surface-strong);
-}
-
-.cover {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    composes: media from './CardShared.module.css';
 }
 
 .cardBody {
+    composes: cardBody from './CardShared.module.css';
     padding: 16px;
-    display: flex;
-    flex-direction: column;
     gap: 12px;
     flex: 1;
 }
@@ -51,13 +29,7 @@
     font-size: 0.875rem;
 }
 
-.readingTime {
-    display: inline-flex;
-    align-items: center;
-    color: var(--color-text-muted);
-    font-size: 0.875rem;
-}
-
+.readingTime,
 .duration {
     display: inline-flex;
     align-items: center;
@@ -66,18 +38,10 @@
 }
 
 .mediaLink {
-    display: block;
-    width: 100%;
-    height: 100%;
+    composes: mediaLink from './CardShared.module.css';
 }
 
-.cover {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
+.cover,
 .cover img {
     width: 100%;
     height: 100%;
@@ -86,30 +50,16 @@
 }
 
 .cardTitle {
-    margin: 0;
+    composes: cardTitle from './CardShared.module.css';
     font-size: 1.25rem;
-    font-weight: 700;
-    line-height: 1.3;
 }
 
 .cardLink {
-    color: var(--color-text);
-    text-decoration: none;
-    transition: color 120ms ease;
-}
-
-.cardLink:hover {
-    color: var(--color-primary);
+    composes: cardLink from './CardShared.module.css';
 }
 
 .description {
-    color: var(--color-text-muted);
-    font-size: 0.9375rem;
-    line-height: 1.5;
-    margin: 0;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    composes: description from './CardShared.module.css';
 }
 
 .cardActions {
@@ -130,39 +80,27 @@
 }
 
 /* Loading state */
-.loading {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+.loadingMedia,
+.loadingPill,
+.loadingBar {
+    background: var(--color-surface-strong);
+    animation: pulse 1.2s ease-in-out infinite;
 }
 
 .loadingMedia {
     width: 100%;
     aspect-ratio: 16 / 9;
-    background: var(--color-surface-strong);
-    animation: pulse 1.2s ease-in-out infinite;
 }
 
 .loadingPill {
     height: 20px;
     width: 60px;
-    background: var(--color-surface-strong);
     border-radius: var(--border-radius);
-    animation: pulse 1.2s ease-in-out infinite;
 }
 
 .loadingBar {
     height: 12px;
-    background: var(--color-surface-strong);
     border-radius: var(--border-radius);
-    animation: pulse 1.2s ease-in-out infinite;
-}
-
-.loadingBar.short {
-    width: 70%;
 }
 
 .loadingBar.xshort {
@@ -189,6 +127,4 @@
     .cardTitle {
         font-size: 1.125rem;
     }
-
-    
 }

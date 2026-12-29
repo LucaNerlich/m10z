@@ -1,11 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import React from 'react';
 
-import {trackClientError} from '@/src/lib/analytics/clientErrorTracking';
-import {isStaleChunkError} from '@/src/lib/errors';
-import {reloadForStaleChunk} from '@/src/lib/staleChunkReload';
+import {useStaleChunkRecovery} from '@/src/hooks/useStaleChunkRecovery';
 import styles from '../src/styles/components/status.module.css';
 
 export default function Error({
@@ -15,21 +12,11 @@ export default function Error({
     error: Error & {digest?: string};
     reset: () => void;
 }) {
-    const staleChunk = isStaleChunkError(error);
-    const [reloadBlocked, setReloadBlocked] = React.useState(false);
-
-    React.useEffect(() => {
-        // A stale chunk (tab open across a deployment, or HTML and chunks
-        // served by different containers) cannot be fixed by reset(), which
-        // re-renders with the same broken bundle — only a full reload recovers.
-        const reloaded = staleChunk ? reloadForStaleChunk() : false;
-        trackClientError(error, {source: 'error-boundary', reloaded, staleChunk});
-        if (staleChunk && !reloaded) setReloadBlocked(true);
-    }, [error, staleChunk]);
+    const recovering = useStaleChunkRecovery(error, 'error-boundary');
 
     // While the recovery reload is pending, render a neutral placeholder so the
     // error UI does not flash before the working page loads.
-    if (staleChunk && !reloadBlocked) {
+    if (recovering) {
         return <div className={styles.container} aria-busy='true' />;
     }
 

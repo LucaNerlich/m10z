@@ -1,7 +1,8 @@
 'use client';
 
-import {useCallback, useEffect, useState, useSyncExternalStore} from 'react';
+import {useEffect, useState} from 'react';
 
+import {useHydrated} from '@/src/hooks/useStoredPreference';
 import {Button} from '@/src/components/Button/Button';
 import {Input} from '@/src/components/Input/Input';
 import {EmptyState} from '@/src/components/EmptyState';
@@ -16,10 +17,6 @@ import styles from './page.module.css';
 
 const STORAGE_KEY = 'm10z-wichteln-state';
 
-const subscribeNoop = () => () => {};
-const getIsClient = () => true;
-const getIsClientServer = () => false;
-
 /** The banner text for hydrated duplicate names, or null when every name is unique. */
 function duplicateNameError(names: string[]): string | null {
     const duplicates = findDuplicateNames(names);
@@ -33,7 +30,7 @@ type FormErrors = {
 };
 
 export default function WichtelnPage() {
-    const hydrated = useSyncExternalStore(subscribeNoop, getIsClient, getIsClientServer);
+    const hydrated = useHydrated();
     const [participants, setParticipants] = useState<Participant[]>([]);
     const [assignments, setAssignments] = useState<Assignment[]>([]);
     const [newName, setNewName] = useState('');
@@ -83,31 +80,25 @@ export default function WichtelnPage() {
         return () => window.removeEventListener('storage', onStorage);
     }, [hydrated]);
 
-    const persist = useCallback(
-        (
-            newParticipants: Participant[],
-            newAssignments: Assignment[]
-        ) => {
-            const saved = setItem(STORAGE_KEY, {
-                participants: newParticipants,
-                assignments: newAssignments,
-                timestamp: Date.now(),
-            });
-            // Keep the session usable, but never let the user believe a list that
-            // only lives in memory is persisted. A successful write clears it, so
-            // the banner always tracks the current state.
-            setError(
-                saved
-                    ? duplicateNameError(newParticipants.map((p) => p.name))
-                    : 'Die Wichtel-Liste konnte nicht gespeichert werden. Sie geht beim Neuladen verloren.'
-            );
-        },
-        []
-    );
+    const commit = (newParticipants: Participant[], newAssignments: Assignment[]) => {
+        setParticipants(newParticipants);
+        setAssignments(newAssignments);
+        const saved = setItem(STORAGE_KEY, {
+            participants: newParticipants,
+            assignments: newAssignments,
+            timestamp: Date.now(),
+        });
+        // Keep the session usable, but never let the user believe a list that
+        // only lives in memory is persisted. A successful write clears it, so
+        // the banner always tracks the current state.
+        setError(
+            saved
+                ? duplicateNameError(newParticipants.map((p) => p.name))
+                : 'Die Wichtel-Liste konnte nicht gespeichert werden. Sie geht beim Neuladen verloren.'
+        );
+    };
 
-    const clearError = useCallback(() => setError(null), []);
-
-    const readLatest = useCallback((): {participants: Participant[]; assignments: Assignment[]} => {
+    const readLatest = (): {participants: Participant[]; assignments: Assignment[]} => {
         try {
             const parsed = parseWichtelnStorage(getItem<unknown>(STORAGE_KEY));
             if (parsed) return parsed;
@@ -115,14 +106,31 @@ export default function WichtelnPage() {
             // Fall back to the in-memory state when storage is unavailable.
         }
         return {participants, assignments};
-    }, [participants, assignments]);
+    };
 
-    const addParticipant = useCallback(() => {
-        const current = readLatest();
-        const nameError = validateName(newName) ?? validateUniqueName(current.participants.map((p) => p.name), newName);
+    const fillForm = (participant?: Participant) => {
+        setEditingId(participant?.id ?? null);
+        setNewName(participant?.name ?? '');
+        setNewProfileUrl(participant?.profileUrl ?? '');
+        setFormErrors({});
+    };
+
+    const resetForm = () => fillForm();
+
+    const nameErrorFor = (list: Participant[], excludeId?: string) =>
+        validateName(newName) ??
+        validateUniqueName(list.filter((p) => p.id !== excludeId).map((p) => p.name), newName);
+
+    const validateForm = (list: Participant[], excludeId?: string): boolean => {
+        const nameError = nameErrorFor(list, excludeId);
         const profileError = validateProfileUrl(newProfileUrl);
         setFormErrors({name: nameError, profileUrl: profileError});
-        if (nameError || profileError) return;
+        return !nameError && !profileError;
+    };
+
+    const addParticipant = () => {
+        const current = readLatest();
+        if (!validateForm(current.participants)) return;
 
         if (
             current.assignments.length > 0 &&
@@ -133,8 +141,7 @@ export default function WichtelnPage() {
 
         // The confirm dialog blocks; another tab may have written meanwhile.
         const latest = readLatest();
-        const latestNameError =
-            validateName(newName) ?? validateUniqueName(latest.participants.map((p) => p.name), newName);
+        const latestNameError = nameErrorFor(latest.participants);
         if (latestNameError) {
             setFormErrors({name: latestNameError, profileUrl: null});
             return;
@@ -145,125 +152,63 @@ export default function WichtelnPage() {
             name: newName.trim(),
             profileUrl: newProfileUrl.trim(),
         };
-        const updated = [...latest.participants, participant];
-        setParticipants(updated);
-        setAssignments([]);
-        persist(updated, []);
-        setNewName('');
-        setNewProfileUrl('');
-        setEditingId(null);
-    }, [newName, newProfileUrl, readLatest, persist]);
+        commit([...latest.participants, participant], []);
+        resetForm();
+    };
 
-    const updateParticipant = useCallback(
-        (id: string) => {
-            const latest = readLatest();
-            const nameError =
-                validateName(newName) ??
-                validateUniqueName(
-                    latest.participants.filter((p) => p.id !== id).map((p) => p.name),
-                    newName,
-                );
-            const profileError = validateProfileUrl(newProfileUrl);
-            setFormErrors({name: nameError, profileUrl: profileError});
-            if (nameError || profileError) return;
+    const updateParticipant = (id: string) => {
+        const latest = readLatest();
+        if (!validateForm(latest.participants, id)) return;
 
-            const updated = latest.participants.map((p) =>
-                p.id === id
-                    ? {...p, name: newName.trim(), profileUrl: newProfileUrl.trim()}
-                    : p
-            );
-            setParticipants(updated);
-            persist(updated, latest.assignments);
-            setNewName('');
-            setNewProfileUrl('');
-            setEditingId(null);
-        },
-        [newName, newProfileUrl, readLatest, persist]
-    );
+        const updated = latest.participants.map((p) =>
+            p.id === id
+                ? {...p, name: newName.trim(), profileUrl: newProfileUrl.trim()}
+                : p
+        );
+        commit(updated, latest.assignments);
+        resetForm();
+    };
 
-    const deleteParticipant = useCallback(
-        (id: string) => {
-            const participant = participants.find((p) => p.id === id);
-            const message = assignments.length > 0
-                ? `"${participant?.name ?? 'Teilnehmer'}" löschen? Die bestehenden Zuordnungen werden dabei zurückgesetzt.`
-                : `"${participant?.name ?? 'Teilnehmer'}" löschen?`;
-            if (!confirm(message)) return;
+    const deleteParticipant = (id: string) => {
+        const name = participants.find((p) => p.id === id)?.name ?? 'Teilnehmer';
+        const message = assignments.length > 0
+            ? `"${name}" löschen? Die bestehenden Zuordnungen werden dabei zurückgesetzt.`
+            : `"${name}" löschen?`;
+        if (!confirm(message)) return;
 
-            // The confirm dialog blocks; re-read so a concurrent tab's write survives.
-            const latest = readLatest();
-            const updated = latest.participants.filter((p) => p.id !== id);
-            setParticipants(updated);
-            setAssignments([]);
-            persist(updated, []);
-            if (editingId === id) {
-                setEditingId(null);
-                setNewName('');
-                setNewProfileUrl('');
-                setFormErrors({});
-            }
-        },
-        [participants, assignments, readLatest, persist, editingId]
-    );
+        // The confirm dialog blocks; re-read so a concurrent tab's write survives.
+        commit(readLatest().participants.filter((p) => p.id !== id), []);
+        if (editingId === id) resetForm();
+    };
 
-    const startEdit = useCallback(
-        (participant: Participant) => {
-            setEditingId(participant.id);
-            setNewName(participant.name);
-            setNewProfileUrl(participant.profileUrl);
-            setFormErrors({});
-        },
-        []
-    );
-
-    const cancelEdit = useCallback(() => {
-        setEditingId(null);
-        setNewName('');
-        setNewProfileUrl('');
-        setFormErrors({});
-    }, []);
-
-    const handleShuffle = useCallback(() => {
+    const handleShuffle = () => {
         const latest = readLatest();
         const duplicateError = duplicateNameError(latest.participants.map((p) => p.name));
         if (duplicateError) {
             setError(duplicateError);
             return;
         }
-        clearError();
         if (latest.participants.length < 2) {
             setError('Mindestens 2 Teilnehmer für die Zuordnung erforderlich.');
             return;
         }
-        const result = shuffleAndAssign(latest.participants);
-        setParticipants(latest.participants);
-        setAssignments(result);
-        persist(latest.participants, result);
-    }, [readLatest, persist, clearError]);
+        commit(latest.participants, shuffleAndAssign(latest.participants));
+    };
 
-    const handleExport = useCallback(() => {
-        downloadMarkdown(participants, assignments);
-    }, [participants, assignments]);
-
-    const handleResetAssignments = useCallback(() => {
+    const handleResetAssignments = () => {
         if (!confirm('Zuordnungen zurücksetzen?')) return;
-        const latest = readLatest();
-        setParticipants(latest.participants);
-        setAssignments([]);
-        persist(latest.participants, []);
-    }, [readLatest, persist]);
+        commit(readLatest().participants, []);
+    };
 
-    const handleClearAll = useCallback(() => {
+    const handleClearAll = () => {
         if (!confirm('Alle Daten löschen? Dies kann nicht rückgängig gemacht werden.'))
             return;
         setParticipants([]);
         setAssignments([]);
-        setEditingId(null);
-        setNewName('');
-        setNewProfileUrl('');
-        setFormErrors({});
+        resetForm();
         setError(null);
         removeItem(STORAGE_KEY);
-    }, []);
+    };
 
     const header = (
         <header className={styles.header}>
@@ -289,6 +234,7 @@ export default function WichtelnPage() {
 
     // Duplicate names make the name-based assignment list and export ambiguous.
     const hasDuplicateNames = duplicateNameError(participants.map((p) => p.name)) !== null;
+    const participantMap = new Map(participants.map((p) => [p.id, p]));
 
     return (
         <div className={styles.page}>
@@ -300,7 +246,7 @@ export default function WichtelnPage() {
                     <button
                         type="button"
                         className={styles.errorClose}
-                        onClick={clearError}
+                        onClick={() => setError(null)}
                         aria-label="Schließen"
                     >
                         ×
@@ -364,7 +310,7 @@ export default function WichtelnPage() {
                         {editingId && (
                             <Button
                                 variant="secondary"
-                                onClick={cancelEdit}
+                                onClick={resetForm}
                                 type="button"
                             >
                                 Abbrechen
@@ -403,7 +349,7 @@ export default function WichtelnPage() {
                                     <button
                                         type="button"
                                         className={styles.actionButton}
-                                        onClick={() => startEdit(p)}
+                                        onClick={() => fillForm(p)}
                                         aria-label={`${p.name} bearbeiten`}
                                     >
                                         Bearbeiten
@@ -435,7 +381,7 @@ export default function WichtelnPage() {
                     </Button>
                     <Button
                         variant="secondary"
-                        onClick={handleExport}
+                        onClick={() => downloadMarkdown(participants, assignments)}
                         disabled={assignments.length === 0 || hasDuplicateNames}
                     >
                         Als Markdown exportieren
@@ -470,36 +416,32 @@ export default function WichtelnPage() {
                         Teilnehmer eine eigene Datei herunter, um die Zuordnung geheim zu halten.
                     </p>
                     <ul className={styles.assignmentList}>
-                        {(() => {
-                            const participantMap = new Map(participants.map((p) => [p.id, p]));
-                            return assignments.map((a) => {
-                                const giver = participantMap.get(a.giverId);
-                                const receiver = participantMap.get(a.receiverId);
-                                if (!giver || !receiver) return null;
-                                return (
-                                    <li key={a.giverId} className={styles.assignmentItem}>
-                                        <span className={styles.assignmentGiver}>
-                                            {giver.name}
-                                        </span>
-                                        <span className={styles.assignmentArrow}>→</span>
-                                        <span className={styles.assignmentReceiver}>
-                                            {receiver.name}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            className={styles.actionButton}
-                                            onClick={() =>
-                                                downloadMarkdownForGiver(participants, assignments, a.giverId)
-                                            }
-                                            aria-label={`Eigene Datei für ${giver.name} herunterladen`}
-                                            disabled={hasDuplicateNames}
-                                        >
-                                            Eigene Datei
-                                        </button>
-                                    </li>
-                                );
-                            });
-                        })()}
+                        {assignments.map((a) => {
+                            const giver = participantMap.get(a.giverId);
+                            const receiver = participantMap.get(a.receiverId);
+                            if (!giver || !receiver) return null;
+                            return (
+                                <li key={a.giverId} className={styles.assignmentItem}>
+                                    <span className={styles.assignmentGiver}>
+                                        {giver.name}
+                                    </span>
+                                    <span className={styles.assignmentArrow}>→</span>
+                                    <span className={styles.assignmentReceiver}>
+                                        {receiver.name}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className={styles.actionButton}
+                                        onClick={() =>
+                                            downloadMarkdownForGiver(participants, assignments, a.giverId)
+                                        }
+                                        aria-label={`Eigene Datei für ${giver.name} herunterladen`}
+                                    >
+                                        Eigene Datei
+                                    </button>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </section>
             )}

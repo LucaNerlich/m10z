@@ -1,52 +1,36 @@
 // @vitest-environment jsdom
 import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 let pathname = '/a';
 
 vi.mock('next/navigation', () => ({usePathname: () => pathname}));
 
+import {container, render, setupRender} from '@/src/test/render';
 import {ScrollRestoration} from './ScrollRestoration';
 
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
-
-let container: HTMLDivElement;
-let root: Root;
 let scrollTo: ReturnType<typeof vi.fn>;
 
-beforeEach(() => {
-    pathname = '/a';
-    window.history.replaceState({}, '', '/a');
-
-    scrollTo = vi.fn();
-    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
-    // Run the rAF callback synchronously so assertions do not need to wait.
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-        callback(0);
-        return 0;
-    });
-
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-    vi.unstubAllGlobals();
+setupRender({
+    before: () => {
+        pathname = '/a';
+        window.history.replaceState({}, '', '/a');
+        scrollTo = vi.fn();
+        window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+        // Run the rAF callback synchronously so assertions do not need to wait.
+        vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+            callback(0);
+            return 0;
+        });
+    },
+    after: () => vi.unstubAllGlobals(),
 });
 
 /** Simulate a route change to `next` (URL and hook value move together). */
 async function navigateTo(next: string): Promise<void> {
     pathname = next;
     window.history.replaceState({}, '', next);
-    await act(async () => {
-        root.render(<ScrollRestoration />);
-    });
+    await render(<ScrollRestoration />);
 }
 
 /** Simulate a browser back/forward to `url`. */

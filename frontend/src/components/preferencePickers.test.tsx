@@ -1,41 +1,27 @@
 // @vitest-environment jsdom
 import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
+import {container, render, setupRender} from '@/src/test/render';
 import FontPicker from './FontPicker';
 import ThemeSelector from './ThemeSelector';
 
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
-
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    // jsdom does not implement matchMedia; ThemeSelector and applyTheme use it.
-    window.matchMedia = ((query: string) => ({
-        matches: false,
-        media: query,
-        onchange: null,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-        dispatchEvent: () => false,
-    })) as unknown as typeof window.matchMedia;
-
-    window.localStorage.clear();
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-    vi.restoreAllMocks();
+setupRender({
+    before: () => {
+        // jsdom does not implement matchMedia; ThemeSelector and applyTheme use it.
+        window.matchMedia = ((query: string) => ({
+            matches: false,
+            media: query,
+            onchange: null,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            addListener: () => {},
+            removeListener: () => {},
+            dispatchEvent: () => false,
+        })) as unknown as typeof window.matchMedia;
+        window.localStorage.clear();
+    },
+    after: () => vi.restoreAllMocks(),
 });
 
 function selectElement(): HTMLSelectElement {
@@ -53,9 +39,7 @@ async function choose(value: string): Promise<void> {
 
 describe('ThemeSelector', () => {
     test('renders the theme list and persists a selection', async () => {
-        await act(async () => {
-            root.render(<ThemeSelector />);
-        });
+        await render(<ThemeSelector />);
 
         const options = Array.from(selectElement().options).map((option) => option.value);
         expect(options).toEqual(['system', 'light', 'dark', 'night', 'paper', 'hacker', 'rainbow', 'oled']);
@@ -69,9 +53,7 @@ describe('ThemeSelector', () => {
 
 describe('FontPicker', () => {
     test('renders the font list and persists a selection', async () => {
-        await act(async () => {
-            root.render(<FontPicker />);
-        });
+        await render(<FontPicker />);
 
         expect(selectElement().value).toBe('poppins');
 
@@ -92,9 +74,7 @@ describe('FontPicker', () => {
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
         try {
-            await act(async () => {
-                root.render(<FontPicker />);
-            });
+            await render(<FontPicker />);
             expect(selectElement().value).toBe('poppins');
 
             await choose('neon');
@@ -110,9 +90,7 @@ describe('FontPicker', () => {
         });
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-        await act(async () => {
-            root.render(<FontPicker />);
-        });
+        await render(<FontPicker />);
         await choose('xenon');
 
         // The picker still reflects the choice rather than throwing or reverting.

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import {act} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 const {renderMock, initializeMock} = vi.hoisted(() => ({
     renderMock: vi.fn(),
@@ -11,27 +10,12 @@ const {renderMock, initializeMock} = vi.hoisted(() => ({
 vi.mock('mermaid', () => ({default: {initialize: initializeMock, render: renderMock}}));
 vi.mock('@/src/lib/analytics/umami', () => ({umamiEventId: (parts: string[]) => parts.join(':')}));
 
+import {container, render, setupRender} from '@/src/test/render';
 import {Mermaid} from './Mermaid';
 
 // React 19 warns unless it knows the test environment drives `act`.
-(globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-    renderMock.mockReset();
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-});
-
-afterEach(async () => {
-    await act(async () => {
-        root.unmount();
-    });
-    container.remove();
-});
+setupRender({before: () => renderMock.mockReset()});
 
 function pendingResolvers() {
     const resolvers: Array<(value: {svg: string}) => void> = [];
@@ -43,15 +27,11 @@ describe('Mermaid', () => {
     test('a superseded render does not overwrite the newer diagram', async () => {
         const resolvers = pendingResolvers();
 
-        await act(async () => {
-            root.render(<Mermaid chart='graph A' />);
-        });
+        await render(<Mermaid chart='graph A' />);
         expect(renderMock).toHaveBeenCalledTimes(1);
 
         // The chart prop changes while run 1 is still in flight.
-        await act(async () => {
-            root.render(<Mermaid chart='graph B' />);
-        });
+        await render(<Mermaid chart='graph B' />);
         expect(renderMock).toHaveBeenCalledTimes(2);
 
         // The newer run resolves first, then the stale one lands.
@@ -69,9 +49,7 @@ describe('Mermaid', () => {
     test('renders a single diagram when nothing supersedes it', async () => {
         renderMock.mockResolvedValue({svg: '<svg id="only"></svg>'});
 
-        await act(async () => {
-            root.render(<Mermaid chart='graph A' />);
-        });
+        await render(<Mermaid chart='graph A' />);
 
         expect(renderMock).toHaveBeenCalledTimes(1);
         expect(container.innerHTML).toContain('id="only"');
@@ -85,9 +63,7 @@ describe('Mermaid', () => {
             svg: '<svg id="sized" width="100%" style="max-width: 480px" viewBox="0 0 400 200"><g/></svg>',
         });
 
-        await act(async () => {
-            root.render(<Mermaid chart='graph A' />);
-        });
+        await render(<Mermaid chart='graph A' />);
 
         const href = container.querySelector('a')?.getAttribute('href') ?? '';
         const decoded = decodeURIComponent(href);
@@ -110,9 +86,7 @@ describe('Mermaid', () => {
             svg: '<svg id="bare" width="100%" style="max-width: 100%" viewBox="0 0 300 150"><g/></svg>',
         });
 
-        await act(async () => {
-            root.render(<Mermaid chart='graph B' />);
-        });
+        await render(<Mermaid chart='graph B' />);
 
         const href = container.querySelector('a')?.getAttribute('href') ?? '';
         expect(decodeURIComponent(href)).toContain('width="300"');
@@ -128,12 +102,8 @@ describe('Mermaid', () => {
                 }),
         );
 
-        await act(async () => {
-            root.render(<Mermaid chart='graph A' />);
-        });
-        await act(async () => {
-            root.render(<Mermaid chart='graph B' />);
-        });
+        await render(<Mermaid chart='graph A' />);
+        await render(<Mermaid chart='graph B' />);
 
         await act(async () => {
             resolvers[1]!.resolve({svg: '<svg id="B"></svg>'});
@@ -151,14 +121,10 @@ describe('Mermaid', () => {
         renderMock.mockRejectedValueOnce(new Error('bad chart'));
         renderMock.mockResolvedValueOnce({svg: '<svg id="good"></svg>'});
 
-        await act(async () => {
-            root.render(<Mermaid chart='graph bad' />);
-        });
+        await render(<Mermaid chart='graph bad' />);
         expect(container.innerHTML).toContain('Failed to render');
 
-        await act(async () => {
-            root.render(<Mermaid chart='graph good' />);
-        });
+        await render(<Mermaid chart='graph good' />);
 
         expect(renderMock).toHaveBeenCalledTimes(2);
         expect(container.innerHTML).toContain('id="good"');
@@ -168,9 +134,7 @@ describe('Mermaid', () => {
     test('the error state contributes no Fancybox slide', async () => {
         renderMock.mockRejectedValueOnce(new Error('bad chart'));
 
-        await act(async () => {
-            root.render(<Mermaid chart='graph bad' />);
-        });
+        await render(<Mermaid chart='graph bad' />);
 
         expect(container.innerHTML).toContain('Failed to render');
         expect(container.querySelector('[data-fancybox]')).toBeNull();

@@ -1,16 +1,13 @@
 import {type Metadata} from 'next';
-import {notFound} from 'next/navigation';
 
-import {transientPageFallback} from '@/src/lib/transientPageFallback';
+import {loadRelatedContent, loadSlugPage} from '@/src/lib/slugPage';
 import {getEffectiveDate} from '@/src/lib/effectiveDate';
-import {fetchArticleBySlug, fetchRelatedArticles, fetchRelatedPodcasts} from '@/src/lib/strapiContent';
-import {validateSlugSafe} from '@/src/lib/security/slugValidation';
+import {fetchArticleBySlug} from '@/src/lib/strapiContent';
 import {buildContentSlugMetadata} from '@/src/lib/metadata/contentSlugMetadata';
 import {deriveContentDescription} from '@/src/lib/metadata/excerpt';
 import {formatIso8601Date} from '@/src/lib/jsonld/helpers';
 import {ArticleDetail} from '@/src/components/ArticleDetail';
 import {RelatedContent} from '@/src/components/RelatedContent';
-import {getErrorMessage, isNotFoundError, isTimeoutOrSocketError} from '@/src/lib/errors';
 import {fetchPublishedSlugs} from '@/src/lib/publishedSlugs';
 import {type SlugPageParams} from '@/src/lib/params';
 import {typeTag} from '@/src/lib/shared/contracts/strapi-contract/tags';
@@ -39,7 +36,6 @@ export async function generateMetadata({params}: SlugPageParams): Promise<Metada
         getTitle: (article) => article.title,
         getDescription: (article) => deriveContentDescription(article.description, article.content),
         ogType: 'article',
-        getMediaSource: (article) => article,
         getAuthors: (article) => article.authors?.map((a) => a.title).filter(Boolean) as string[] | undefined,
         getOpenGraphExtras: (article) => ({
             publishedTime: formatIso8601Date(getEffectiveDate(article)),
@@ -57,46 +53,13 @@ export async function generateMetadata({params}: SlugPageParams): Promise<Metada
  * @returns The React element that renders the article detail view, or triggers a 404 response.
  */
 export default async function ArticleDetailPage({params}: SlugPageParams) {
-    const {slug: rawSlug} = await params;
-    const slug = validateSlugSafe(rawSlug);
-    if (!slug) notFound();
-
-    const article = await fetchArticleBySlug(slug).catch((error: unknown) => {
-        if (isNotFoundError(error)) {
-            return null;
-        }
-        const errorMessage = getErrorMessage(error);
-        if (isTimeoutOrSocketError(error)) {
-            console.error(`Socket/timeout error fetching article for slug "${slug}":`, errorMessage);
-        } else {
-            console.error(`Error fetching article for slug "${slug}":`, errorMessage);
-        }
-        // Transient failure, not a genuine absence: the shared policy rethrows at
-        // runtime so ISR keeps the last good page, and returns null during
-        // `next build` where a throw would abort the build.
-        return transientPageFallback(error, () => null);
-    });
-
-    if (!article) notFound();
-
-    const categorySlugs = article.categories?.map((c) => c.slug).filter(Boolean) as string[] ?? [];
-    // Related content is optional enrichment: a failure here must not take the
-    // whole article page down, but it must stay observable.
-    const [relatedArticles, relatedPodcasts] = await Promise.all([
-        fetchRelatedArticles(categorySlugs, slug).catch((error: unknown) => {
-            console.error(`Failed to fetch related articles for slug "${slug}":`, getErrorMessage(error));
-            return [];
-        }),
-        fetchRelatedPodcasts(categorySlugs, slug).catch((error: unknown) => {
-            console.error(`Failed to fetch related podcasts for slug "${slug}":`, getErrorMessage(error));
-            return [];
-        }),
-    ]);
+    const {slug, data: article} = await loadSlugPage(params, 'article', fetchArticleBySlug, true);
+    const related = await loadRelatedContent(slug, article.categories);
 
     return (
         <>
             <ArticleDetail slug={slug} article={article} />
-            <RelatedContent articles={relatedArticles} podcasts={relatedPodcasts} />
+            <RelatedContent {...related} />
         </>
     );
 }

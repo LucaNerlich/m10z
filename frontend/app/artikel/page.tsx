@@ -1,9 +1,11 @@
 import {type Metadata} from 'next';
 import {Suspense} from 'react';
 
-import {ArticleListPage} from '@/src/components/ArticleListPage';
+import {ArticleCard} from '@/src/components/ArticleCard';
+import {ContentListPage} from '@/src/components/ContentListPage';
 import {ContentListSkeleton} from '@/src/components/ContentListSkeleton';
 import {parsePageParam, type PageSearchParams} from '@/src/lib/params';
+import {fetchArticlesPage} from '@/src/lib/strapiContent';
 import {buildStaticListMetadata} from '@/src/lib/metadata/staticListMetadata';
 
 export async function generateMetadata({
@@ -25,7 +27,7 @@ export async function generateMetadata({
 /**
  * Renders the article listing page for the /artikel route.
  *
- * Wraps the ArticleListPage component in a Suspense boundary and provides a skeleton fallback.
+ * Wraps the ContentListPage component in a Suspense boundary and provides a skeleton fallback.
  *
  * @returns The JSX element that displays the article list page.
  */
@@ -36,7 +38,15 @@ export default function ArticlePage({
 }) {
     return (
         <Suspense fallback={<ContentListSkeleton title="Artikel" />}>
-            <ArticleListPage searchParams={searchParams} />
+            <ContentListPage
+                title="Artikel"
+                basePath="/artikel"
+                searchParams={searchParams}
+                fetchPage={fetchArticlesPage}
+                renderCard={(article) => (
+                    <ArticleCard key={article.slug} article={article} showAuthors={true} showCategories={true} />
+                )}
+            />
         </Suspense>
     );
 }

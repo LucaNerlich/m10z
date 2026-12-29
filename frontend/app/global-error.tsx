@@ -1,10 +1,6 @@
 'use client';
 
-import {useEffect, useState} from 'react';
-
-import {trackClientError} from '@/src/lib/analytics/clientErrorTracking';
-import {isStaleChunkError} from '@/src/lib/errors';
-import {reloadForStaleChunk} from '@/src/lib/staleChunkReload';
+import {useStaleChunkRecovery} from '@/src/hooks/useStaleChunkRecovery';
 
 /**
  * Catches errors thrown by the root layout itself (fonts, JSON-LD, imports).
@@ -17,19 +13,10 @@ export default function GlobalError({
     error: Error & {digest?: string};
     reset: () => void;
 }) {
-    const staleChunk = isStaleChunkError(error);
-    const [reloadBlocked, setReloadBlocked] = useState(false);
-
-    useEffect(() => {
-        // A stale chunk cannot be fixed by reset(); only a full reload against
-        // the current deployment recovers (guarded against reload loops).
-        const reloaded = staleChunk ? reloadForStaleChunk() : false;
-        trackClientError(error, {source: 'global-error', reloaded, staleChunk});
-        if (staleChunk && !reloaded) setReloadBlocked(true);
-    }, [error, staleChunk]);
+    const recovering = useStaleChunkRecovery(error, 'global-error');
 
     // Avoid flashing the error UI while the recovery reload is pending.
-    if (staleChunk && !reloadBlocked) {
+    if (recovering) {
         return (
             <html lang="de">
             <body style={{margin: 0, background: '#111'}} aria-busy="true" />
