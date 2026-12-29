@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.4] - 2026-12-29
+
+### Fixed
+- Word counting ignores longer (4+ backtick) and unclosed fenced code blocks.
+
+### Changed
+- Reduced backend and shared-tooling duplication across middleware, crons, the search-index builder, caption script, MCP transport, load tests, and tests.
+- Removed unused `form-data`, `node-fetch`, `dotenv`, and `@strapi/utils` dependencies; scripts use Node's built-in `.env` loader.
+- Database configuration now targets PostgreSQL only.
+
 ## [2.1.3] - 2026-12-25
 
 ### Changed
