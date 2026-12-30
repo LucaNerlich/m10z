@@ -23,7 +23,7 @@
         "@strapi/provider-email-mailgun": "^5.67.0",
         "@strapi/strapi": "^5.67.0",
         "markdown-to-txt": "^2.0.1",
-        "music-metadata": "^13.6.2",
+        "music-metadata": "^13.9.1",
         "pg": "~8.16.3",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
