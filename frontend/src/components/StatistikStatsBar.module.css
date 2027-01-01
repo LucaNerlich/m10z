@@ -3,7 +3,7 @@
     flex-wrap: wrap;
     gap: 1px;
     margin: 0;
-    border: 1px solid var(--color-border);
+    border: var(--hairline);
     border-radius: var(--border-radius);
     /* Gap shows through as 1px dividers between cells. */
     background: var(--color-border);
@@ -14,11 +14,11 @@
     position: relative;
     flex: 1 1 170px;
     min-width: 0;
-    padding: 16px 18px;
+    padding: var(--tile-inset);
     display: flex;
     flex-direction: column-reverse;
     justify-content: flex-end;
-    gap: 4px;
+    gap: var(--space-1);
     background: var(--color-surface);
 }
 
@@ -32,7 +32,7 @@
     content: '';
     position: absolute;
     inset: 0 auto 0 0;
-    width: 3px;
+    width: 4px;
     background: var(--statistik-primary);
 }
 
@@ -42,26 +42,25 @@
 
 .value {
     margin: 0;
-    font-size: 1.7rem;
-    font-weight: 700;
-    line-height: 1.1;
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
     color: var(--color-text);
     font-variant-numeric: tabular-nums;
 }
 
 .label {
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
-    font-weight: 500;
+    font-weight: var(--weight-semibold);
 }
 
 @media (max-width: 640px) {
     .stat {
         flex-basis: 140px;
-        padding: 12px 14px;
     }
 
     .value {
-        font-size: 1.4rem;
+        font-size: var(--text-lg);
     }
 }

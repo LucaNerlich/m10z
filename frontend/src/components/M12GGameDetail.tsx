@@ -43,7 +43,7 @@ export function M12GGameDetail({game}: M12GGameDetailProps) {
                         <div key={entry.month} className={styles.row}>
                             <span className={styles.monthLabel}>
                                 {entry.isWinner ? (
-                                    <CrownSimpleIcon size={16} weight="fill" className={styles.crown}
+                                    <CrownSimpleIcon size={16} className={styles.crown}
                                                      aria-label="Sieger" />
                                 ) : null}
                                 {entry.forumThreadUrl ? (

@@ -44,8 +44,8 @@ export function ArticleCard({
             ctaLabel="Weiterlesen"
             meta={readingTime ? (
                 <span className={cardStyles.readingTime}>
-                    <BookIcon size={14} aria-hidden='true' />
-                    &nbsp;{readingTime}
+                    <BookIcon size={16} aria-hidden='true' />
+                    {readingTime}
                 </span>
             ) : null}
             showAuthors={showAuthors}

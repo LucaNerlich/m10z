@@ -33,9 +33,7 @@ export default async function CategoriesPage() {
                 <h1>Kategorien</h1>
                 <Card variant="empty">
                     <p>Fehler beim Laden der Kategorien.</p>
-                    <Link href="/kategorien" style={{marginTop: '1rem', padding: '0.5rem 1rem', display: 'inline-block'}}>
-                        Erneut versuchen
-                    </Link>
+                    <Link href="/kategorien">Erneut versuchen</Link>
                 </Card>
             </section>
         ));

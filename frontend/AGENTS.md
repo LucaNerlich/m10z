@@ -31,6 +31,17 @@ Always run `pnpm run test:run`, `npx tsc --noEmit`, and `pnpm run build` to veri
 - JSX closing bracket on same line as last prop (`bracketSameLine: true`)
 - Arrow parens always: `(x) =>` not `x =>`
 
+### Design Tokens & Roles
+
+`src/styles/variables.css` holds the spacing, inset, border, radius and motion
+tokens. Roles: `--page-inset` (layout and overlay gutters), `--panel-inset`
+(large panels), `--tile-inset` (cards), `--row-inset` (list/table rows),
+`--gap-inline` / `--gap-cluster` / `--gap-section`, and `--hairline` /
+`--hairline-dashed` for default 1px borders. `--border-radius` is the shared
+control/tile radius; `--radius-xs/sm/lg/full` cover nested and overlay
+elements. Use role tokens where the pattern repeats and raw `--space-*` only
+for local one-offs.
+
 ### TypeScript
 
 - `strict: true` — all strict checks are enforced.

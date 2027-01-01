@@ -45,7 +45,7 @@ function buildRecordCards({records, streaks}: M12GOverview): StatistikRecordCard
     if (records.busiestMonth) {
         cards.push({
             key: 'busiest',
-            icon: <FireIcon weight='duotone' />,
+            icon: <FireIcon size={24} />,
             label: 'Meiste Stimmen',
             value: formatMonthLong(records.busiestMonth.month),
             detail: formatVotes(records.busiestMonth.totalVotes),
@@ -55,7 +55,7 @@ function buildRecordCards({records, streaks}: M12GOverview): StatistikRecordCard
         const {month, margin, winnerCount} = records.closestRace;
         cards.push({
             key: 'closest',
-            icon: <ScalesIcon weight='duotone' />,
+            icon: <ScalesIcon size={24} />,
             label: 'Knappstes Rennen',
             value: formatMonthLong(month),
             detail: margin === 0 ? `Gleichstand zwischen ${winnerCount} Spielen` : `${formatVotes(margin)} Vorsprung`,
@@ -64,7 +64,7 @@ function buildRecordCards({records, streaks}: M12GOverview): StatistikRecordCard
     if (records.strongestWin) {
         cards.push({
             key: 'strongest',
-            icon: <TrophyIcon weight='duotone' />,
+            icon: <TrophyIcon size={24} />,
             label: 'Deutlichster Sieg',
             value: <GameLink slug={records.strongestWin.slug} name={records.strongestWin.gameName} />,
             detail: `${formatVotes(records.strongestWin.votes)} im ${formatMonthLong(records.strongestWin.month)}`,
@@ -73,7 +73,7 @@ function buildRecordCards({records, streaks}: M12GOverview): StatistikRecordCard
     if (records.mostWins) {
         cards.push({
             key: 'mostWins',
-            icon: <CrownIcon weight='duotone' />,
+            icon: <CrownIcon size={24} />,
             label: 'Rekordsieger',
             value: <GameLink slug={records.mostWins.slug} name={records.mostWins.name} />,
             detail: `${records.mostWins.wins}× gewonnen`,
@@ -82,7 +82,7 @@ function buildRecordCards({records, streaks}: M12GOverview): StatistikRecordCard
     if (streaks.win) {
         cards.push({
             key: 'streak',
-            icon: <FlameIcon weight='duotone' />,
+            icon: <FlameIcon size={24} />,
             label: 'Längste Siegesserie',
             value: <GameLink slug={streaks.win.slug} name={streaks.win.name} />,
             detail: `${streaks.win.length} Monate in Folge`,

@@ -1,14 +1,14 @@
 .cardBody {
-    padding: 16px;
+    padding: var(--tile-inset);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--gap-cluster);
 }
 
 .metaRow {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--gap-cluster);
     flex-wrap: wrap;
 }
 
@@ -19,5 +19,5 @@
 
 .descriptionBar {
     width: 100%;
-    height: 14px;
+    height: 12px;
 }

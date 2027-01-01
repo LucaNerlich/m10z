@@ -1,9 +1,9 @@
 .link {
     display: block;
-    margin: 2rem 0;
+    margin: var(--space-8) 0;
     cursor: pointer;
     text-decoration: none;
-    transition: opacity 0.2s ease;
+    transition: opacity var(--duration-base) var(--ease-out);
 }
 
 .link:hover {
@@ -11,14 +11,13 @@
 }
 
 .link:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
     border-radius: var(--border-radius);
 }
 
 .container {
-    padding: 1.5rem;
+    padding: var(--panel-inset);
     background: var(--color-surface);
+    border: var(--hairline);
     border-radius: var(--border-radius);
     overflow-x: auto;
     overflow-y: hidden;
@@ -35,48 +34,47 @@
 
 .hint {
     display: block;
-    margin-top: 0.5rem;
-    padding: 0.5rem;
+    margin-top: var(--space-2);
+    padding: var(--space-2);
     text-align: center;
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
     font-style: italic;
 }
 
 .error {
-    margin: 2rem 0;
-    padding: 1rem;
+    margin: var(--space-8) 0;
+    padding: var(--space-4);
     background: var(--color-surface-strong);
-    border: 1px solid var(--color-border);
+    border: var(--hairline);
     border-radius: var(--border-radius);
     color: var(--color-text);
 }
 
 .error p {
-    margin: 0 0 0.5rem 0;
-    font-weight: 600;
+    margin: 0 0 var(--space-2);
+    font-weight: var(--weight-semibold);
     color: var(--color-primary-strong);
 }
 
 .error details {
-    margin-top: 0.5rem;
+    margin-top: var(--space-2);
 }
 
 .error summary {
     cursor: pointer;
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
 }
 
 .source {
-    margin-top: 0.5rem;
-    padding: 0.75rem;
+    margin-top: var(--space-2);
+    padding: var(--space-3);
     background: var(--color-background);
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    font-size: 0.85rem;
+    border: var(--hairline);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
     overflow-x: auto;
     white-space: pre;
     color: var(--color-text);
 }
-

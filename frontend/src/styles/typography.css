@@ -16,13 +16,13 @@ html {
 
 body {
     font-family: var(--font-family), system-ui;
-    font-size: 16px;
+    font-size: var(--text-base);
     -webkit-hyphens: auto;
     -ms-hyphens: auto;
     hyphens: auto;
     hyphenate-limit-chars: 6 3 2;
     hyphenate-limit-lines: 2;
-    line-height: 1.6;
+    line-height: var(--leading-relaxed);
 }
 
 h1, h2, h3, h4, h5, h6 {

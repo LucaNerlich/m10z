@@ -1,31 +1,28 @@
 .rangeNav {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin: 0 0 8px;
+    gap: var(--gap-inline);
+    margin: 0 0 var(--space-2);
 }
 
 .rangeLink {
     display: inline-flex;
     align-items: center;
-    padding: 6px 14px;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    font-size: 0.9rem;
-    font-weight: 600;
+    padding: var(--space-2) var(--space-4);
+    border: var(--hairline);
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
     color: var(--color-text);
     text-decoration: none;
-    transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+    transition: border-color var(--duration-fast) var(--ease-out),
+        color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out);
 }
 
 .rangeLink:hover {
     border-color: var(--color-primary);
     color: var(--color-primary);
-}
-
-.rangeLink:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
 }
 
 .rangeLinkActive {
@@ -36,12 +33,12 @@
 
 .meta {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
 }
 
 .empty {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
 }

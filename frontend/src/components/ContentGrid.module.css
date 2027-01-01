@@ -1,7 +1,7 @@
 .grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: var(--gap-section);
     align-items: stretch;
 }
 
@@ -10,15 +10,15 @@
 }
 
 .gapCompact {
-    gap: 12px;
+    gap: var(--gap-cluster);
 }
 
 .gapComfortable {
-    gap: 20px;
+    gap: var(--gap-section);
 }
 
 .gapSpacious {
-    gap: 32px;
+    gap: var(--space-8);
 }
 
 .mobileTwo {
@@ -36,4 +36,3 @@
         grid-template-columns: repeat(3, 1fr);
     }
 }
-

@@ -41,8 +41,8 @@ export function PodcastCard({
             ctaLabel="Anhören"
             meta={podcast.duration ? (
                 <span className={cardStyles.duration}>
-                    <MusicNoteIcon size={14} aria-hidden='true' />
-                    &nbsp;{formatDuration(podcast.duration)}
+                    <MusicNoteIcon size={16} aria-hidden='true' />
+                    {formatDuration(podcast.duration)}
                 </span>
             ) : null}
             showAuthors={showAuthors}

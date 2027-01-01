@@ -80,9 +80,7 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
             <div className={styles.page}>
                 <Card variant="empty" className={styles.statePanel}>
                     <p>Fehler beim Laden der Inhalte.</p>
-                    <Link href="/" style={{marginTop: '1rem', padding: '0.5rem 1rem', display: 'inline-block'}}>
-                        Erneut versuchen
-                    </Link>
+                    <Link href="/">Erneut versuchen</Link>
                 </Card>
             </div>
         );
@@ -126,8 +124,8 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
                                     <div className={styles.tocMetadata}>
                                         <Tag
                                             className={styles.tocTag}
-                                            icon={item.type === 'article' ? <BookIcon size={14} aria-hidden='true' /> :
-                                                <MusicNoteIcon aria-hidden="true" size={14} />}
+                                            icon={item.type === 'article' ? <BookIcon size={16} aria-hidden='true' /> :
+                                                <MusicNoteIcon aria-hidden="true" size={16} />}
                                         >
                                             {item.type === 'article' ? 'Artikel' : 'Podcast'}
                                         </Tag>
@@ -168,21 +166,21 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
                                 <div className={styles.metaRow}>
                                     <Tag
                                         className={styles.metaTag}
-                                        icon={item.type === 'article' ? <BookIcon size={14} aria-hidden='true' /> :
-                                            <MusicNoteIcon aria-hidden="true" size={14} />}
+                                        icon={item.type === 'article' ? <BookIcon size={16} aria-hidden='true' /> :
+                                            <MusicNoteIcon aria-hidden="true" size={16} />}
                                     >
                                         {item.type === 'article' ? 'Artikel' : 'Podcast'}
                                     </Tag>
                                     {item.type === 'article' && item.wordCount != null ? (
                                         <span className={styles.readingTime}>
-                                            <BookIcon size={14} aria-hidden='true' />
-                                            &nbsp;{calculateReadingTimeCompact(item.wordCount)}
+                                            <BookIcon size={16} aria-hidden='true' />
+                                            {calculateReadingTimeCompact(item.wordCount)}
                                         </span>
                                     ) : null}
                                     {item.type === 'podcast' && item.duration != null ? (
                                         <span className={styles.readingTime}>
-                                            <MusicNoteIcon size={14} aria-hidden='true' />
-                                            &nbsp;{formatDuration(item.duration)}
+                                            <MusicNoteIcon size={16} aria-hidden='true' />
+                                            {formatDuration(item.duration)}
                                         </span>
                                     ) : null}
                                     <time className={styles.date}>{formatDateShort(item.publishedAt)}</time>

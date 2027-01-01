@@ -16,17 +16,9 @@
     object-fit: cover;
 }
 
-@media (min-width: 641px) {
-    .image {
-        max-width: 800px;
-        margin: 0 auto;
-    }
-}
-
 @media (max-width: 640px) {
     .container {
-        margin-bottom: 1rem;
+        margin-bottom: var(--space-4);
         max-width: 100%;
     }
 }
-

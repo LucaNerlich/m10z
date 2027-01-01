@@ -88,7 +88,7 @@ export function M12GMonthCard({month}: M12GMonthCardProps) {
                         target="_blank"
                         rel="noreferrer noopener"
                     >
-                        <ChatsCircleIcon size={18} weight="regular" />
+                        <ChatsCircleIcon size={16} />
                         Forum-Thread<span className='visually-hidden'> (öffnet in neuem Fenster)</span>
                     </a>
                 </footer>

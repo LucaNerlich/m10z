@@ -38,11 +38,11 @@ export function ContentMetadata({
                 <CategoryList categories={categories} />
             ) : null}
             {readingTime ? (
-                <span className={styles.readingTime}><BookIcon aria-hidden="true" />&nbsp;{readingTime}</span>
+                <span className={styles.readingTime}><BookIcon size={16} aria-hidden="true" />{readingTime}</span>
             ) : null}
             {duration ? (
                 <time dateTime={formatIso8601Duration(duration)} className={styles.duration}>
-                    <MusicNoteIcon aria-hidden="true" />&nbsp;{formatDuration(duration)}
+                    <MusicNoteIcon size={16} aria-hidden="true" />{formatDuration(duration)}
                 </time>
             ) : null}
             {publishedDate ? (

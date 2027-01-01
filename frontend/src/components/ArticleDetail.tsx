@@ -59,7 +59,7 @@ export function ArticleDetail({slug, article: initialArticle}: ArticleDetailProp
             />
 
             <ContentHeroImage media={optimizedMedia} fallbackAlt={article.title} />
-            <section className={styles.header}>
+            <section>
                 <ContentMetadata
                     publishedDate={published}
                     readingTime={readingTime}

@@ -85,7 +85,7 @@ export function PodcastDetail({slug, podcast: initialPodcast}: PodcastDetailProp
             />
 
             <ContentHeroImage media={optimizedMedia} fallbackAlt={podcast.title} />
-            <section className={styles.header}>
+            <section>
                 <ContentMetadata
                     publishedDate={published}
                     duration={podcast.duration}

@@ -1,26 +1,7 @@
-.header {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-bottom: 24px;
-    margin-top: 24px;
-}
-
-.title {
-    font-size: 28px;
-    line-height: 1.2;
-    margin: 0;
-}
-
-.subtitle {
-    color: var(--color-text-muted);
-    margin: 0;
-}
-
 .page {
     display: grid;
     grid-template-columns: minmax(240px, 320px) 1fr;
-    gap: 20px;
+    gap: var(--gap-section);
     align-items: start;
 }
 
@@ -36,17 +17,16 @@
 
 .toc {
     position: sticky;
-    top: calc(var(--header-height) + 1rem);
+    top: calc(var(--header-height) + var(--space-4));
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    border: var(--hairline);
     border-radius: var(--border-radius);
-    padding: 16px;
-    box-shadow: var(--shadow-soft);
+    padding: var(--tile-inset);
 }
 
 .tocTitle {
-    margin: 0 0 8px;
-    font-size: 20px;
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-lg);
 }
 
 .tocList {
@@ -55,7 +35,7 @@
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-2);
 }
 
 .tocEntry {
@@ -65,46 +45,52 @@
 .tocLink {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
     color: inherit;
+}
+
+.tocLink:hover .tocLabel {
+    color: var(--color-primary);
 }
 
 .tocMetadata {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--gap-inline);
 }
 
 .tocTag {
     flex-shrink: 0;
-    font-size: 12px;
-    padding: 1px 6px;
-    font-weight: 500;
     white-space: nowrap;
 }
 
 .tocDate {
     color: var(--color-text-muted);
-    font-size: 11px;
+    font-size: var(--text-xs);
     white-space: nowrap;
 }
 
 .tocLabel {
     margin: 0;
-    font-weight: 600;
-    font-size: 14px;
-    line-height: 1.4;
+    font-weight: var(--weight-semibold);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    transition: color var(--duration-fast) var(--ease-out);
 }
 
 .feed {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--gap-section);
+}
+
+.feed > nav {
+    margin-top: 0;
 }
 
 .contentCard {
-    gap: 16px;
+    gap: var(--space-4);
     grid-template-columns: 1fr minmax(240px, 280px);
 }
 
@@ -129,14 +115,10 @@
 }
 
 .cardBody {
-    padding: 16px;
+    padding: var(--tile-inset);
     display: flex;
     flex-direction: column;
-    gap: 10px;
-
-    @media (max-width: 767px) {
-        padding: 4px 16px;
-    }
+    gap: var(--gap-cluster);
 }
 
 @media (min-width: 1081px) {
@@ -157,7 +139,6 @@
 }
 
 .mediaLink:focus-visible {
-    outline: 2px solid var(--color-primary);
     outline-offset: -2px;
 }
 
@@ -181,41 +162,56 @@
 .metaRow {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--gap-inline);
     flex-wrap: wrap;
     justify-content: space-between;
 }
 
 .metaTag {
-    padding: 4px 10px;
+    flex-shrink: 0;
 }
 
 .date {
     color: var(--color-text-muted);
-    font-size: 13px;
+    font-size: var(--text-sm);
 }
 
 .readingTime {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-1);
     color: var(--color-text-muted);
-    font-size: 13px;
+    font-size: var(--text-sm);
     white-space: nowrap;
 }
 
 .cardTitle {
     margin: 0;
-    font-size: 20px;
-    line-height: 1.3;
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
 }
 
 .cardLink {
     color: inherit;
 }
 
+.cardLink:hover {
+    color: var(--color-primary);
+}
+
 .description {
     margin: 0;
     color: var(--color-text-muted);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
 }
 
 .cardActions {
@@ -223,6 +219,9 @@
 }
 
 .readMore {
-    font-weight: 700;
+    font-weight: var(--weight-semibold);
 }
 
+.readMore:hover {
+    text-decoration: underline;
+}

@@ -1,5 +1,5 @@
 .podlove-container {
     iframe {
-        border-radius: 5px;
+        border-radius: var(--radius-sm);
     }
 }

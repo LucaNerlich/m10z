@@ -1,9 +1,9 @@
 .summaryRow {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: var(--space-3);
     align-items: center;
-    margin-bottom: 14px;
+    margin-bottom: var(--space-4);
 }
 
 .categoryLink {
@@ -18,11 +18,9 @@
 .viewAll a {
     color: var(--color-primary);
     text-decoration: none;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .viewAll a:hover {
     text-decoration: underline;
 }
-
-

@@ -95,7 +95,7 @@ function buildRecordCards(records: StatistikRecordsData, totals: StatistikTotals
     if (records.busiestMonth) {
         cards.push({
             key: 'month',
-            icon: <FireIcon weight='duotone' />,
+            icon: <FireIcon size={24} />,
             label: 'Aktivster Monat',
             value: formatMonthKey(records.busiestMonth.month),
             detail: pluralize(records.busiestMonth.total, 'Veröffentlichung', 'Veröffentlichungen'),
@@ -104,7 +104,7 @@ function buildRecordCards(records: StatistikRecordsData, totals: StatistikTotals
     if (records.busiestYear) {
         cards.push({
             key: 'year',
-            icon: <TrophyIcon weight='duotone' />,
+            icon: <TrophyIcon size={24} />,
             label: 'Stärkstes Jahr',
             value: String(records.busiestYear.year),
             detail: pluralize(records.busiestYear.total, 'Veröffentlichung', 'Veröffentlichungen'),
@@ -113,7 +113,7 @@ function buildRecordCards(records: StatistikRecordsData, totals: StatistikTotals
     if (records.longestMonthStreak) {
         cards.push({
             key: 'streak',
-            icon: <CalendarCheckIcon weight='duotone' />,
+            icon: <CalendarCheckIcon size={24} />,
             label: 'Längste Serie',
             value: pluralize(records.longestMonthStreak.months, 'Monat', 'Monate'),
             detail: `ohne Pause, ${formatMonthKey(records.longestMonthStreak.from)} – ${formatMonthKey(records.longestMonthStreak.to)}`,
@@ -122,7 +122,7 @@ function buildRecordCards(records: StatistikRecordsData, totals: StatistikTotals
     if (records.longestGap && records.longestGap.days > 0) {
         cards.push({
             key: 'gap',
-            icon: <HourglassIcon weight='duotone' />,
+            icon: <HourglassIcon size={24} />,
             label: 'Längste Pause',
             value: `${formatInteger(records.longestGap.days)} Tage`,
             detail: `${formatCalendarDate(records.longestGap.from)} – ${formatCalendarDate(records.longestGap.to)}`,
@@ -131,7 +131,7 @@ function buildRecordCards(records: StatistikRecordsData, totals: StatistikTotals
     if (totals.firstReleaseDate) {
         cards.push({
             key: 'first',
-            icon: <RocketLaunchIcon weight='duotone' />,
+            icon: <RocketLaunchIcon size={24} />,
             label: 'Erste Veröffentlichung',
             value: formatCalendarDate(totals.firstReleaseDate),
             detail: totals.latestReleaseDate

@@ -1,27 +1,27 @@
 .scroller {
     overflow-x: auto;
-    margin: 0 -4px;
-    padding: 0 4px 4px;
+    margin: 0 calc(-1 * var(--space-1));
+    padding: 0 var(--space-1) var(--space-1);
 }
 
 .grid {
     display: grid;
-    gap: 5px;
-    min-width: 440px;
+    gap: var(--space-1);
+    min-width: 480px;
 }
 
 .row {
     display: grid;
-    grid-template-columns: 3.4rem repeat(12, minmax(0, 1fr)) 2.8rem;
-    gap: 5px;
+    grid-template-columns: 3.5rem repeat(12, minmax(0, 1fr)) 3rem;
+    gap: var(--space-1);
     align-items: center;
 }
 
 .corner,
 .monthLabel,
 .totalLabel {
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
     color: var(--color-text-muted);
     text-align: center;
     text-transform: uppercase;
@@ -33,16 +33,16 @@
 }
 
 .yearLabel {
-    font-size: 0.85rem;
-    font-weight: 600;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
     color: var(--color-text);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
 .total {
-    font-size: 0.85rem;
-    font-weight: 600;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
     text-align: right;
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
@@ -54,14 +54,15 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 34px;
-    border-radius: 5px;
-    font-size: 0.8rem;
-    font-weight: 700;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
     font-variant-numeric: tabular-nums;
     color: var(--color-text);
     background: color-mix(in oklch, var(--statistik-primary) var(--heat), var(--color-surface-strong));
-    transition: transform 120ms ease, box-shadow 120ms ease;
+    transition: transform var(--duration-fast) var(--ease-out),
+        box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .cell[data-level='1'],
@@ -106,7 +107,7 @@
 
 .cell[data-out-of-range] {
     background: transparent;
-    border: 1px dashed var(--color-border);
+    border: var(--hairline-dashed);
 }
 
 .gap {
@@ -114,10 +115,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 34px;
-    border: 1px dashed var(--color-border);
-    border-radius: 5px;
-    font-size: 0.8rem;
+    height: 32px;
+    border: var(--hairline-dashed);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs);
     font-style: italic;
     color: var(--color-text-muted);
     background: repeating-linear-gradient(
@@ -129,7 +130,7 @@
 
 .footerRow {
     align-items: end;
-    margin-top: 6px;
+    margin-top: var(--space-2);
 }
 
 .monthTotal {
@@ -144,14 +145,14 @@
 .monthTotalBar {
     width: 100%;
     min-height: 2px;
-    border-radius: 4px 4px 0 0;
+    border-radius: var(--radius-xs) var(--radius-xs) 0 0;
     background: color-mix(in oklch, var(--statistik-primary) 55%, var(--color-surface-strong));
 }
 
 .monthTotalValue {
-    margin-top: 3px;
-    font-size: 0.75rem;
-    font-weight: 600;
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
 }
@@ -160,36 +161,19 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
-    font-size: 0.8rem;
+    gap: var(--space-1);
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
 }
 
 .scaleCell {
     width: 16px;
     height: 16px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
 }
 
 .scaleMax {
     margin-left: auto;
-}
-
-@media (max-width: 640px) {
-    .cell {
-        height: 26px;
-        font-size: 0.7rem;
-    }
-
-    .gap {
-        height: 26px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cell {
-        transition: none;
-    }
 }
 
 .monthShort {
@@ -198,13 +182,11 @@
 
 @media (max-width: 560px) {
     .grid {
-        gap: 3px;
-        min-width: 300px;
+        min-width: 420px;
     }
 
     .row {
-        grid-template-columns: 2.9rem repeat(12, minmax(0, 1fr)) 1.8rem;
-        gap: 3px;
+        grid-template-columns: 3rem repeat(12, minmax(0, 1fr)) 2.5rem;
     }
 
     .monthLong {
@@ -213,13 +195,5 @@
 
     .monthShort {
         display: inline;
-    }
-
-    .cell {
-        font-size: 0.6rem;
-    }
-
-    .monthTotalValue {
-        font-size: 0.6rem;
     }
 }

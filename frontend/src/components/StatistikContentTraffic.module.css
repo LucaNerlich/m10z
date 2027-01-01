@@ -1,31 +1,26 @@
 .section {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--gap-cluster);
 }
 
 .hint {
-    margin: 10px 0 0;
-    font-size: 0.8rem;
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
 }
 
 .more {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: var(--text-sm);
 }
 
 .more a {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     color: var(--color-primary);
     text-decoration: none;
 }
 
 .more a:hover {
     text-decoration: underline;
-}
-
-.more a:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
 }

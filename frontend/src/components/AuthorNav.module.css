@@ -1,16 +1,16 @@
 .nav {
-    max-width: 1200px;
+    max-width: var(--container-wide);
     margin: 0 auto;
     padding: 0;
 }
 
 .inner {
     display: flex;
-    gap: 10px;
+    gap: var(--gap-inline);
     overflow-x: auto;
-    padding: 6px 0 14px;
-    border-bottom: 1px solid var(--color-border);
-    margin-bottom: 1rem;
+    padding: var(--space-2) 0 var(--space-4);
+    border-bottom: var(--hairline);
+    margin-bottom: var(--space-4);
     -webkit-overflow-scrolling: touch;
     -ms-overflow-style: none; /* IE 10+ */
     scrollbar-width: none; /* Firefox */
@@ -28,15 +28,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 8px 12px;
-    border-radius: var(--border-radius);
-    border: 1px solid var(--color-border);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-full);
+    border: var(--hairline);
     background: var(--color-surface);
     color: var(--color-text);
     text-decoration: none;
-    font-weight: 600;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
     white-space: nowrap;
-    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+    transition: border-color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out),
+        color var(--duration-fast) var(--ease-out);
 }
 
 .link:hover {
@@ -54,8 +57,6 @@
     .inner {
         overflow-x: visible;
         flex-wrap: wrap;
-        padding-bottom: 18px;
+        padding-bottom: var(--space-4);
     }
 }
-
-

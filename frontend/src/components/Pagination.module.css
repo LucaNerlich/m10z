@@ -2,38 +2,54 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    margin-top: 8px;
+    flex-wrap: wrap;
+    gap: var(--gap-cluster);
+    margin-top: var(--space-6);
 }
 
 .pageInfo {
     color: var(--color-text-muted);
+    font-size: var(--text-sm);
 }
 
 .pageControls {
     display: flex;
-    gap: 8px;
+    gap: var(--gap-inline);
 }
 
 .pageButton {
-    padding: 8px 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: var(--space-2) var(--space-4);
     border-radius: var(--border-radius);
-    border: 1px solid var(--color-border);
+    border: var(--hairline);
     background: var(--color-surface);
-    color: inherit;
+    color: var(--color-text);
     font-family: inherit;
-    font-size: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
     cursor: pointer;
     text-decoration: none;
+    transition: background-color var(--duration-fast) var(--ease-out),
+        border-color var(--duration-fast) var(--ease-out),
+        color var(--duration-fast) var(--ease-out);
 }
 
-.pageButton:hover:not(.pageButtonDisabled) {
+.pageButton:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--color-surface-strong);
+    border-color: var(--color-text-muted);
+    color: var(--color-text);
+}
+
+.pageButton:active:not(:disabled):not([aria-disabled='true']) {
     background: var(--color-surface-strong);
 }
 
-.pageButtonDisabled {
+.pageButtonDisabled,
+.pageButton:disabled {
     pointer-events: none;
     opacity: 0.5;
+    cursor: not-allowed;
 }
-
-

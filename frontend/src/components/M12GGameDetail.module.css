@@ -1,25 +1,25 @@
 .wrapper {
     display: grid;
-    gap: 28px;
+    gap: var(--space-8);
 }
 
 .header {
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .title {
     margin: 0;
-    font-size: 2rem;
-    line-height: 1.15;
+    font-size: var(--text-2xl);
+    line-height: var(--leading-tight);
 }
 
 .subline {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    font-size: 0.95rem;
+    gap: var(--gap-cluster);
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
 }
 
@@ -34,58 +34,58 @@
 
 .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--space-4);
 }
 
 .stat {
-    border: 1px solid var(--color-border);
+    border: var(--hairline);
     border-radius: var(--border-radius);
-    padding: 14px 16px;
+    padding: var(--tile-inset);
     background: var(--color-surface);
 }
 
 .statLabel {
     display: block;
-    font-size: 0.8rem;
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
-    margin-bottom: 4px;
+    margin-bottom: var(--space-1);
 }
 
 .statValue {
-    font-size: 1.6rem;
-    font-weight: 700;
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
 }
 
 .timelineWrapper {
-    border: 1px solid var(--color-border);
+    border: var(--hairline);
     border-radius: var(--border-radius);
-    padding: 18px 20px;
+    padding: var(--panel-inset);
     background: var(--color-surface);
 }
 
 .timelineHeading {
-    margin: 0 0 14px;
-    font-size: 1.1rem;
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-lg);
 }
 
 .timeline {
     display: grid;
-    gap: 10px;
+    gap: var(--gap-cluster);
 }
 
 .row {
     display: grid;
     grid-template-columns: 160px 1fr auto;
-    gap: 12px;
+    gap: var(--gap-cluster);
     align-items: center;
 }
 
 .monthLabel {
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 0.9rem;
+    gap: var(--gap-inline);
+    font-size: var(--text-sm);
     color: var(--color-text);
     white-space: nowrap;
 }
@@ -108,8 +108,8 @@
 }
 
 .votes {
-    font-size: 0.9rem;
-    font-weight: 600;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
     white-space: nowrap;
     min-width: 64px;
     text-align: right;
@@ -118,7 +118,7 @@
 @media (max-width: 640px) {
     .row {
         grid-template-columns: 1fr auto;
-        gap: 4px 12px;
+        gap: var(--space-1) var(--space-3);
     }
 
     .monthLabel {
