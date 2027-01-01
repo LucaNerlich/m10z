@@ -14,6 +14,7 @@
     --page-inset: var(--space-4);
     --panel-inset: var(--space-4);
     --tile-inset: var(--space-4);
+    --tile-inset-compact: var(--space-3);
     --row-inset: var(--space-3) var(--space-4);
     --gap-inline: var(--space-2);
     --gap-cluster: var(--space-3);

@@ -106,7 +106,7 @@ describe('HomePage', () => {
         expect(html).not.toContain('<source ');
     });
 
-    test('uses the banner for the bento lead and art-directs the side and wide cards', async () => {
+    test('uses the banner for the bento lead and side cards, and art-directs the wide card', async () => {
         buildContentFeed.mockResolvedValue(
             feedResponse(
                 Array.from({length: 4}, (_, index) =>
@@ -122,11 +122,10 @@ describe('HomePage', () => {
         const html = renderToStaticMarkup(await HomePage({page: 1}));
 
         expect(html.match(/<img /g)).toHaveLength(4);
-        expect(html.match(/<picture>/g)).toHaveLength(3);
-        expect(html.match(/media="\(max-width: 1199px\)"/g)).toHaveLength(2);
+        expect(html.match(/<picture>/g)).toHaveLength(1);
         expect(html.match(/media="\(max-width: 1023px\)"/g)).toHaveLength(1);
-        expect(html.match(/src="https:\/\/cdn\.example\.test\/banner\.jpg"/g)).toHaveLength(1);
-        expect(html.match(/src="https:\/\/cdn\.example\.test\/cover\.jpg"/g)).toHaveLength(3);
+        expect(html.match(/src="https:\/\/cdn\.example\.test\/banner\.jpg"/g)).toHaveLength(3);
+        expect(html.match(/src="https:\/\/cdn\.example\.test\/cover\.jpg"/g)).toHaveLength(1);
     });
 
     test('art-directs wide 2x1 cards: banner on mobile, cover on desktop', async () => {

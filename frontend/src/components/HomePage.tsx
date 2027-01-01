@@ -48,12 +48,11 @@ const CARD_IMAGE_MODE: Record<HomeCardSize, CardImageMode> = {
     '2x2': {type: 'banner'},
 };
 
-const BENTO_SIDE_IMAGE_MODE: CardImageMode = {type: 'responsive', maxWidth: 1199};
 const BENTO_WIDE_IMAGE_MODE: CardImageMode = {type: 'responsive', maxWidth: 1023};
 const BENTO_SLOT_IMAGE_MODES: CardImageMode[] = [
     {type: 'banner'},
-    BENTO_SIDE_IMAGE_MODE,
-    BENTO_SIDE_IMAGE_MODE,
+    {type: 'banner'},
+    {type: 'banner'},
     BENTO_WIDE_IMAGE_MODE,
 ];
 

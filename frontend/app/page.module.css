@@ -66,7 +66,7 @@
 
 @media (min-width: 768px) {
     .masonry {
-        --masonry-row-height: 280px;
+        --masonry-row-height: 300px;
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         grid-auto-rows: var(--masonry-row-height);
@@ -76,13 +76,13 @@
 
 @media (min-width: 1024px) {
     .masonry {
-        --masonry-row-height: 260px;
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
 @media (min-width: 1200px) {
     .masonry {
+        --masonry-row-height: 260px;
         grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
@@ -92,20 +92,22 @@
     flex-direction: column;
     width: 100%;
     min-width: 0;
+    transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.contentCard:hover,
+.contentCard:focus-within {
+    border-color: var(--color-primary);
 }
 
 .media {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    background: var(--color-surface-strong);
+    composes: media from '../src/components/CardShared.module.css';
 }
 
 .mediaLink {
+    composes: mediaLink from '../src/components/CardShared.module.css';
     position: absolute;
     inset: 0;
-    display: block;
     color: inherit;
 }
 
@@ -123,40 +125,31 @@
 }
 
 .cardBody {
+    composes: cardBody from '../src/components/CardShared.module.css';
     padding: var(--tile-inset);
-    display: flex;
-    flex-direction: column;
     gap: var(--gap-cluster);
     min-width: 0;
     min-height: 0;
 }
 
+.cardBody > * {
+    flex-shrink: 0;
+}
+
 .cardTitle {
-    margin: 0;
+    composes: cardTitle from '../src/components/CardShared.module.css';
     font-size: var(--text-lg);
-    line-height: var(--leading-snug);
     hyphens: auto;
-    text-wrap: balance;
 }
 
 .cardLink {
-    color: inherit;
-}
-
-.cardLink:hover {
-    color: var(--color-primary);
+    composes: cardLink from '../src/components/CardShared.module.css';
 }
 
 .description {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    line-height: var(--leading-normal);
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
+    composes: description from '../src/components/CardShared.module.css';
     -webkit-line-clamp: 3;
     line-clamp: 3;
-    overflow: hidden;
 }
 
 .metaRow {
@@ -187,13 +180,17 @@
 
 .cardActions {
     margin-top: auto;
+    font-size: var(--text-sm);
 }
 
 .readMore {
+    color: var(--color-primary);
+    font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
 }
 
 .readMore:hover {
+    color: var(--color-primary-strong);
     text-decoration: underline;
 }
 
@@ -202,17 +199,8 @@
     flex: 1 1 auto;
 }
 
-.bentoCard .cardTitle {
-    display: block;
-    overflow: visible;
-}
-
 .contentCard.bentoLead {
     border-color: var(--color-primary);
-}
-
-.bentoLead .media {
-    aspect-ratio: 16 / 9;
 }
 
 .bentoLead .cardTitle {
@@ -220,26 +208,14 @@
     line-height: var(--leading-tight);
 }
 
-.bentoLead .description {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-}
-
-.bentoSide .media {
-    aspect-ratio: 16 / 9;
-}
-
 .bentoSide .cardTitle {
     font-size: var(--text-base);
 }
 
 .bentoSide .description,
-.bentoSide .readingTime {
+.bentoSide .readingTime,
+.bentoWide .readingTime {
     display: none;
-}
-
-.bentoWide .media {
-    aspect-ratio: 16 / 9;
 }
 
 .bentoWide .description {
@@ -248,6 +224,10 @@
 }
 
 @media (min-width: 1024px) {
+    .bento {
+        grid-template-rows: minmax(0, 1fr) auto;
+    }
+
     .bentoLead {
         min-height: 0;
     }
@@ -263,34 +243,54 @@
     }
 
     .bentoWide .media {
+        width: 100%;
+        height: auto;
         aspect-ratio: 1 / 1;
         min-height: 0;
     }
 
     .bentoWide .cardBody {
+        gap: var(--space-2);
+        padding: var(--tile-inset-compact);
         min-height: 0;
+    }
+
+    .bentoWide .cardTitle {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+
+    .bentoWide .metaRow,
+    .bentoSide .metaRow {
+        flex-wrap: nowrap;
+        gap: var(--space-1);
+    }
+
+    .bentoWide .date,
+    .bentoSide .date {
+        min-width: 0;
+        overflow: hidden;
+        font-size: var(--text-xs);
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 
-@media (min-width: 1200px) {
-    .bentoSide .media {
-        aspect-ratio: 1 / 1;
+@media (min-width: 1024px) and (max-width: 1199px) {
+    .bentoSide .cardTitle {
+        font-size: var(--text-sm);
     }
 }
 
 /* Masonry card variants, selected from description length */
-.size1x1 .media {
-    aspect-ratio: 16 / 9;
-}
-
 .size1x1 .description,
 .size1x1 .cardActions,
-.size1x1 .readingTime {
+.size1x1 .readingTime,
+.size1x2 .readingTime {
     display: none;
-}
-
-.size2x1 .media {
-    aspect-ratio: 16 / 9;
 }
 
 .size2x1 .description {
@@ -305,10 +305,6 @@
 .size1x2 .description {
     -webkit-line-clamp: 5;
     line-clamp: 5;
-}
-
-.size2x2 .media {
-    aspect-ratio: 16 / 9;
 }
 
 .size2x2 .description {
@@ -326,7 +322,7 @@
         grid-column: span 2;
         grid-row: span 1;
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: auto minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr);
     }
 
@@ -347,12 +343,17 @@
     .size1x1 .cardBody {
         flex: 1 1 0;
         gap: var(--space-2);
-        padding: var(--space-3) var(--tile-inset);
+        padding: var(--tile-inset-compact);
     }
 
     .size1x1 .cardTitle {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
         font-size: var(--text-base);
         line-height: var(--leading-tight);
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
     }
 
     .size1x1 .metaRow {
@@ -369,21 +370,27 @@
     }
 
     .size2x1 .media {
-        width: min(100%, var(--masonry-row-height));
+        width: auto;
+        height: 100%;
         aspect-ratio: 1 / 1;
-        align-self: center;
-        justify-self: center;
+        align-self: stretch;
+        justify-self: start;
         min-height: 0;
     }
 
     .size2x1 .cardBody {
-        padding: var(--space-3) var(--tile-inset);
+        padding: var(--tile-inset-compact);
         min-height: 0;
     }
 
     .size2x1 .cardTitle {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
         font-size: var(--text-base);
         line-height: var(--leading-snug);
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
     }
 
     .size2x1 .metaRow {
@@ -407,6 +414,14 @@
         flex: 0 0 auto;
     }
 
+    .size1x2 .cardTitle {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+    }
+
     .size1x2 .cardBody {
         flex: 1 1 0;
         gap: var(--space-2);
@@ -422,7 +437,26 @@
     }
 
     .size2x2 .cardTitle {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
         font-size: var(--text-xl);
         line-height: var(--leading-snug);
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+    .size2x2 .description {
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
+    }
+}
+
+@media (min-width: 1024px) {
+    .size1x1 .cardTitle {
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
     }
 }

@@ -35,7 +35,8 @@ Always run `pnpm run test:run`, `npx tsc --noEmit`, and `pnpm run build` to veri
 
 `src/styles/variables.css` holds the spacing, inset, border, radius and motion
 tokens. Roles: `--page-inset` (layout and overlay gutters), `--panel-inset`
-(large panels), `--tile-inset` (cards), `--row-inset` (list/table rows),
+(large panels), `--tile-inset` (cards), `--tile-inset-compact` (dense card
+variants), `--row-inset` (list/table rows),
 `--gap-inline` / `--gap-cluster` / `--gap-section`, and `--hairline` /
 `--hairline-dashed` for default 1px borders. `--border-radius` is the shared
 control/tile radius; `--radius-xs/sm/lg/full` cover nested and overlay
