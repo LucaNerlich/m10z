@@ -156,7 +156,7 @@ export default async function StatistikMonthPage({params}: MonthPageParams) {
             <nav className={styles.nav} aria-label='Monate'>
                 <MonthLink month={previous} direction='previous' />
                 <Link href={routes.statistik} className={styles.navHome}>
-                    <ChartBarIcon aria-hidden='true' />
+                    <ChartBarIcon size={16} aria-hidden='true' />
                     <span>Zur Statistik</span>
                 </Link>
                 <MonthLink month={next} direction='next' />

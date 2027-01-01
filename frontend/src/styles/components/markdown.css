@@ -149,7 +149,7 @@
 }
 
 /* Links in prose need a non-color affordance */
-.markdown-content a:not([data-fancybox]) {
+.markdown-content a:not([data-fancybox]):not(.anchor-link) {
     text-decoration: underline;
     text-underline-offset: 2px;
 }

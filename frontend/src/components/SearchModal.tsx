@@ -217,7 +217,7 @@ export function SearchModal({onClose}: SearchModalProps): React.ReactElement {
                         type="button"
                         className={styles.closeButton}
                         onClick={onClose}
-                        aria-label="Suche schließen"
+                        aria-label="Suche schließen (Esc)"
                         data-umami-event="search-close"
                     >
                         Esc
