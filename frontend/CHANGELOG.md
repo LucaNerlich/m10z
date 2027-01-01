@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.20.3] - 2027-01-01
+
+### Fixed
+- Homepage bento and masonry cards now fill their 1:1 and 16:9 media slots without stretching, and long headlines and descriptions clamp cleanly instead of overlapping or clipping.
+
+### Changed
+- Homepage cards now share the site card styles and spacing roles, with consistent hover/focus feedback and compact variants for dense tiles.
+
 ## [1.20.2] - 2027-01-01
 
 ### Fixed
