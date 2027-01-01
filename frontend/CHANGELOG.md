@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.20.2] - 2027-01-01
+
+### Fixed
+- Homepage cards now use only the 1:1 cover and 16:9 banner images, avoiding extra cropping from custom aspect ratios.
+
 ## [1.20.1] - 2027-01-01
 
 ### Fixed
