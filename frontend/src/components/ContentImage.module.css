@@ -22,3 +22,16 @@
         max-width: 100%;
     }
 }
+
+.fullBleed {
+    width: 100vw;
+    max-width: none;
+    margin: calc(-1 * var(--space-4)) calc(50% - 50vw) var(--space-6);
+    border-radius: 0;
+}
+
+.fullBleed .image {
+    aspect-ratio: auto;
+    height: clamp(220px, 40vw, 540px);
+    border-radius: 0;
+}

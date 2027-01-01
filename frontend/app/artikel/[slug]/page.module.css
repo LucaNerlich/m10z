@@ -2,6 +2,10 @@
     width: 100%;
 }
 
+.articleBody {
+    min-width: 0;
+}
+
 .title {
     margin: 0 0 var(--space-4);
     font-size: var(--text-3xl);

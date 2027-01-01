@@ -31,7 +31,8 @@ export function ContentHeroImage({media, fallbackAlt}: ContentHeroImageProps) {
             placeholder={blurhash ? 'blur' : 'empty'}
             blurhash={blurhash}
             priority={true}
-            sizes="(max-width: 700px) 100vw, 700px"
+            sizes="100vw"
+            fullBleed
         />
     );
 }
