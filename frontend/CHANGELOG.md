@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.20.0] - 2027-01-01
+
+### Added
+- The homepage now leads with a bento grid for the four newest pieces and continues with a mixed masonry of 1x1, 2x1, 1x2 and 2x2 cards.
+- Homepage pages load 20 items instead of 10, with a five-column masonry on desktop (four at 1024 px, three at 768 px); cards pick their footprint from description length.
+
+### Fixed
+- Homepage headlines are no longer truncated, and article/podcast detail banners are full-bleed edge to edge.
+
+### Changed
+- Refreshed the frontend design system with shared spacing, inset, border, radius, typography and motion tokens, semantic danger colours across themes, consistent interaction states, and reduced-motion support.
+- Updated dependencies (serialize-javascript, tsx).
+
 ## [1.19.3] - 2026-12-29
 
 ### Fixed
