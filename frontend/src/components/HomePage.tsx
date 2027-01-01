@@ -36,13 +36,33 @@ const BENTO_SLOT_CLASSES = [
     styles.bentoWide,
 ];
 
+type CardImageMode =
+    | {type: 'banner'}
+    | {type: 'cover'}
+    | {type: 'responsive'; maxWidth: number};
+
+const CARD_IMAGE_MODE: Record<HomeCardSize, CardImageMode> = {
+    '1x1': {type: 'banner'},
+    '2x1': {type: 'responsive', maxWidth: 767},
+    '1x2': {type: 'cover'},
+    '2x2': {type: 'banner'},
+};
+
+const BENTO_SIDE_IMAGE_MODE: CardImageMode = {type: 'responsive', maxWidth: 1199};
+const BENTO_WIDE_IMAGE_MODE: CardImageMode = {type: 'responsive', maxWidth: 1023};
+const BENTO_SLOT_IMAGE_MODES: CardImageMode[] = [
+    {type: 'banner'},
+    BENTO_SIDE_IMAGE_MODE,
+    BENTO_SIDE_IMAGE_MODE,
+    BENTO_WIDE_IMAGE_MODE,
+];
+
 /**
- * Card image tuned to the masonry variant: compact and feature tiles show the
- * 16:9 banner, tall tiles the square cover, and wide tiles art-direct between
- * the two (mobile stacks the banner, desktop shows the cover). Only one `<img>`
- * is rendered, so only one image is downloaded per card.
+ * Only the two available content images are shown: the 1:1 cover and the
+ * 16:9 banner. Layouts that switch from stacked to horizontal swap between
+ * them, still rendering one `<img>` per card.
  */
-function CardMedia({item, eager, size}: {item: FeedItem; eager: boolean; size: HomeCardSize}) {
+function CardMedia({item, eager, image}: {item: FeedItem; eager: boolean; image: CardImageMode}) {
     const cover = item.cover?.url ? item.cover : undefined;
     const banner = item.banner?.url ? item.banner : undefined;
 
@@ -62,17 +82,14 @@ function CardMedia({item, eager, size}: {item: FeedItem; eager: boolean; size: H
             fetchPriority: eager ? 'high' : undefined,
         }).props;
 
-    if (size === '1x1' || size === '2x2') return <img {...imageProps(banner ?? cover)} />;
-    if (size === '1x2') return <img {...imageProps(cover ?? banner)} />;
-
-    // Regular 2x1: above mobile the media slot is square beside the body, while
-    // mobile stacks the 16:9 banner.
+    if (image.type === 'banner') return <img {...imageProps(banner ?? cover)} />;
+    if (image.type === 'cover') return <img {...imageProps(cover ?? banner)} />;
     if (!cover || !banner) return <img {...imageProps(cover ?? banner)} />;
 
     const mobile = imageProps(banner);
     return (
         <picture>
-            <source media="(max-width: 767px)" srcSet={mobile.srcSet} sizes={MEDIA_SIZES} />
+            <source media={`(max-width: ${image.maxWidth}px)`} srcSet={mobile.srcSet} sizes={MEDIA_SIZES} />
             <img {...imageProps(cover)} />
         </picture>
     );
@@ -81,11 +98,11 @@ function CardMedia({item, eager, size}: {item: FeedItem; eager: boolean; size: H
 type HomeCardProps = {
     item: FeedItem;
     eager: boolean;
-    size: HomeCardSize;
+    image: CardImageMode;
     className?: string;
 };
 
-function HomeCard({item, eager, size, className}: HomeCardProps) {
+function HomeCard({item, eager, image, className}: HomeCardProps) {
     const anchor = `${item.type}-${item.slug}`;
     const classes = [styles.contentCard, className].filter(Boolean).join(' ');
 
@@ -98,7 +115,7 @@ function HomeCard({item, eager, size, className}: HomeCardProps) {
                     aria-label={`${item.type === 'article' ? 'Artikel' : 'Podcast'} öffnen: ${item.title}`}
                 >
                     {/* Above-the-fold image of the first card loads eagerly. */}
-                    <CardMedia item={item} eager={eager} size={size} />
+                    <CardMedia item={item} eager={eager} image={image} />
                 </Link>
             </div>
             <div className={styles.cardBody}>
@@ -193,7 +210,7 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
                                 key={`${item.type}-${item.slug}`}
                                 item={item}
                                 eager={index === 0}
-                                size="1x1"
+                                image={BENTO_SLOT_IMAGE_MODES[index] ?? {type: 'banner'}}
                                 className={`${styles.bentoCard} ${BENTO_SLOT_CLASSES[index] ?? styles.bentoSide}`}
                             />
                         ))}
@@ -209,7 +226,7 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
                                     key={`${item.type}-${item.slug}`}
                                     item={item}
                                     eager={bentoItems.length === 0 && index === 0}
-                                    size={size}
+                                    image={CARD_IMAGE_MODE[size]}
                                     className={CARD_SIZE_CLASS[size]}
                                 />
                             );

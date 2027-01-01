@@ -47,7 +47,7 @@
     }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1024px) {
     .bento {
         grid-template-columns: repeat(5, minmax(0, 1fr));
         grid-template-areas:
@@ -58,6 +58,7 @@
 
 /* Following items: a dense grid with mixed 1x1, 2x1, 1x2 and 2x2 footprints. */
 .masonry {
+    --masonry-row-height: 260px;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -65,15 +66,17 @@
 
 @media (min-width: 768px) {
     .masonry {
+        --masonry-row-height: 280px;
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-auto-rows: 260px;
+        grid-auto-rows: var(--masonry-row-height);
         grid-auto-flow: dense;
     }
 }
 
 @media (min-width: 1024px) {
     .masonry {
+        --masonry-row-height: 260px;
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
@@ -210,7 +213,6 @@
 
 .bentoLead .media {
     aspect-ratio: 16 / 9;
-    max-height: 360px;
 }
 
 .bentoLead .cardTitle {
@@ -224,7 +226,7 @@
 }
 
 .bentoSide .media {
-    aspect-ratio: 2 / 1;
+    aspect-ratio: 16 / 9;
 }
 
 .bentoSide .cardTitle {
@@ -238,7 +240,6 @@
 
 .bentoWide .media {
     aspect-ratio: 16 / 9;
-    max-height: 300px;
 }
 
 .bentoWide .description {
@@ -246,24 +247,13 @@
     line-clamp: 2;
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1024px) {
     .bentoLead {
         min-height: 0;
     }
 
     .bentoLead .cardTitle {
         font-size: var(--text-2xl);
-    }
-
-    .bentoLead .media {
-        flex: 1 1 0;
-        aspect-ratio: auto;
-        max-height: none;
-        min-height: 0;
-    }
-
-    .bentoLead .cardBody {
-        flex: 0 0 auto;
     }
 
     .bentoWide {
@@ -273,8 +263,7 @@
     }
 
     .bentoWide .media {
-        aspect-ratio: auto;
-        max-height: none;
+        aspect-ratio: 1 / 1;
         min-height: 0;
     }
 
@@ -283,9 +272,15 @@
     }
 }
 
+@media (min-width: 1200px) {
+    .bentoSide .media {
+        aspect-ratio: 1 / 1;
+    }
+}
+
 /* Masonry card variants, selected from description length */
 .size1x1 .media {
-    aspect-ratio: 2 / 1;
+    aspect-ratio: 16 / 9;
 }
 
 .size1x1 .description,
@@ -304,7 +299,7 @@
 }
 
 .size1x2 .media {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1 / 1;
 }
 
 .size1x2 .description {
@@ -347,11 +342,11 @@
 
     .size1x1 .media {
         flex: 0 0 auto;
-        aspect-ratio: 11 / 5;
     }
 
     .size1x1 .cardBody {
         flex: 1 1 0;
+        gap: var(--space-2);
         padding: var(--space-3) var(--tile-inset);
     }
 
@@ -374,9 +369,11 @@
     }
 
     .size2x1 .media {
-        aspect-ratio: auto;
+        width: min(100%, var(--masonry-row-height));
+        aspect-ratio: 1 / 1;
+        align-self: center;
+        justify-self: center;
         min-height: 0;
-        height: 100%;
     }
 
     .size2x1 .cardBody {
@@ -408,7 +405,6 @@
 
     .size1x2 .media {
         flex: 0 0 auto;
-        aspect-ratio: 16 / 9;
     }
 
     .size1x2 .cardBody {
@@ -418,7 +414,6 @@
 
     .size2x2 .media {
         flex: 0 0 auto;
-        aspect-ratio: 2 / 1;
     }
 
     .size2x2 .cardBody {
