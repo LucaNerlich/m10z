@@ -38,6 +38,7 @@
     font-size: var(--text-2xl);
     line-height: var(--leading-tight);
     color: var(--color-text);
+    text-wrap: balance;
 }
 
 .body {

@@ -41,7 +41,7 @@ export default function GlobalError({
             }}
         >
         <div style={{maxWidth: 600, textAlign: 'left'}}>
-            <h1 style={{fontSize: '1.8rem', margin: '0 0 12px'}}>
+            <h1 style={{fontSize: '1.8rem', margin: '0 0 12px', textWrap: 'balance'}}>
                 Da ist etwas schiefgelaufen
             </h1>
             <p style={{color: '#999', margin: '0 0 24px'}}>

@@ -8,6 +8,7 @@
     font-weight: var(--weight-bold);
     line-height: var(--leading-tight);
     letter-spacing: -0.02em;
+    text-wrap: balance;
 }
 
 @media (max-width: 640px) {

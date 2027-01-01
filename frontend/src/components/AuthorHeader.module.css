@@ -29,6 +29,7 @@
     font-size: var(--text-xl);
     font-weight: var(--weight-bold);
     line-height: var(--leading-tight);
+    text-wrap: balance;
 }
 
 .description {

@@ -21,6 +21,7 @@
     margin: 0;
     font-size: var(--text-lg);
     line-height: var(--leading-snug);
+    text-wrap: balance;
 }
 
 .description {

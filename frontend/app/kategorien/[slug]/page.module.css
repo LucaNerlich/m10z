@@ -4,6 +4,7 @@
 
 .title {
     margin: 0;
+    text-wrap: balance;
 }
 
 .description {

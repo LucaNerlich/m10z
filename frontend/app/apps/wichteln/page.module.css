@@ -15,6 +15,7 @@
     font-size: var(--text-2xl);
     line-height: var(--leading-tight);
     margin: 0;
+    text-wrap: balance;
 }
 
 .subtitle {
@@ -56,6 +57,7 @@
     margin: 0;
     font-size: var(--text-lg);
     line-height: var(--leading-snug);
+    text-wrap: balance;
 }
 
 .form {

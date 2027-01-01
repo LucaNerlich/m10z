@@ -12,6 +12,7 @@
     font-weight: var(--weight-bold);
     line-height: var(--leading-tight);
     letter-spacing: -0.02em;
+    text-wrap: balance;
 }
 
 /* Grid layout when a table of contents is present */

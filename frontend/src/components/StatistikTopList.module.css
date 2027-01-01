@@ -61,12 +61,8 @@
 }
 
 .title {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
     overflow-wrap: anywhere;
+    text-wrap: balance;
     font-weight: var(--weight-semibold);
     color: var(--color-text);
     text-decoration: none;

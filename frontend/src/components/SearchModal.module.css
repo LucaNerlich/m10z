@@ -161,6 +161,7 @@
     font-weight: var(--weight-bold);
     color: var(--color-text);
     font-size: var(--text-base);
+    text-wrap: balance;
 }
 
 .description {

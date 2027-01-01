@@ -2,6 +2,7 @@
     font-size: var(--text-lg);
     font-weight: var(--weight-semibold);
     margin-bottom: var(--space-4);
+    text-wrap: balance;
 }
 
 .filterRow {
