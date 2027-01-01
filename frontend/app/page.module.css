@@ -209,6 +209,10 @@
     overflow: visible;
 }
 
+.contentCard.bentoLead {
+    border-color: var(--color-primary);
+}
+
 .bentoLead .media {
     aspect-ratio: 16 / 9;
     max-height: 360px;
