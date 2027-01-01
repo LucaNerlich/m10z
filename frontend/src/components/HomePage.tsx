@@ -16,7 +16,6 @@ import {getErrorMessage} from '@/src/lib/errors';
 import {assignHomeCardSizes, type HomeCardSize} from '@/src/lib/homeCardSizes';
 import styles from '@/app/page.module.css';
 import placeholderCover from '@/public/images/m10z.jpg';
-import {umamiEventId} from '@/src/lib/analytics/umami';
 
 const PAGE_SIZE = 10;
 
@@ -75,7 +74,7 @@ function CardMedia({item, eager, size}: {item: FeedItem; eager: boolean; size: H
  *
  * Handles loading, error, and empty states and derives the current page from the URL `page` query parameter.
  *
- * @returns The rendered feed component containing the table of contents, content cards, and pagination controls.
+ * @returns The rendered feed component with the mixed-size masonry grid and pagination controls.
  */
 export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: number}) {
     let data;
@@ -84,12 +83,10 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
     } catch (error) {
         console.error(`HomePage: failed to build content feed for page ${page}:`, getErrorMessage(error));
         return (
-            <div className={styles.page}>
-                <Card variant="empty" className={styles.statePanel}>
-                    <p>Fehler beim Laden der Inhalte.</p>
-                    <Link href="/">Erneut versuchen</Link>
-                </Card>
-            </div>
+            <Card variant="empty">
+                <p>Fehler beim Laden der Inhalte.</p>
+                <Link href="/">Erneut versuchen</Link>
+            </Card>
         );
     }
 
@@ -98,11 +95,7 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
     }
 
     if (!data || data.items.length === 0) {
-        return (
-            <div className={styles.page}>
-                <Card variant="empty" className={styles.statePanel}>Keine Inhalte gefunden.</Card>
-            </div>
-        );
+        return <Card variant="empty">Keine Inhalte gefunden.</Card>;
     }
 
     const currentPage = data.pagination.page;
@@ -115,45 +108,8 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
     const cardSizes = assignHomeCardSizes(currentItems);
 
     return (
-        <div className={styles.page}>
+        <>
             <h1 className="visually-hidden">Mindestens 10 Zeichen</h1>
-            <nav className={styles.toc} aria-label="Inhaltsverzeichnis">
-                <h2 className={styles.tocTitle}>Inhaltsverzeichnis</h2>
-                <ul className={styles.tocList}>
-                    {currentItems.map((item) => {
-                        const anchor = `${item.type}-${item.slug}`;
-                        return (
-                            <li key={anchor} className={styles.tocEntry}>
-                                <a
-                                    href={`#${anchor}`}
-                                    className={styles.tocLink}
-                                    data-umami-event={umamiEventId(['home', 'toc', item.type, item.slug])}
-                                >
-                                    <div className={styles.tocMetadata}>
-                                        <Tag
-                                            className={styles.tocTag}
-                                            icon={item.type === 'article' ? <BookIcon size={16} aria-hidden='true' /> :
-                                                <MusicNoteIcon aria-hidden="true" size={16} />}
-                                        >
-                                            {item.type === 'article' ? 'Artikel' : 'Podcast'}
-                                        </Tag>
-                                        {item.publishedAt ? (
-                                            <time className={styles.tocDate} dateTime={item.publishedAt}>
-                                                {formatDateShort(item.publishedAt)}
-                                            </time>
-                                        ) : (
-                                            <span
-                                                className={styles.tocDate}>{formatDateShort(item.publishedAt)}</span>
-                                        )}
-                                    </div>
-                                    <h3 className={styles.tocLabel}>{item.title}</h3>
-                                </a>
-                            </li>
-                        );
-                    })}
-                </ul>
-            </nav>
-
             <section className={styles.feed} aria-label="Neueste Inhalte">
                 <div className={styles.masonry}>
                     {currentItems.map((item, index) => {
@@ -222,6 +178,6 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
                     nextHref={nextPage ? `/?page=${nextPage}` : undefined}
                 />
             </section>
-        </div>
+        </>
     );
 }

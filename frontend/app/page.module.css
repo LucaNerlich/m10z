@@ -1,84 +1,3 @@
-.page {
-    display: grid;
-    grid-template-columns: minmax(220px, 280px) 1fr;
-    gap: var(--gap-section);
-    align-items: start;
-}
-
-@media (max-width: 1080px) {
-    .page {
-        grid-template-columns: 1fr;
-    }
-
-    .toc {
-        display: none;
-    }
-}
-
-.toc {
-    position: sticky;
-    top: calc(var(--header-height) + var(--space-4));
-    background: var(--color-surface);
-    border: var(--hairline);
-    border-radius: var(--border-radius);
-    padding: var(--tile-inset);
-}
-
-.tocTitle {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-lg);
-}
-
-.tocList {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.tocEntry {
-    margin: 0;
-}
-
-.tocLink {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    color: inherit;
-}
-
-.tocLink:hover .tocLabel {
-    color: var(--color-primary);
-}
-
-.tocMetadata {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-inline);
-}
-
-.tocTag {
-    flex-shrink: 0;
-    white-space: nowrap;
-}
-
-.tocDate {
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-    white-space: nowrap;
-}
-
-.tocLabel {
-    margin: 0;
-    font-weight: var(--weight-semibold);
-    font-size: var(--text-sm);
-    line-height: var(--leading-snug);
-    transition: color var(--duration-fast) var(--ease-out);
-}
-
 .feed {
     display: flex;
     flex-direction: column;
@@ -90,30 +9,33 @@
     margin-top: 0;
 }
 
-/* A state panel is the only child of the two-column page grid. */
-.statePanel {
-    grid-column: 1 / -1;
-}
-
 .masonry {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
 }
 
-/* Keep the column count in sync with MASONRY_COLUMNS in src/lib/homeCardSizes.ts. */
+/* Keep the desktop column count in sync with MASONRY_COLUMNS in src/lib/homeCardSizes.ts. */
 @media (min-width: 768px) {
     .masonry {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-auto-rows: clamp(230px, 26vw, 300px);
+        grid-auto-rows: clamp(230px, 27vw, 300px);
         grid-auto-flow: dense;
     }
 }
 
-@media (min-width: 1081px) {
+@media (min-width: 1024px) {
     .masonry {
-        grid-auto-rows: clamp(220px, 21vw, 280px);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: clamp(230px, 23vw, 270px);
+    }
+}
+
+@media (min-width: 1200px) {
+    .masonry {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-auto-rows: clamp(220px, 17vw, 230px);
     }
 }
 
@@ -206,16 +128,26 @@
         grid-row: span 2;
     }
 
-    .size1x1 .media,
-    .size1x2 .media {
-        flex: 1 1 0;
-        aspect-ratio: auto;
-        min-height: 0;
+    /* Fixed ratios keep every image of one card type at the same height,
+       regardless of how many lines the title or description wraps to. */
+    .size1x1 .media {
+        flex: 0 0 auto;
+        aspect-ratio: 2 / 1;
     }
 
-    .size1x1 .cardBody,
-    .size1x2 .cardBody {
+    .size1x2 .media {
         flex: 0 0 auto;
+        aspect-ratio: 16 / 9;
+    }
+
+    .size1x1 .cardBody {
+        flex: 1 1 0;
+        padding: var(--space-3) var(--tile-inset);
+    }
+
+    .size1x2 .cardBody {
+        flex: 1 1 0;
+        gap: var(--space-2);
     }
 
     .size2x1 .media {
@@ -227,6 +159,22 @@
     .size2x1 .cardBody {
         order: 1;
         min-height: 0;
+        padding: var(--space-3) var(--tile-inset);
+    }
+
+    .size1x1 .metaRow,
+    .size2x1 .metaRow {
+        flex-wrap: nowrap;
+        gap: var(--space-1);
+    }
+
+    .size1x1 .date,
+    .size2x1 .date {
+        min-width: 0;
+        overflow: hidden;
+        font-size: var(--text-xs);
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 
@@ -278,6 +226,8 @@
 .description {
     margin: 0;
     color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
