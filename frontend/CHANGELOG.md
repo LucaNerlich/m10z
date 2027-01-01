@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.20.5] - 2027-01-01
+
+### Fixed
+- Detail-page full-bleed hero images are now capped at 960px wide while keeping their 16:9 ratio, so titles stay visible on laptop screens.
+
+### Changed
+- Bento side cards now show up to eight lines of description instead of being limited to two.
+
 ## [1.20.4] - 2027-01-01
 
 ### Added
