@@ -24,14 +24,14 @@
 }
 
 .fullBleed {
-    width: 100vw;
+    width: min(100vw, 960px);
     max-width: none;
-    margin: calc(-1 * var(--space-4)) calc(50% - 50vw) var(--space-6);
+    margin: calc(-1 * var(--space-4)) calc(50% - min(50vw, 480px)) var(--space-6);
     border-radius: 0;
 }
 
 .fullBleed .image {
-    aspect-ratio: auto;
-    height: clamp(220px, 40vw, 540px);
+    aspect-ratio: 16 / 9;
+    height: auto;
     border-radius: 0;
 }
