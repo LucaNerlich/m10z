@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.20.4] - 2027-01-01
+
+### Added
+- Added the December 2026 M12G lineup.
+
+### Changed
+- Bento side cards now show a two-line description.
+
 ## [1.20.3] - 2027-01-01
 
 ### Fixed
