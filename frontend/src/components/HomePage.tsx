@@ -17,7 +17,7 @@ import {assignHomeCardSizes, type HomeCardSize} from '@/src/lib/homeCardSizes';
 import styles from '@/app/page.module.css';
 import placeholderCover from '@/public/images/m10z.jpg';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 const BENTO_COUNT = 4;
 
 const MEDIA_SIZES = '(max-width: 767px) 100vw, (max-width: 1080px) 33vw, 24vw';
@@ -26,6 +26,7 @@ const CARD_SIZE_CLASS: Record<HomeCardSize, string> = {
     '1x1': styles.size1x1,
     '2x1': styles.size2x1,
     '1x2': styles.size1x2,
+    '2x2': styles.size2x2,
 };
 
 const BENTO_SLOT_CLASSES = [
@@ -36,10 +37,10 @@ const BENTO_SLOT_CLASSES = [
 ];
 
 /**
- * Card image tuned to the masonry variant: compact tiles show the 16:9 banner,
- * rich tiles the square cover, and regular tiles art-direct between the two
- * (mobile stacks the banner, desktop shows the cover). Only one `<img>` is
- * rendered, so only one image is downloaded per card.
+ * Card image tuned to the masonry variant: compact and feature tiles show the
+ * 16:9 banner, tall tiles the square cover, and wide tiles art-direct between
+ * the two (mobile stacks the banner, desktop shows the cover). Only one `<img>`
+ * is rendered, so only one image is downloaded per card.
  */
 function CardMedia({item, eager, size}: {item: FeedItem; eager: boolean; size: HomeCardSize}) {
     const cover = item.cover?.url ? item.cover : undefined;
@@ -61,7 +62,7 @@ function CardMedia({item, eager, size}: {item: FeedItem; eager: boolean; size: H
             fetchPriority: eager ? 'high' : undefined,
         }).props;
 
-    if (size === '1x1') return <img {...imageProps(banner ?? cover)} />;
+    if (size === '1x1' || size === '2x2') return <img {...imageProps(banner ?? cover)} />;
     if (size === '1x2') return <img {...imageProps(cover ?? banner)} />;
 
     // Regular 2x1: above mobile the media slot is square beside the body, while

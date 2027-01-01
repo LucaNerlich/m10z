@@ -142,7 +142,7 @@ describe('HomePage', () => {
         expect(html.match(/src="https:\/\/cdn\.example\.test\/cover\.jpg"/g)).toHaveLength(1);
     });
 
-    test('renders a mixed masonry layout with all three card sizes for a full page', async () => {
+    test('renders a mixed masonry layout with all four card sizes for a full page', async () => {
         buildContentFeed.mockResolvedValue(
             feedResponse(
                 Array.from({length: 10}, (_, index) =>
@@ -160,6 +160,7 @@ describe('HomePage', () => {
         expect(html).toMatch(/size1x1/);
         expect(html).toMatch(/size2x1/);
         expect(html).toMatch(/size1x2/);
+        expect(html).toMatch(/size2x2/);
     });
 
     test('puts the newest four items in the bento grid and the rest in the masonry', async () => {
@@ -181,11 +182,12 @@ describe('HomePage', () => {
         expect(html.match(/class="[^"]*bentoCard/g)).toHaveLength(4);
         expect(html).toMatch(/bentoLead/);
         expect(html).toMatch(/bentoWide/);
-        // The remaining six cards are the masonry, which mixes all three variants.
-        const masonryCards = html.match(/class="[^"]*(?:size1x1|size2x1|size1x2)/g) ?? [];
+        // The remaining six cards are the masonry, which mixes the variants.
+        const masonryCards = html.match(/class="[^"]*(?:size1x1|size2x1|size1x2|size2x2)/g) ?? [];
         expect(masonryCards).toHaveLength(6);
         expect(html).toMatch(/size1x1/);
         expect(html).toMatch(/size2x1/);
         expect(html).toMatch(/size1x2/);
+        expect(html).toMatch(/size2x2/);
     });
 });
