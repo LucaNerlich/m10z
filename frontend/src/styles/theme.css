@@ -9,6 +9,8 @@
     --color-text-muted-light: oklch(0.36 0.02 250);
     --color-link-light: var(--color-primary-strong);
     --shadow-soft-light: 0 14px 40px -26px rgba(0, 10, 30, 0.22);
+    --color-danger-light: oklch(0.54 0.2 25);
+    --color-danger-soft-light: oklch(0.94 0.035 25);
 
     /* Code syntax highlighting tokens - light mode (reference base variables from colors.css) */
     --code-bg-light: oklch(0.96 0.005 250);
@@ -29,6 +31,8 @@
     --color-text-muted-night: oklch(0.78 0.015 260);
     --color-link-night: var(--color-primary-soft);
     --shadow-soft-night: 0 16px 50px -24px rgba(0, 0, 0, 0.6);
+    --color-danger-night: oklch(0.78 0.14 25);
+    --color-danger-soft-night: oklch(0.28 0.06 25);
 
     /* (code night-mode tokens live in colors.css; declaring them here too let the two copies drift) */
 
@@ -44,6 +48,8 @@
     --color-secondary: var(--color-secondary-light);
     --color-secondary-strong: var(--color-secondary-strong-light);
     --shadow-soft: var(--shadow-soft-light);
+    --color-danger: var(--color-danger-light);
+    --color-danger-soft: var(--color-danger-soft-light);
 
     /* Code syntax highlighting tokens - default to light */
     --code-bg: var(--code-bg-light);
@@ -69,6 +75,8 @@
         --color-secondary: var(--color-secondary-dark);
         --color-secondary-strong: var(--color-secondary-strong-dark);
         --shadow-soft: var(--shadow-soft-dark);
+        --color-danger: var(--color-danger-dark);
+        --color-danger-soft: var(--color-danger-soft-dark);
         /* Code syntax highlighting tokens - dark mode */
         --code-bg: var(--code-bg-dark);
         --code-text: var(--code-text-dark);
@@ -93,6 +101,8 @@
     --color-secondary: var(--color-secondary-night);
     --color-secondary-strong: var(--color-secondary-strong-night);
     --shadow-soft: var(--shadow-soft-night);
+    --color-danger: var(--color-danger-night);
+    --color-danger-soft: var(--color-danger-soft-night);
     /* Code syntax highlighting tokens - night theme */
     --code-bg: var(--code-bg-night);
     --code-text: var(--code-text-night);
@@ -116,6 +126,8 @@
     --color-secondary: var(--color-secondary-dark);
     --color-secondary-strong: var(--color-secondary-strong-dark);
     --shadow-soft: var(--shadow-soft-dark);
+    --color-danger: var(--color-danger-dark);
+    --color-danger-soft: var(--color-danger-soft-dark);
     /* Code syntax highlighting tokens - dark theme */
     --code-bg: var(--code-bg-dark);
     --code-text: var(--code-text-dark);
@@ -139,6 +151,8 @@
     --color-secondary: var(--color-secondary-paper);
     --color-secondary-strong: var(--color-secondary-strong-paper);
     --shadow-soft: var(--shadow-soft-paper);
+    --color-danger: var(--color-danger-paper);
+    --color-danger-soft: var(--color-danger-soft-paper);
 
     /* Code syntax highlighting tokens - paper theme */
     --code-bg: var(--code-bg-paper);
@@ -166,6 +180,8 @@
     --color-secondary: var(--color-secondary-hacker);
     --color-secondary-strong: var(--color-secondary-strong-hacker);
     --shadow-soft: var(--shadow-soft-hacker);
+    --color-danger: var(--color-danger-hacker);
+    --color-danger-soft: var(--color-danger-soft-hacker);
 
     /* Code syntax highlighting tokens - hacker theme */
     --code-bg: var(--code-bg-hacker);
@@ -193,6 +209,8 @@
     --color-secondary: var(--color-secondary-rainbow);
     --color-secondary-strong: var(--color-secondary-strong-rainbow);
     --shadow-soft: var(--shadow-soft-rainbow);
+    --color-danger: var(--color-danger-rainbow);
+    --color-danger-soft: var(--color-danger-soft-rainbow);
 
     /* Code syntax highlighting tokens - rainbow theme */
     --code-bg: var(--code-bg-rainbow);
@@ -220,6 +238,8 @@
     --color-secondary: var(--color-secondary-oled);
     --color-secondary-strong: var(--color-secondary-strong-oled);
     --shadow-soft: var(--shadow-soft-oled);
+    --color-danger: var(--color-danger-oled);
+    --color-danger-soft: var(--color-danger-soft-oled);
 
     /* Code syntax highlighting tokens - oled theme */
     --code-bg: var(--code-bg-oled);

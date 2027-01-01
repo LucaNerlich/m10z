@@ -40,14 +40,14 @@
 
 .cardBody {
     composes: cardBody from './CardShared.module.css';
-    padding: 16px;
-    gap: 8px;
+    padding: var(--tile-inset);
+    gap: var(--space-2);
     flex: 1;
 }
 
 .cardTitle {
     composes: cardTitle from './CardShared.module.css';
-    font-size: 1.125rem;
+    font-size: var(--text-lg);
 }
 
 .cardLink {
@@ -63,12 +63,7 @@
 }
 
 @media (max-width: 640px) {
-    .cardBody {
-        padding: 14px;
-    }
-
     .cardTitle {
-        font-size: 1rem;
+        font-size: var(--text-base);
     }
 }
-

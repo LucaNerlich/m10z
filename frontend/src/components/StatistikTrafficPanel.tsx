@@ -31,8 +31,7 @@ export function StatistikTrafficPanel({traffic}: StatistikTrafficPanelProps) {
                 <>
                     Besucher der gesamten Website, letzte 30 Tage.
                 </>
-            }
-            className={styles.panel}>
+            }>
             <StatistikStatsBar stats={stats} />
             <p className={styles.meta}>
                 Aktualisiert ca. alle 10 Minuten · Stand:{' '}

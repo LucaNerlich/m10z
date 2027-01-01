@@ -144,4 +144,19 @@
     --code-function-oled: oklch(0.76 0.13 240);
     --code-number-oled: oklch(0.82 0.12 60);
     --code-operator-oled: oklch(0.74 0.08 20);
+
+    /* Semantic danger tokens (overrides live in theme.css) */
+    --color-danger-dark: oklch(0.78 0.14 25);
+    --color-danger-soft-dark: oklch(0.28 0.06 25);
+    --color-danger-paper: oklch(0.52 0.2 25);
+    --color-danger-soft-paper: oklch(0.94 0.035 25);
+    --color-danger-hacker: oklch(0.72 0.2 25);
+    --color-danger-soft-hacker: oklch(0.18 0.06 25);
+    --color-danger-rainbow: oklch(0.54 0.21 25);
+    --color-danger-soft-rainbow: oklch(0.93 0.04 25);
+    --color-danger-oled: oklch(0.78 0.15 25);
+    --color-danger-soft-oled: oklch(0.2 0.06 25);
+
+    /* Overlay scrim */
+    --color-scrim: oklch(0 0 0 / 0.55);
 }

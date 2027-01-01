@@ -1,9 +1,9 @@
 .card {
     composes: card from './CardShared.module.css';
-    padding: 20px;
-    align-items: center;
-    text-align: center;
-    gap: 12px;
+    padding: var(--tile-inset);
+    align-items: flex-start;
+    text-align: left;
+    gap: var(--gap-cluster);
 }
 
 .avatarContainer {
@@ -15,8 +15,8 @@
     height: 64px;
     border-radius: var(--border-radius);
     object-fit: cover;
-    border: 2px solid var(--color-border);
-    transition: border-color 120ms ease;
+    border: var(--hairline);
+    transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 .card:hover .avatar {
@@ -25,13 +25,13 @@
 
 .cardBody {
     composes: cardBody from './CardShared.module.css';
-    gap: 8px;
+    gap: var(--space-2);
     width: 100%;
 }
 
 .cardTitle {
     composes: cardTitle from './CardShared.module.css';
-    font-size: 1.125rem;
+    font-size: var(--text-lg);
 }
 
 .cardLink {
@@ -47,21 +47,16 @@
 }
 
 @media (max-width: 640px) {
-    .card {
-        padding: 12px;
-    }
-
     .avatar {
         width: 48px;
         height: 48px;
     }
 
     .cardTitle {
-        font-size: 1rem;
+        font-size: var(--text-base);
     }
 
     .description {
         -webkit-line-clamp: 2;
     }
 }
-

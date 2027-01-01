@@ -21,7 +21,8 @@ body {
     overflow-x: hidden;
     background-color: var(--color-background);
     color: var(--color-text);
-    transition: background-color 180ms ease, color 180ms ease;
+    transition: background-color var(--duration-base) var(--ease-out),
+        color var(--duration-base) var(--ease-out);
     display: flex;
     flex-direction: column;
     min-height: 100vh;
@@ -29,13 +30,14 @@ body {
 
 @media (max-width: 767px) {
     main {
-        padding-top: 1rem;
+        padding-top: var(--space-4);
     }
 }
 
 a {
     color: var(--color-primary);
     text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-out);
 }
 
 a:hover {
@@ -54,12 +56,49 @@ main {
     flex: 1;
 }
 
+h1 {
+    font-size: var(--text-2xl);
+    line-height: var(--leading-tight);
+}
+
+h2 {
+    font-size: var(--text-xl);
+    line-height: var(--leading-snug);
+}
+
+h3 {
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+}
+
+h4 {
+    font-size: var(--text-base);
+    line-height: var(--leading-snug);
+}
+
+h5,
+h6 {
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+}
+
+/* The reset zeroes margins; list-page headings still need a rhythm. */
+[data-list-page] > h1,
+[data-list-page] > header > h1 {
+    margin-bottom: var(--space-4);
+}
+
+[data-list-page] > h2 {
+    margin-top: var(--space-8);
+    margin-bottom: var(--space-4);
+}
+
 /* Anchor links for headings */
 .anchor-link {
-    margin-left: 0.5rem;
+    margin-left: var(--space-2);
     text-decoration: none;
     opacity: 0;
-    transition: opacity 0.2s ease;
+    transition: opacity var(--duration-fast) var(--ease-out);
     color: var(--color-link);
 }
 
@@ -117,19 +156,19 @@ h6 {
 .skip-to-content {
     position: absolute;
     top: -100%;
-    left: 16px;
+    left: var(--space-4);
     z-index: 100;
-    padding: 8px 16px;
+    padding: var(--space-2) var(--space-4);
     border-radius: var(--border-radius);
     background: var(--color-primary);
     color: var(--color-on-primary);
-    font-weight: 700;
+    font-weight: var(--weight-bold);
     text-decoration: none;
     white-space: nowrap;
 }
 
 .skip-to-content:focus {
-    top: 12px;
+    top: var(--space-3);
 }
 
 /* Global focus-visible outline for keyboard navigation */
@@ -141,4 +180,19 @@ h6 {
 /* Remove default outline for mouse/touch interactions */
 :focus:not(:focus-visible) {
     outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

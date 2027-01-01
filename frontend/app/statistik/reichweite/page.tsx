@@ -84,7 +84,7 @@ export default async function StatistikReachPage({searchParams}: ReachPageProps)
         <div data-list-page>
             <nav className={styles.nav} aria-label='Statistik-Navigation'>
                 <Link className={styles.navHome} href={routes.statistik}>
-                    <CaretLeftIcon weight='bold' aria-hidden='true' />
+                    <CaretLeftIcon size={16} aria-hidden='true' />
                     Zur Statistik
                 </Link>
             </nav>

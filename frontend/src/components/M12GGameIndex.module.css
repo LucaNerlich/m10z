@@ -1,28 +1,28 @@
 .wrapper {
-    border: 1px solid var(--color-border);
+    border: var(--hairline);
     border-radius: var(--border-radius);
-    padding: 18px 20px;
+    padding: var(--panel-inset);
     background: var(--color-surface);
 }
 
 .searchRow {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: var(--gap-cluster);
+    margin-bottom: var(--space-4);
 }
 
 .searchInput {
     flex: 1;
-    padding: 10px 14px;
-    border: 1px solid var(--color-border);
+    padding: var(--space-3) var(--space-4);
+    border: var(--hairline);
     border-radius: var(--border-radius);
     background: var(--color-background);
     color: var(--color-text);
-    font-size: 0.95rem;
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
     font-family: inherit;
-    outline: none;
-    transition: border-color 0.15s ease;
+    transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 .searchInput::placeholder {
@@ -34,7 +34,7 @@
 }
 
 .resultCount {
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
     white-space: nowrap;
 }
@@ -46,12 +46,12 @@
 
 .table th {
     text-align: left;
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
     color: var(--color-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    padding: 0 0 8px;
+    padding: 0 0 var(--space-2);
 }
 
 .table th:last-child {
@@ -59,17 +59,17 @@
 }
 
 .table td {
-    padding: 8px 0;
-    border-top: 1px solid var(--color-border);
+    padding: var(--space-3) 0;
+    border-top: var(--hairline);
     vertical-align: middle;
 }
 
 .table td.barCell {
-    padding: 8px 12px 8px 0;
+    padding: var(--space-3) var(--space-4) var(--space-3) 0;
 }
 
 .nameCell {
-    font-weight: 500;
+    font-weight: var(--weight-semibold);
 }
 
 .gameLink {
@@ -82,9 +82,9 @@
 
 .externalLink {
     display: inline-block;
-    margin-left: 6px;
+    margin-left: var(--space-2);
     color: var(--color-text-muted);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     text-decoration: none;
 }
 
@@ -94,13 +94,13 @@
 
 .winBadge {
     display: inline-block;
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
     color: var(--color-text);
     background: color-mix(in srgb, var(--color-text) 10%, transparent);
-    border-radius: 999px;
-    padding: 2px 8px;
-    margin-left: 4px;
+    border-radius: var(--radius-full);
+    padding: var(--space-1) var(--space-2);
+    margin-left: var(--space-2);
     white-space: nowrap;
 }
 
@@ -114,46 +114,42 @@
 
 .meter::-webkit-meter-bar {
     background: var(--color-border);
-    border-radius: var(--border-radius);
+    border-radius: var(--radius-sm);
     border: none;
 }
 
 .meter::-webkit-meter-optimum-value {
     background: var(--color-primary);
-    border-radius: var(--border-radius);
+    border-radius: var(--radius-sm);
 }
 
 .meter::-moz-meter-bar {
     background: var(--color-primary);
-    border-radius: var(--border-radius);
+    border-radius: var(--radius-sm);
 }
 
 .votesCell {
     text-align: right;
     white-space: nowrap;
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
     width: 80px;
 }
 
 .monthsList {
-    font-size: 0.8rem;
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
-    margin-top: 2px;
+    margin-top: var(--space-1);
 }
 
 .emptyRow td {
     text-align: center;
-    padding: 32px 0;
+    padding: var(--space-8) 0;
     color: var(--color-text-muted);
-    font-size: 0.95rem;
+    font-size: var(--text-sm);
 }
 
 @media (max-width: 640px) {
-    .wrapper {
-        padding: 16px;
-    }
-
     .barCell {
         display: none;
     }

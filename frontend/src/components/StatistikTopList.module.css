@@ -1,7 +1,7 @@
 .list {
     --tone: var(--statistik-primary);
     display: grid;
-    gap: 4px;
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -15,9 +15,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    padding: 8px 10px;
-    border-radius: calc(var(--border-radius) * 0.75);
+    gap: var(--gap-cluster);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
 }
 
 .list[data-ranked] .item {
@@ -34,8 +34,8 @@
     width: 2rem;
     height: 2rem;
     border-radius: 50%;
-    font-weight: 700;
-    font-size: 0.9rem;
+    font-weight: var(--weight-bold);
+    font-size: var(--text-sm);
     color: var(--tone);
     border: 2px solid color-mix(in oklch, var(--tone) 60%, transparent);
     font-variant-numeric: tabular-nums;
@@ -56,7 +56,7 @@
 .titleRow {
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    gap: var(--space-1);
     min-width: 0;
 }
 
@@ -67,7 +67,7 @@
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow-wrap: anywhere;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     color: var(--color-text);
     text-decoration: none;
 }
@@ -80,7 +80,7 @@
 
 .external {
     flex-shrink: 0;
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
     text-decoration: none;
 }
@@ -91,13 +91,13 @@
 }
 
 .meta {
-    font-size: 0.8rem;
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
 }
 
 .value {
-    font-size: 0.9rem;
-    font-weight: 700;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
     white-space: nowrap;
     color: var(--color-text);
     font-variant-numeric: tabular-nums;

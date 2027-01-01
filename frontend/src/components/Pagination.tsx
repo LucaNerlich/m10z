@@ -22,7 +22,7 @@ export function Pagination({
 
     return (
         <nav className={classes} aria-label="Seiten">
-            <div className={styles.pageInfo}>Seite {currentPage}</div>
+            <div className={styles.pageInfo}>Seite {currentPage} von {totalPages}</div>
             <div className={styles.pageControls}>
                 {isFirstPage ? (
                     <span className={`${styles.pageButton} ${styles.pageButtonDisabled}`} aria-disabled="true">

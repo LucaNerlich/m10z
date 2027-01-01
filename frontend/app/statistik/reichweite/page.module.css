@@ -1,29 +1,25 @@
 .nav {
     display: flex;
     align-items: center;
-    margin: -12px 0 20px;
+    margin: calc(-1 * var(--space-3)) 0 var(--space-6);
 }
 
 .navHome {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    font-size: 0.9rem;
-    font-weight: 600;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: var(--hairline);
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
     color: var(--color-text);
     text-decoration: none;
-    transition: border-color 120ms ease, color 120ms ease;
+    transition: border-color var(--duration-fast) var(--ease-out),
+        color var(--duration-fast) var(--ease-out);
 }
 
 .navHome:hover {
     border-color: var(--color-primary);
     color: var(--color-primary);
-}
-
-.navHome:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
 }

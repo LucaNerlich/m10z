@@ -28,7 +28,10 @@ export default function LogoClient({className}: LogoClientProps): React.ReactEle
         const search = window.location.search.replace('?', '');
         if (pathname === routes.home && search === '') {
             e.preventDefault();
-            window.scrollTo({top: 0, behavior: 'smooth'});
+            const reduceMotion =
+                typeof window.matchMedia === 'function' &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({top: 0, behavior: reduceMotion ? 'auto' : 'smooth'});
         }
         // Otherwise, allow default Link navigation
     };

@@ -1,15 +1,13 @@
 .sectionTitle {
-    font-size: 1.25rem;
-    font-weight: 600;
-    margin-bottom: 16px;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+    margin-bottom: var(--space-4);
 }
 
 .filterRow {
     display: flex;
-    gap: 10px;
+    gap: var(--gap-cluster);
     align-items: center;
     flex-wrap: wrap;
-    margin-bottom: 14px;
+    margin-bottom: var(--space-4);
 }
-
-

@@ -1,11 +1,11 @@
 .card {
-    border: 1px solid var(--color-border);
+    border: var(--hairline);
     border-radius: var(--border-radius);
-    padding: 18px 20px;
+    padding: var(--tile-inset);
     background: var(--color-surface);
     display: grid;
     grid-template-rows: auto 1fr auto;
-    gap: 14px;
+    gap: var(--space-4);
 }
 
 .header {
@@ -15,33 +15,33 @@
 
 .title {
     margin: 0;
-    font-size: 1.2rem;
+    font-size: var(--text-lg);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-1);
 }
 
 .subtitle {
-    font-size: 0.9rem;
-    font-weight: 400;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-regular);
     color: var(--color-text-muted);
-    border-bottom: solid 1px var(--color-border);
-    padding-bottom: 4px;
+    border-bottom: var(--hairline);
+    padding-bottom: var(--space-1);
     align-self: flex-start;
 }
 
 .footer {
     display: flex;
     justify-content: flex-end;
-    padding-top: 4px;
+    padding-top: var(--space-1);
 }
 
 .forumLink {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--gap-inline);
     color: var(--color-text-muted);
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
 }
 
 .forumLink:hover {
@@ -53,44 +53,43 @@
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 10px;
+    gap: var(--space-2);
 }
 
 .gameItem {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 8px 12px;
+    gap: var(--space-2) var(--space-3);
     align-items: center;
 }
 
 .winnerGroup {
     background: color-mix(in srgb, var(--color-primary) 15%, transparent);
-    border-radius: var(--border-radius);
-    padding: 6px 10px;
-    margin: 0 -10px;
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-3);
+    margin: 0 calc(-1 * var(--space-3));
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
 }
 
 .winnerItem {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 8px 12px;
+    gap: var(--space-2) var(--space-3);
     align-items: center;
 }
 
 .nameGroup {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1);
     flex-wrap: wrap;
     min-width: 0;
 }
 
 .gameLink {
     color: var(--color-text);
-    font-weight: 500;
 }
 
 .gameLink:hover {
@@ -98,37 +97,39 @@
 }
 
 .earlyAccess {
-    font-size: 0.7rem;
-    font-weight: 700;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-normal);
     color: var(--color-primary-strong);
     background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    border-radius: var(--border-radius);
-    padding: 1px 7px;
+    border-radius: var(--radius-full);
+    padding: 0 var(--space-2);
     white-space: nowrap;
     letter-spacing: 0.03em;
 }
 
 .titleDefender {
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-normal);
     color: var(--color-text-muted);
     background: var(--color-border);
-    border-radius: var(--border-radius);
-    padding: 1px 8px;
+    border-radius: var(--radius-full);
+    padding: 0 var(--space-2);
     white-space: nowrap;
 }
 
 .voteCount {
     color: var(--color-text-muted);
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
     white-space: nowrap;
 }
 
 .winnerLabel {
     grid-column: 1 / -1;
     color: var(--color-primary);
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
@@ -136,10 +137,4 @@
 .emptyState {
     color: var(--color-text-muted);
     margin: 0;
-}
-
-@media (max-width: 640px) {
-    .card {
-        padding: 16px;
-    }
 }

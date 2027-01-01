@@ -33,9 +33,7 @@ export default async function TeamPage() {
                 <h1>Team</h1>
                 <Card variant="empty">
                     <p>Fehler beim Laden der Autoren.</p>
-                    <Link href="/team" style={{marginTop: '1rem', padding: '0.5rem 1rem', display: 'inline-block'}}>
-                        Erneut versuchen
-                    </Link>
+                    <Link href="/team">Erneut versuchen</Link>
                 </Card>
             </section>
         ));

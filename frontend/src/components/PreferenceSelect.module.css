@@ -6,34 +6,29 @@
 .picker {
     display: inline-flex;
     align-items: center;
-    padding: 0 5px 0 0;
+    min-height: 32px;
+    padding: 0 var(--space-1) 0 0;
     border-radius: var(--border-radius);
     border: none;
     background: transparent;
     color: var(--color-text-muted);
     cursor: pointer;
-    font-weight: 500;
-    font-size: 0.95rem;
+    font-weight: var(--weight-semibold);
+    font-size: var(--text-sm);
     text-decoration: none;
-    transition: color 120ms ease, opacity 120ms ease;
+    transition: color var(--duration-fast) var(--ease-out),
+        opacity var(--duration-fast) var(--ease-out);
 }
 
 .pill {
-    border-radius: 999px;
+    border-radius: var(--radius-full);
 }
 
 .picker:hover {
     color: var(--color-primary);
 }
 
-.picker:focus {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-    border-radius: var(--border-radius);
-}
-
 .picker option {
     background: var(--color-background);
     color: var(--color-text);
 }
-

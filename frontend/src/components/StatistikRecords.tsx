@@ -4,7 +4,7 @@ import styles from './StatistikRecords.module.css';
 
 export type StatistikRecordCard = {
     key: string;
-    /** Decorative icon, e.g. a duotone Phosphor icon from `@phosphor-icons/react/dist/ssr`. */
+    /** Decorative 24px Phosphor icon from `@phosphor-icons/react/dist/ssr`. */
     icon: ReactNode;
     label: string;
     value: ReactNode;

@@ -1,19 +1,19 @@
 .layout {
-    max-width: 740px;
+    max-width: var(--container-narrow);
     margin: 0 auto;
-    padding: 1rem 20px 0;
+    padding: 0 var(--page-inset);
     width: 100%;
 }
 
 main:has([data-homepage]) .layout,
 main:has([data-list-page]) .layout {
-    max-width: 1200px;
+    max-width: var(--container-wide);
 
     & section + section,
     & [data-list-page] + [data-list-page],
     & [data-list-page] + section,
     & section + [data-list-page] {
-        margin-top: 1rem;
+        margin-top: var(--space-4);
     }
 }
 
@@ -25,22 +25,16 @@ main:has([data-list-page]) .layout {
     }
 }
 
+@media (min-width: 768px) {
+    .layout {
+        padding: var(--space-4) var(--page-inset) 0;
+    }
+}
+
 .container {
     width: 100%;
-
-    @media (max-width: 767px) {
-        article section {
-            padding: 0 0.5rem;
-        }
-    }
 }
 
 .content {
     width: 100%;
-}
-
-@media (max-width: 767px) {
-    .layout {
-        padding: 0 0.5rem;
-    }
 }

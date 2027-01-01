@@ -11,8 +11,8 @@
 
 .cardBody {
     composes: cardBody from './CardShared.module.css';
-    padding: 16px;
-    gap: 12px;
+    padding: var(--tile-inset);
+    gap: var(--gap-cluster);
     flex: 1;
 }
 
@@ -20,21 +20,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--gap-inline);
     flex-wrap: wrap;
     color: var(--color-text-muted);
 }
 
 .date {
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
 }
 
 .readingTime,
 .duration {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-1);
     color: var(--color-text-muted);
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
 }
 
 .mediaLink {
@@ -51,7 +52,7 @@
 
 .cardTitle {
     composes: cardTitle from './CardShared.module.css';
-    font-size: 1.25rem;
+    font-size: var(--text-lg);
 }
 
 .cardLink {
@@ -64,19 +65,20 @@
 
 .cardActions {
     margin-top: auto;
-    padding-top: 4px;
+    padding-top: var(--space-1);
 }
 
 .readMore {
     color: var(--color-primary);
-    font-weight: 600;
-    font-size: 0.875rem;
+    font-weight: var(--weight-semibold);
+    font-size: var(--text-sm);
     text-decoration: none;
-    transition: color 120ms ease;
+    transition: color var(--duration-fast) var(--ease-out);
 }
 
 .readMore:hover {
     color: var(--color-primary-strong);
+    text-decoration: underline;
 }
 
 /* Loading state */
@@ -94,13 +96,13 @@
 
 .loadingPill {
     height: 20px;
-    width: 60px;
-    border-radius: var(--border-radius);
+    width: 64px;
+    border-radius: var(--radius-full);
 }
 
 .loadingBar {
     height: 12px;
-    border-radius: var(--border-radius);
+    border-radius: var(--radius-sm);
 }
 
 .loadingBar.xshort {
@@ -111,20 +113,12 @@
     0% {
         opacity: 0.5;
     }
+
     50% {
         opacity: 1;
     }
+
     100% {
         opacity: 0.5;
-    }
-}
-
-@media (max-width: 640px) {
-    .cardBody {
-        padding: 14px;
-    }
-
-    .cardTitle {
-        font-size: 1.125rem;
     }
 }

@@ -2,35 +2,12 @@
     width: 100%;
 }
 
-@media (max-width: 767px) {
-    .header {
-        padding: 0 0.5rem;
-    }
-}
-
 .title {
-    margin: 0 0 1rem;
-    font-size: 2.25rem;
-    font-weight: 700;
-    line-height: 1.2;
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-3xl);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
     letter-spacing: -0.02em;
-}
-
-.description {
-    color: var(--color-text-muted);
-    font-size: 1.25rem;
-    line-height: 1.6;
-    margin: 0 0 1.5rem;
-    font-weight: 400;
-}
-
-.content {
-    line-height: 1.7;
-    margin-top: 2.5rem;
-
-    p img {
-        border-radius: var(--border-radius);
-    }
 }
 
 /* Grid layout when a table of contents is present */
@@ -43,18 +20,13 @@
 @media (min-width: 1100px) {
     .withToc {
         grid-template-columns: minmax(0, 740px) 260px;
-        gap: 2rem;
+        gap: var(--space-8);
         align-items: start;
     }
 }
 
 @media (max-width: 640px) {
     .title {
-        font-size: 1.875rem;
-    }
-
-    .description {
-        font-size: 1.125rem;
+        font-size: var(--text-2xl);
     }
 }
-

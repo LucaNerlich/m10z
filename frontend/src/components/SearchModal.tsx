@@ -113,8 +113,11 @@ export function SearchModal({onClose}: SearchModalProps): React.ReactElement {
         if (shouldScrollRef.current && activeIndex >= 0 && results.length > 0) {
             const activeElement = document.getElementById(`search-result-${activeIndex}`);
             if (activeElement) {
+                const reduceMotion =
+                    typeof window.matchMedia === 'function' &&
+                    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 activeElement.scrollIntoView({
-                    behavior: 'smooth',
+                    behavior: reduceMotion ? 'auto' : 'smooth',
                     block: 'nearest',
                 });
             }
@@ -214,6 +217,7 @@ export function SearchModal({onClose}: SearchModalProps): React.ReactElement {
                         type="button"
                         className={styles.closeButton}
                         onClick={onClose}
+                        aria-label="Suche schließen"
                         data-umami-event="search-close"
                     >
                         Esc
@@ -265,7 +269,7 @@ export function SearchModal({onClose}: SearchModalProps): React.ReactElement {
                                         {(() => {
                                             const IconComponent = TYPE_ICON[item.type];
                                             return (
-                                                <Tag className={styles.typeBadge} icon={<IconComponent size={14} />}>
+                                                <Tag className={styles.typeBadge} icon={<IconComponent size={16} />}>
                                                     {TYPE_LABEL[item.type]}
                                                 </Tag>
                                             );

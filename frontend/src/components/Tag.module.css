@@ -1,12 +1,13 @@
 .tag {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    border-radius: var(--border-radius);
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-full);
     background: var(--color-secondary);
     color: var(--color-text);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
     line-height: 1.2;
     text-decoration: none;
 }
@@ -15,10 +16,9 @@
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-    margin-right: 2px;
 }
 
 .icon svg {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
 }
