@@ -89,32 +89,76 @@ describe('HomePage', () => {
         expect(html.match(/loading="eager"/g)).toHaveLength(1);
     });
 
-    test('shows the banner in the 16:9 mobile slot and the cover in the 1:1 desktop slot', async () => {
-        buildContentFeed.mockResolvedValue(feedResponse([feedItem()]));
-
-        const html = renderToStaticMarkup(await HomePage({page: 1}));
-
-        // Mobile/tablet (<=1080px) gets the 16:9 banner via <picture>.
-        expect(html).toContain('<source media="(max-width: 1080px)" srcSet="https://cdn.example.test/banner.jpg"');
-        // Desktop keeps the square cover.
-        expect(html).toContain('<img src="https://cdn.example.test/cover.jpg"');
-    });
-
-    test('uses the square cover for the 1:1 card slot and falls back to the banner', async () => {
+    test('uses the banner for compact 1x1 cards and the cover for tall 1x2 cards', async () => {
         buildContentFeed.mockResolvedValue(
             feedResponse([
-                feedItem(),
-                // The feed mapper emits `{}` for a missing cover, not `undefined`.
-                feedItem({slug: 'b', href: '/artikel/b', title: 'Zweiter Artikel', cover: {}}),
+                feedItem({slug: 'a', description: 'kurz'}),
+                feedItem({slug: 'b', href: '/artikel/b', description: 'x'.repeat(300)}),
             ]),
         );
 
         const html = renderToStaticMarkup(await HomePage({page: 1}));
 
-        // The desktop slot is 1:1, so the square cover beats the 16:9 banner there.
-        expect(html).toContain('<img src="https://cdn.example.test/cover.jpg"');
-        // Content without a cover still uses its banner, without art direction.
+        expect(html.match(/<img /g)).toHaveLength(2);
         expect(html).toContain('<img src="https://cdn.example.test/banner.jpg"');
+        expect(html).toContain('<img src="https://cdn.example.test/cover.jpg"');
+        expect(html).not.toContain('<picture>');
+        expect(html).not.toContain('<source ');
+    });
+
+    test('art-directs wide 2x1 cards: banner on mobile, cover on desktop', async () => {
+        buildContentFeed.mockResolvedValue(
+            feedResponse([
+                feedItem({slug: 'a', description: 'kurz'}),
+                feedItem({slug: 'b', href: '/artikel/b', description: 'x'.repeat(100)}),
+                feedItem({slug: 'c', href: '/artikel/c', description: 'x'.repeat(300)}),
+            ]),
+        );
+
+        const html = renderToStaticMarkup(await HomePage({page: 1}));
+
+        expect(html.match(/<picture>/g)).toHaveLength(1);
         expect(html.match(/<source /g)).toHaveLength(1);
+        expect(html).toContain('<source media="(max-width: 767px)" srcSet="https://cdn.example.test/banner.jpg"');
+        expect(html).toContain('<img src="https://cdn.example.test/cover.jpg"');
+    });
+
+    test('falls back to the banner when a 2x1 card has no cover', async () => {
+        buildContentFeed.mockResolvedValue(
+            feedResponse([
+                feedItem({slug: 'a', description: 'kurz'}),
+                feedItem({slug: 'b', href: '/artikel/b', description: 'x'.repeat(100), cover: {}}),
+                feedItem({slug: 'c', href: '/artikel/c', description: 'x'.repeat(300), banner: {}}),
+            ]),
+        );
+
+        const html = renderToStaticMarkup(await HomePage({page: 1}));
+
+        expect(html.match(/<img /g)).toHaveLength(3);
+        expect(html).not.toContain('<picture>');
+        expect(html).not.toContain('<source ');
+        // The fallback 2x1 card uses its banner, and the tall card uses its cover.
+        expect(html.match(/src="https:\/\/cdn\.example\.test\/banner\.jpg"/g)).toHaveLength(2);
+        expect(html.match(/src="https:\/\/cdn\.example\.test\/cover\.jpg"/g)).toHaveLength(1);
+    });
+
+    test('renders a mixed masonry layout with all three card sizes for a full page', async () => {
+        buildContentFeed.mockResolvedValue(
+            feedResponse(
+                Array.from({length: 10}, (_, index) =>
+                    feedItem({
+                        slug: `item-${index}`,
+                        href: `/artikel/item-${index}`,
+                        description: 'x'.repeat((index + 1) * 10),
+                    }),
+                ),
+            ),
+        );
+
+        const html = renderToStaticMarkup(await HomePage({page: 1}));
+
+        expect(html).toMatch(/size1x1/);
+        expect(html).toMatch(/size2x1/);
+        expect(html).toMatch(/size1x2/);
     });
 });

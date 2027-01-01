@@ -13,33 +13,37 @@ import {mediaUrlToAbsolute, type StrapiMedia} from '@/src/lib/strapi/media';
 import {formatDateShort, formatDuration} from '@/src/lib/dateFormatters';
 import {calculateReadingTimeCompact} from '@/src/lib/readingTime';
 import {getErrorMessage} from '@/src/lib/errors';
+import {assignHomeCardSizes, type HomeCardSize} from '@/src/lib/homeCardSizes';
 import styles from '@/app/page.module.css';
 import placeholderCover from '@/public/images/m10z.jpg';
 import {umamiEventId} from '@/src/lib/analytics/umami';
 
 const PAGE_SIZE = 10;
 
-const MEDIA_SIZES_DESKTOP = '(max-width: 1080px) 100vw, 280px';
-const MEDIA_SIZES_MOBILE = '100vw';
+const MEDIA_SIZES = '(max-width: 767px) 100vw, (max-width: 1080px) 33vw, 24vw';
+
+const CARD_SIZE_CLASS: Record<HomeCardSize, string> = {
+    '1x1': styles.size1x1,
+    '2x1': styles.size2x1,
+    '1x2': styles.size1x2,
+};
 
 /**
- * Card image with art direction: below 1081px the slot is 16:9, so the banner
- * is shown (cover as fallback); above it the slot is 1:1, so the purpose-built
- * cover is shown (a 16:9 banner would lose ~44% of its width there). The
- * `<source>` keeps it to one download per breakpoint, which `next/image` alone
- * cannot do (two `<img>`s would fetch both).
+ * Card image tuned to the card footprint: compact tiles show the 16:9 banner,
+ * tall tiles the square cover, and wide tiles art-direct between the two
+ * (mobile stacks the banner, desktop shows the cover). Only one `<img>` is
+ * rendered, so only one image is downloaded per card.
  */
-function CardMedia({item, eager}: {item: FeedItem; eager: boolean}) {
+function CardMedia({item, eager, size}: {item: FeedItem; eager: boolean; size: HomeCardSize}) {
     const cover = item.cover?.url ? item.cover : undefined;
     const banner = item.banner?.url ? item.banner : undefined;
-    const desktopMedia = cover ?? banner;
 
-    const imageProps = (media: StrapiMedia | undefined, sizes: string) =>
+    const imageProps = (media: StrapiMedia | undefined) =>
         getImageProps({
             src: mediaUrlToAbsolute({media}) ?? placeholderCover,
             width: media?.width ?? 400,
             height: media?.height ?? 225,
-            sizes,
+            sizes: MEDIA_SIZES,
             quality: 60,
             alt: media?.alternativeText ?? item.title,
             title: media?.caption ?? undefined,
@@ -50,15 +54,18 @@ function CardMedia({item, eager}: {item: FeedItem; eager: boolean}) {
             fetchPriority: eager ? 'high' : undefined,
         }).props;
 
-    // Only art-direct when both images exist; otherwise the fallback already
-    // is the one the slot needs.
-    if (!cover || !banner) return <img {...imageProps(desktopMedia, MEDIA_SIZES_DESKTOP)} />;
+    if (size === '1x1') return <img {...imageProps(banner ?? cover)} />;
+    if (size === '1x2') return <img {...imageProps(cover ?? banner)} />;
 
-    const mobile = imageProps(banner, MEDIA_SIZES_MOBILE);
+    // Wide 2x1: above mobile the media slot is square beside the body, while
+    // mobile stacks the 16:9 banner.
+    if (!cover || !banner) return <img {...imageProps(cover ?? banner)} />;
+
+    const mobile = imageProps(banner);
     return (
         <picture>
-            <source media="(max-width: 1080px)" srcSet={mobile.srcSet} sizes={MEDIA_SIZES_MOBILE} />
-            <img {...imageProps(cover, MEDIA_SIZES_DESKTOP)} />
+            <source media="(max-width: 767px)" srcSet={mobile.srcSet} sizes={MEDIA_SIZES} />
+            <img {...imageProps(cover)} />
         </picture>
     );
 }
@@ -105,6 +112,7 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
     const lastPage = Math.min(data.pagination.pageCount, maxPage);
     const nextPage = currentPage < lastPage ? currentPage + 1 : null;
     const prevPage = currentPage > 1 ? currentPage - 1 : null;
+    const cardSizes = assignHomeCardSizes(currentItems);
 
     return (
         <div className={styles.page}>
@@ -147,59 +155,65 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
             </nav>
 
             <section className={styles.feed} aria-label="Neueste Inhalte">
-                {currentItems.map((item, index) => {
-                    const anchor = `${item.type}-${item.slug}`;
+                <div className={styles.masonry}>
+                    {currentItems.map((item, index) => {
+                        const anchor = `${item.type}-${item.slug}`;
+                        const size = cardSizes[index] ?? '1x1';
 
-                    return (
-                        <Card key={anchor} id={anchor} layout="feed" className={styles.contentCard}>
-                            <div className={styles.media}>
-                                <Link
-                                    href={item.href}
-                                    className={styles.mediaLink}
-                                    aria-label={`${item.type === 'article' ? 'Artikel' : 'Podcast'} öffnen: ${item.title}`}
-                                >
-                                    {/* Above-the-fold image of the first card loads eagerly. */}
-                                    <CardMedia item={item} eager={index === 0} />
-                                </Link>
-                            </div>
-                            <div className={styles.cardBody}>
-                                <div className={styles.metaRow}>
-                                    <Tag
-                                        className={styles.metaTag}
-                                        icon={item.type === 'article' ? <BookIcon size={16} aria-hidden='true' /> :
-                                            <MusicNoteIcon aria-hidden="true" size={16} />}
+                        return (
+                            <Card
+                                key={anchor}
+                                id={anchor}
+                                className={`${styles.contentCard} ${CARD_SIZE_CLASS[size]}`}>
+                                <div className={styles.media}>
+                                    <Link
+                                        href={item.href}
+                                        className={styles.mediaLink}
+                                        aria-label={`${item.type === 'article' ? 'Artikel' : 'Podcast'} öffnen: ${item.title}`}
                                     >
-                                        {item.type === 'article' ? 'Artikel' : 'Podcast'}
-                                    </Tag>
-                                    {item.type === 'article' && item.wordCount != null ? (
-                                        <span className={styles.readingTime}>
-                                            <BookIcon size={16} aria-hidden='true' />
-                                            {calculateReadingTimeCompact(item.wordCount)}
-                                        </span>
-                                    ) : null}
-                                    {item.type === 'podcast' && item.duration != null ? (
-                                        <span className={styles.readingTime}>
-                                            <MusicNoteIcon size={16} aria-hidden='true' />
-                                            {formatDuration(item.duration)}
-                                        </span>
-                                    ) : null}
-                                    <time className={styles.date}>{formatDateShort(item.publishedAt)}</time>
-                                </div>
-                                <h2 className={styles.cardTitle}>
-                                    <Link href={item.href} className={styles.cardLink}>
-                                        {item.title}
-                                    </Link>
-                                </h2>
-                                {item.description ? <p className={styles.description}>{item.description}</p> : null}
-                                <div className={styles.cardActions}>
-                                    <Link href={item.href} className={styles.readMore}>
-                                        {item.type === 'article' ? 'Weiterlesen' : 'Anhören'}
+                                        {/* Above-the-fold image of the first card loads eagerly. */}
+                                        <CardMedia item={item} eager={index === 0} size={size} />
                                     </Link>
                                 </div>
-                            </div>
-                        </Card>
-                    );
-                })}
+                                <div className={styles.cardBody}>
+                                    <div className={styles.metaRow}>
+                                        <Tag
+                                            className={styles.metaTag}
+                                            icon={item.type === 'article' ? <BookIcon size={16} aria-hidden='true' /> :
+                                                <MusicNoteIcon aria-hidden="true" size={16} />}
+                                        >
+                                            {item.type === 'article' ? 'Artikel' : 'Podcast'}
+                                        </Tag>
+                                        {item.type === 'article' && item.wordCount != null ? (
+                                            <span className={styles.readingTime}>
+                                                <BookIcon size={16} aria-hidden='true' />
+                                                {calculateReadingTimeCompact(item.wordCount)}
+                                            </span>
+                                        ) : null}
+                                        {item.type === 'podcast' && item.duration != null ? (
+                                            <span className={styles.readingTime}>
+                                                <MusicNoteIcon size={16} aria-hidden='true' />
+                                                {formatDuration(item.duration)}
+                                            </span>
+                                        ) : null}
+                                        <time className={styles.date}>{formatDateShort(item.publishedAt)}</time>
+                                    </div>
+                                    <h2 className={styles.cardTitle}>
+                                        <Link href={item.href} className={styles.cardLink}>
+                                            {item.title}
+                                        </Link>
+                                    </h2>
+                                    {item.description ? <p className={styles.description}>{item.description}</p> : null}
+                                    <div className={styles.cardActions}>
+                                        <Link href={item.href} className={styles.readMore}>
+                                            {item.type === 'article' ? 'Weiterlesen' : 'Anhören'}
+                                        </Link>
+                                    </div>
+                                </div>
+                            </Card>
+                        );
+                    })}
+                </div>
 
                 <Pagination
                     currentPage={currentPage}
