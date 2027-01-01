@@ -12,6 +12,7 @@ type CoverImageProps = {
     title?: string;
     priority?: boolean;
     sizes?: string;
+    fullBleed?: boolean;
 };
 
 /** Optimized cover image with consistent styling and optional blur placeholder. */
@@ -26,6 +27,7 @@ export function ContentImage({
                                  title,
                                  priority = false,
                                  sizes,
+                                 fullBleed = false,
                              }: CoverImageProps) {
     // `next/image` throws when `placeholder='blur'` has no `blurDataURL`. A
     // string `src` only gets one from `blurhash`; a static import already ships
@@ -33,9 +35,12 @@ export function ContentImage({
     const hasStaticBlur = typeof src === 'object' && !!src.blurDataURL;
     const imagePlaceholder = placeholder === 'blur' && !blurhash && !hasStaticBlur ? 'empty' : placeholder;
     const blurDataUrlProp = blurhash && placeholder === 'blur' ? {blurDataURL: blurhash} : {};
+    const containerClassName = [styles.container, fullBleed ? styles.fullBleed : null, className]
+        .filter(Boolean)
+        .join(' ');
 
     return (
-        <div className={`${styles.container} ${className || ''}`}>
+        <div className={containerClassName}>
             <Image
                 src={src}
                 alt={alt}
@@ -52,4 +57,3 @@ export function ContentImage({
         </div>
     );
 }
-

@@ -78,4 +78,12 @@ describe('ContentImage placeholder', () => {
 
         expect(renderedImage().dataset.sizes).toBe('33vw');
     });
+
+    test('marks the container as full bleed when requested', async () => {
+        await render(
+            <ContentImage src='https://m10z.de/a.jpg' alt='cover' width={400} height={225} fullBleed />,
+        );
+
+        expect(container.querySelector('div')?.className).toContain('fullBleed');
+    });
 });

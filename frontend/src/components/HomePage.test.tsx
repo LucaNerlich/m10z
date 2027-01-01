@@ -161,4 +161,31 @@ describe('HomePage', () => {
         expect(html).toMatch(/size2x1/);
         expect(html).toMatch(/size1x2/);
     });
+
+    test('puts the newest four items in the bento grid and the rest in the masonry', async () => {
+        buildContentFeed.mockResolvedValue(
+            feedResponse(
+                Array.from({length: 10}, (_, index) =>
+                    feedItem({
+                        slug: `item-${index}`,
+                        href: `/artikel/item-${index}`,
+                        title: `Beitrag ${index}`,
+                        description: 'x'.repeat((index + 1) * 10),
+                    }),
+                ),
+            ),
+        );
+
+        const html = renderToStaticMarkup(await HomePage({page: 1}));
+
+        expect(html.match(/class="[^"]*bentoCard/g)).toHaveLength(4);
+        expect(html).toMatch(/bentoLead/);
+        expect(html).toMatch(/bentoWide/);
+        // The remaining six cards are the masonry, which mixes all three variants.
+        const masonryCards = html.match(/class="[^"]*(?:size1x1|size2x1|size1x2)/g) ?? [];
+        expect(masonryCards).toHaveLength(6);
+        expect(html).toMatch(/size1x1/);
+        expect(html).toMatch(/size2x1/);
+        expect(html).toMatch(/size1x2/);
+    });
 });

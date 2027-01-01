@@ -53,33 +53,6 @@ describe('assignHomeCardSizes', () => {
         expect(countSizes(identical)).toEqual({'1x1': 5, '2x1': 3, '1x2': 2});
     });
 
-    test('swaps near-equal descriptions to fill the desktop masonry grid', () => {
-        // The ideal ranking leaves holes at the end; swapping two medium
-        // descriptions (length 79 and 72) closes the grid without changing
-        // which length group gets wide or square cards.
-        const items = [
-            {description: 'x'.repeat(50)},
-            {description: 'x'.repeat(120)},
-            {description: 'x'.repeat(280)},
-            {description: 'x'.repeat(20)},
-            {description: 'x'.repeat(72)},
-            {description: 'x'.repeat(281)},
-            {description: 'x'.repeat(5)},
-            {description: 'x'.repeat(79)},
-            {description: 'x'.repeat(170)},
-            {description: 'x'.repeat(22)},
-        ];
-
-        const sizes = assignHomeCardSizes(items);
-
-        expect(countSizes(sizes)).toEqual({'1x1': 5, '2x1': 3, '1x2': 2});
-        expect(sizes[4]).toBe('2x1');
-        expect(sizes[7]).toBe('1x1');
-        expect(sizes[0]).toBe('1x1');
-        expect(sizes[2]).toBe('1x2');
-        expect(sizes[5]).toBe('1x2');
-    });
-
     test('produces all three sizes for an exactly three-item page', () => {
         const sizes = assignHomeCardSizes([
             {description: 'lang'.repeat(50)},

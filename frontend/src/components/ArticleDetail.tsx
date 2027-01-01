@@ -49,16 +49,8 @@ export function ArticleDetail({slug, article: initialArticle}: ArticleDetailProp
     // Only render the table of contents for articles with enough structure (4+ headings).
     const hasToc = headings.length >= 4;
 
-    const articleElement = (
-        <article className={styles.article}>
-            <JsonLdScripts
-                entries={[
-                    {id: `jsonld-article-${slug}`, jsonLd},
-                    {id: `jsonld-breadcrumb-${slug}`, jsonLd: breadcrumbJsonLd},
-                ]}
-            />
-
-            <ContentHeroImage media={optimizedMedia} fallbackAlt={article.title} />
+    const body = (
+        <>
             <section>
                 <ContentMetadata
                     publishedDate={published}
@@ -72,15 +64,26 @@ export function ArticleDetail({slug, article: initialArticle}: ArticleDetailProp
             <Markdown markdown={content} />
 
             {article.youtube && article.youtube.length > 0 && <YoutubeSection youtube={article.youtube} />}
-        </article>
+        </>
     );
 
-    if (!hasToc) return articleElement;
-
     return (
-        <div className={styles.withToc} data-article-toc>
-            {articleElement}
-            <TableOfContents headings={headings} />
-        </div>
+        <article className={styles.article} data-article-toc={hasToc ? '' : undefined}>
+            <JsonLdScripts
+                entries={[
+                    {id: `jsonld-article-${slug}`, jsonLd},
+                    {id: `jsonld-breadcrumb-${slug}`, jsonLd: breadcrumbJsonLd},
+                ]}
+            />
+
+            <ContentHeroImage media={optimizedMedia} fallbackAlt={article.title} />
+
+            {hasToc ? (
+                <div className={styles.withToc}>
+                    <div className={styles.articleBody}>{body}</div>
+                    <TableOfContents headings={headings} />
+                </div>
+            ) : body}
+        </article>
     );
 }

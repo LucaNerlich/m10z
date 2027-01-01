@@ -18,6 +18,7 @@ import styles from '@/app/page.module.css';
 import placeholderCover from '@/public/images/m10z.jpg';
 
 const PAGE_SIZE = 10;
+const BENTO_COUNT = 4;
 
 const MEDIA_SIZES = '(max-width: 767px) 100vw, (max-width: 1080px) 33vw, 24vw';
 
@@ -27,9 +28,16 @@ const CARD_SIZE_CLASS: Record<HomeCardSize, string> = {
     '1x2': styles.size1x2,
 };
 
+const BENTO_SLOT_CLASSES = [
+    styles.bentoLead,
+    styles.bentoSide,
+    styles.bentoSide,
+    styles.bentoWide,
+];
+
 /**
- * Card image tuned to the card footprint: compact tiles show the 16:9 banner,
- * tall tiles the square cover, and wide tiles art-direct between the two
+ * Card image tuned to the masonry variant: compact tiles show the 16:9 banner,
+ * rich tiles the square cover, and regular tiles art-direct between the two
  * (mobile stacks the banner, desktop shows the cover). Only one `<img>` is
  * rendered, so only one image is downloaded per card.
  */
@@ -56,7 +64,7 @@ function CardMedia({item, eager, size}: {item: FeedItem; eager: boolean; size: H
     if (size === '1x1') return <img {...imageProps(banner ?? cover)} />;
     if (size === '1x2') return <img {...imageProps(cover ?? banner)} />;
 
-    // Wide 2x1: above mobile the media slot is square beside the body, while
+    // Regular 2x1: above mobile the media slot is square beside the body, while
     // mobile stacks the 16:9 banner.
     if (!cover || !banner) return <img {...imageProps(cover ?? banner)} />;
 
@@ -69,12 +77,75 @@ function CardMedia({item, eager, size}: {item: FeedItem; eager: boolean; size: H
     );
 }
 
+type HomeCardProps = {
+    item: FeedItem;
+    eager: boolean;
+    size: HomeCardSize;
+    className?: string;
+};
+
+function HomeCard({item, eager, size, className}: HomeCardProps) {
+    const anchor = `${item.type}-${item.slug}`;
+    const classes = [styles.contentCard, className].filter(Boolean).join(' ');
+
+    return (
+        <Card id={anchor} className={classes}>
+            <div className={styles.media}>
+                <Link
+                    href={item.href}
+                    className={styles.mediaLink}
+                    aria-label={`${item.type === 'article' ? 'Artikel' : 'Podcast'} öffnen: ${item.title}`}
+                >
+                    {/* Above-the-fold image of the first card loads eagerly. */}
+                    <CardMedia item={item} eager={eager} size={size} />
+                </Link>
+            </div>
+            <div className={styles.cardBody}>
+                <div className={styles.metaRow}>
+                    <Tag
+                        className={styles.metaTag}
+                        icon={item.type === 'article' ? <BookIcon size={16} aria-hidden='true' /> :
+                            <MusicNoteIcon aria-hidden="true" size={16} />}
+                    >
+                        {item.type === 'article' ? 'Artikel' : 'Podcast'}
+                    </Tag>
+                    {item.type === 'article' && item.wordCount != null ? (
+                        <span className={styles.readingTime}>
+                            <BookIcon size={16} aria-hidden='true' />
+                            {calculateReadingTimeCompact(item.wordCount)}
+                        </span>
+                    ) : null}
+                    {item.type === 'podcast' && item.duration != null ? (
+                        <span className={styles.readingTime}>
+                            <MusicNoteIcon size={16} aria-hidden='true' />
+                            {formatDuration(item.duration)}
+                        </span>
+                    ) : null}
+                    <time className={styles.date}>{formatDateShort(item.publishedAt)}</time>
+                </div>
+                <h2 className={styles.cardTitle}>
+                    <Link href={item.href} className={styles.cardLink}>
+                        {item.title}
+                    </Link>
+                </h2>
+                {item.description ? <p className={styles.description}>{item.description}</p> : null}
+                <div className={styles.cardActions}>
+                    <Link href={item.href} className={styles.readMore}>
+                        {item.type === 'article' ? 'Weiterlesen' : 'Anhören'}
+                    </Link>
+                </div>
+            </div>
+        </Card>
+    );
+}
+
 /**
- * Render the client-side homepage feed that displays a combined, paginated list of articles and podcasts.
+ * Render the homepage feed: the newest four items in a bento block, followed by
+ * the remaining items in a natural-height masonry.
  *
  * Handles loading, error, and empty states and derives the current page from the URL `page` query parameter.
  *
- * @returns The rendered feed component with the mixed-size masonry grid and pagination controls.
+ * @returns The rendered feed component with bento, masonry, and pagination controls.
  */
 export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: number}) {
     let data;
@@ -105,71 +176,45 @@ export async function HomePage({page, maxPage = 50}: {page: number; maxPage?: nu
     const lastPage = Math.min(data.pagination.pageCount, maxPage);
     const nextPage = currentPage < lastPage ? currentPage + 1 : null;
     const prevPage = currentPage > 1 ? currentPage - 1 : null;
-    const cardSizes = assignHomeCardSizes(currentItems);
+
+    const bentoItems = currentItems.length >= BENTO_COUNT ? currentItems.slice(0, BENTO_COUNT) : [];
+    const masonryItems = currentItems.slice(bentoItems.length);
+    const masonrySizes = assignHomeCardSizes(masonryItems);
 
     return (
         <>
             <h1 className="visually-hidden">Mindestens 10 Zeichen</h1>
             <section className={styles.feed} aria-label="Neueste Inhalte">
-                <div className={styles.masonry}>
-                    {currentItems.map((item, index) => {
-                        const anchor = `${item.type}-${item.slug}`;
-                        const size = cardSizes[index] ?? '1x1';
+                {bentoItems.length > 0 ? (
+                    <div className={styles.bento}>
+                        {bentoItems.map((item, index) => (
+                            <HomeCard
+                                key={`${item.type}-${item.slug}`}
+                                item={item}
+                                eager={index === 0}
+                                size="1x1"
+                                className={`${styles.bentoCard} ${BENTO_SLOT_CLASSES[index] ?? styles.bentoSide}`}
+                            />
+                        ))}
+                    </div>
+                ) : null}
 
-                        return (
-                            <Card
-                                key={anchor}
-                                id={anchor}
-                                className={`${styles.contentCard} ${CARD_SIZE_CLASS[size]}`}>
-                                <div className={styles.media}>
-                                    <Link
-                                        href={item.href}
-                                        className={styles.mediaLink}
-                                        aria-label={`${item.type === 'article' ? 'Artikel' : 'Podcast'} öffnen: ${item.title}`}
-                                    >
-                                        {/* Above-the-fold image of the first card loads eagerly. */}
-                                        <CardMedia item={item} eager={index === 0} size={size} />
-                                    </Link>
-                                </div>
-                                <div className={styles.cardBody}>
-                                    <div className={styles.metaRow}>
-                                        <Tag
-                                            className={styles.metaTag}
-                                            icon={item.type === 'article' ? <BookIcon size={16} aria-hidden='true' /> :
-                                                <MusicNoteIcon aria-hidden="true" size={16} />}
-                                        >
-                                            {item.type === 'article' ? 'Artikel' : 'Podcast'}
-                                        </Tag>
-                                        {item.type === 'article' && item.wordCount != null ? (
-                                            <span className={styles.readingTime}>
-                                                <BookIcon size={16} aria-hidden='true' />
-                                                {calculateReadingTimeCompact(item.wordCount)}
-                                            </span>
-                                        ) : null}
-                                        {item.type === 'podcast' && item.duration != null ? (
-                                            <span className={styles.readingTime}>
-                                                <MusicNoteIcon size={16} aria-hidden='true' />
-                                                {formatDuration(item.duration)}
-                                            </span>
-                                        ) : null}
-                                        <time className={styles.date}>{formatDateShort(item.publishedAt)}</time>
-                                    </div>
-                                    <h2 className={styles.cardTitle}>
-                                        <Link href={item.href} className={styles.cardLink}>
-                                            {item.title}
-                                        </Link>
-                                    </h2>
-                                    {item.description ? <p className={styles.description}>{item.description}</p> : null}
-                                    <div className={styles.cardActions}>
-                                        <Link href={item.href} className={styles.readMore}>
-                                            {item.type === 'article' ? 'Weiterlesen' : 'Anhören'}
-                                        </Link>
-                                    </div>
-                                </div>
-                            </Card>
-                        );
-                    })}
-                </div>
+                {masonryItems.length > 0 ? (
+                    <div className={styles.masonry}>
+                        {masonryItems.map((item, index) => {
+                            const size = masonrySizes[index] ?? '1x1';
+                            return (
+                                <HomeCard
+                                    key={`${item.type}-${item.slug}`}
+                                    item={item}
+                                    eager={bentoItems.length === 0 && index === 0}
+                                    size={size}
+                                    className={CARD_SIZE_CLASS[size]}
+                                />
+                            );
+                        })}
+                    </div>
+                ) : null}
 
                 <Pagination
                     currentPage={currentPage}
