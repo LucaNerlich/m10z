@@ -6,6 +6,7 @@ type HomeCardSizeInput = {
 
 type SizeCounts = Record<HomeCardSize, number>;
 
+// Keep in sync with the 3-column masonry grid in app/page.module.css.
 const MASONRY_COLUMNS = 3;
 
 function countsFor(count: number): SizeCounts {
@@ -21,11 +22,12 @@ function countsFor(count: number): SizeCounts {
 /** Mirrors CSS grid-auto-flow: dense in the 3-column desktop masonry grid. */
 function emptyCellCount(sizes: readonly HomeCardSize[]): number {
     const occupied = new Set<number>();
+    const maxRows = Math.max(1, sizes.length * 2 + 1);
     let rows = 0;
 
     for (const size of sizes) {
         let placed = false;
-        for (let row = 0; row < 100 && !placed; row += 1) {
+        for (let row = 0; row < maxRows && !placed; row += 1) {
             for (let col = 0; col < MASONRY_COLUMNS && !placed; col += 1) {
                 const cells = [row * MASONRY_COLUMNS + col];
                 if (size === '2x1') {
@@ -41,6 +43,7 @@ function emptyCellCount(sizes: readonly HomeCardSize[]): number {
                 placed = true;
             }
         }
+        if (!placed) return Number.POSITIVE_INFINITY;
     }
 
     return rows * MASONRY_COLUMNS - occupied.size;

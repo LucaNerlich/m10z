@@ -101,6 +101,7 @@
     gap: var(--space-4);
 }
 
+/* Keep the column count in sync with MASONRY_COLUMNS in src/lib/homeCardSizes.ts. */
 @media (min-width: 768px) {
     .masonry {
         display: grid;
@@ -167,7 +168,8 @@
 
 .size1x1 .description,
 .size1x1 .cardActions,
-.size1x1 .readingTime {
+.size1x1 .readingTime,
+.size2x1 .readingTime {
     display: none;
 }
 

@@ -123,7 +123,7 @@ describe('HomePage', () => {
         expect(html).toContain('<img src="https://cdn.example.test/cover.jpg"');
     });
 
-    test('falls back to the banner when a 2x1 card has no cover', async () => {
+    test('falls back to the remaining image when one media type is missing', async () => {
         buildContentFeed.mockResolvedValue(
             feedResponse([
                 feedItem({slug: 'a', description: 'kurz'}),
