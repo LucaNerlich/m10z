@@ -1,6 +1,6 @@
 {
     "name": "m10z-frontend",
-    "version": "1.20.5",
+    "version": "1.20.6",
     "private": true,
     "scripts": {
         "sync:shared": "node -e \"const fs=require('fs'),f='../shared/sync.mjs';fs.existsSync(f)?import(f):fs.accessSync('src/lib/shared/contracts')\"",

@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.20.6] - 2027-01-02
+
+### Changed
+- Mermaid diagrams now render with Pele, a smaller and faster SVG renderer.
+
 ## [1.20.5] - 2027-01-01
 
 ### Fixed
