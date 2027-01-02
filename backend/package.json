@@ -5,7 +5,7 @@
     "scripts": {
         "sync:shared": "node -e \"const fs=require('fs'),f='../shared/sync.mjs';fs.existsSync(f)?import(f):fs.accessSync('src/shared/contracts')\"",
         "prebuild": "pnpm run sync:shared",
-        "build": "vitest run && strapi build",
+        "build": "strapi build",
         "caption:images": "tsx scripts/media-caption/caption-images.ts",
         "console": "strapi console",
         "predev": "pnpm run sync:shared",

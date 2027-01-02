@@ -16,7 +16,6 @@ import {
     isFutureMonth,
     isInMonth,
     monthQueryWindow,
-    monthsWithContent,
     parseMonthParam,
     type StatistikMonth,
 } from '@/src/lib/statistik/statistikMonth';
@@ -36,12 +35,11 @@ type MonthPageParams = {
 };
 
 /**
- * Pre-renders every month that has releases in the committed snapshot. The snapshot is
- * a local file, so this works without the CMS; other valid months render on demand.
+ * Month pages render on demand and stay cached via ISR; prerendering every
+ * month fetched CMS content at build time for pages nobody was visiting.
  */
-export async function generateStaticParams() {
-    const dashboard = await getStatistikDashboard();
-    return dashboard ? monthsWithContent(dashboard.heatmap).map((monat) => ({monat})) : [];
+export function generateStaticParams() {
+    return [];
 }
 
 export async function generateMetadata({params}: MonthPageParams): Promise<Metadata> {

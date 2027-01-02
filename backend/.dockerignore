@@ -41,3 +41,7 @@ README.md
 .cache
 .npm
 .next
+
+# Local uploads; production mounts a volume at /app/public/uploads
+public/uploads
+public/remote-uploads

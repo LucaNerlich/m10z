@@ -5,6 +5,7 @@ import {deriveDownloadCspOrigins, deriveUmamiCspOrigin} from '@/src/lib/security
 const isProd = process.env.NODE_ENV === 'production';
 
 const nextConfig: NextConfig = {
+    output: 'standalone',
     experimental: {
         optimizePackageImports: ["@phosphor-icons/react"],
     },

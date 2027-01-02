@@ -7,7 +7,7 @@
         "predev": "pnpm run sync:shared",
         "dev": "next dev",
         "prebuild": "pnpm run sync:shared",
-        "build": "vitest run && next build",
+        "build": "next build",
         "start": "next start",
         "snapshot:feeds": "vitest run scripts/feed-snapshot.test.ts",
         "snapshot:feeds:write": "vitest run -u scripts/feed-snapshot.test.ts",

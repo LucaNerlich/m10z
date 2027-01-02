@@ -23,20 +23,16 @@ import {Tag} from '@/src/components/Tag';
 import {computeAuthorContentStats, type AuthorContentStats} from '@/src/lib/authorContentStats';
 import {generateBreadcrumbJsonLd} from '@/src/lib/jsonld/breadcrumb';
 import {generateAuthorProfileJsonLd} from '@/src/lib/jsonld/author';
-import {fetchPublishedSlugs} from '@/src/lib/publishedSlugs';
 import {type SlugPageParams} from '@/src/lib/params';
-import {sitemapTag} from '@/src/lib/shared/contracts/strapi-contract/tags';
 import {JsonLdScripts} from '@/src/components/JsonLdScripts';
 import styles from './page.module.css';
 
 /**
- * Pre-generate static params for all published authors at build time.
- * `fetchPublishedSlugs` degrades to the entries collected so far (possibly
- * empty) when the CMS is unreachable, allowing ISR at runtime.
+ * Detail pages render on demand and stay cached via ISR. Enumerating every
+ * published slug here made `next build` prerender the whole CMS archive.
  */
-export async function generateStaticParams() {
-    const entries = await fetchPublishedSlugs('authors', [sitemapTag('authors')]);
-    return entries.map(({slug}) => ({slug}));
+export function generateStaticParams() {
+    return [];
 }
 
 /**

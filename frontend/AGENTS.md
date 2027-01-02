@@ -8,7 +8,7 @@ UI text is German; code and comments are English. See also: root `../AGENTS.md`.
 ```bash
 pnpm install                   # Install dependencies (pnpm 10, Node ^22)
 pnpm run dev                   # Dev server on :3000 (Turbopack)
-pnpm run build                 # Production build — runs `vitest run` then `next build`
+pnpm run build                 # Production build — `next build` (standalone output)
 pnpm run test                  # Vitest in watch mode
 pnpm run test:run              # Vitest once — MUST pass before submitting
 npx tsc --noEmit               # Typecheck — MUST pass with zero errors
@@ -16,8 +16,8 @@ npx tsc --noEmit               # Typecheck — MUST pass with zero errors
 
 Unit tests use **Vitest** (`src/**/*.test.ts`, `node` environment, `@` alias
 mirrored in `vitest.config.ts`). There is no linter (no ESLint, no Biome).
-`pnpm run build` runs the test suite before `next build`, so failing tests block
-the build. Tests cover pure logic — use `vi.stubEnv`, `vi.stubGlobal('fetch', …)`,
+Tests run separately via `pnpm run test:run` (CI and pre-submit), not inside
+`pnpm run build`. Tests cover pure logic — use `vi.stubEnv`, `vi.stubGlobal('fetch', …)`,
 and `vi.useFakeTimers()` for env/network/time-dependent code.
 Always run `pnpm run test:run`, `npx tsc --noEmit`, and `pnpm run build` to verify changes.
 

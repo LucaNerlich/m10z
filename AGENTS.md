@@ -19,7 +19,7 @@ UI text is German; code and comments are English.
 ```bash
 pnpm install                   # Install dependencies
 pnpm run dev                   # Dev server on port 3000 (Turbopack)
-pnpm run build                 # Production build (runs `vitest run` first, then `next build`)
+pnpm run build                 # Production build (`next build`; tests run via `pnpm run test:run`)
 pnpm run start                 # Start production server
 pnpm run test                  # Vitest in watch mode
 pnpm run test:run              # Vitest once (CI/pre-commit)
@@ -41,8 +41,8 @@ pnpm run migrate:audio         # Run audio migration script
 ### Tests
 
 Both workspaces use **Vitest** for unit tests (`src/**/*.test.ts`). No ESLint or
-Biome linter is configured. Frontend `pnpm run build` runs `vitest run` before
-`next build`; the backend exposes `pnpm run test:run` (not wired into `strapi build`).
+Biome linter is configured. Tests run via `pnpm run test:run` and are not part
+of `pnpm run build` in either workspace.
 Tests target pure logic — mock Strapi (`strapi.documents()`), `fetch`, env, and
 timers rather than booting the CMS or a database.
 
