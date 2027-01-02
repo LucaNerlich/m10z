@@ -7,12 +7,12 @@ import {type ExtraProps} from 'react-markdown';
 
 import styles from './Code.module.css';
 
-// Lazy-load Mermaid: the library is ~2MB and only needed for diagrams.
+// Lazy-load Pele: the renderer is ~700KB and only needed for diagrams.
 const Mermaid = dynamic(
     () => import('./Mermaid').then((mod) => ({default: mod.Mermaid})),
     {
         loading: () => <pre className={styles.pre}>Loading diagram...</pre>,
-        ssr: false, // Mermaid requires DOM APIs
+        ssr: false, // Pele measures labels using DOM APIs
     },
 );
 

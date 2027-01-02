@@ -23,12 +23,23 @@
     overflow-y: hidden;
     width: 100%;
     position: relative;
+
+    --pele-bg: var(--color-surface);
+    --pele-fg: var(--color-text);
+    --pele-muted: var(--color-text-muted);
+    --pele-line: var(--color-text);
+    --pele-surface: var(--color-surface-strong);
+    --pele-surface-alt: var(--color-background);
+    --pele-border: var(--color-border);
+    --pele-accent: var(--color-primary-strong);
+    --pele-error: var(--color-danger);
+    --pele-radius: var(--border-radius);
 }
 
 .container :global(svg) {
-    width: 100%;
-    height: auto;
     display: block;
+    margin-inline: auto;
+    height: auto;
     max-width: 100%;
 }
 

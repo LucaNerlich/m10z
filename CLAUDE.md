@@ -65,7 +65,7 @@ When content is published/updated in Strapi, a backend middleware sends authenti
 - **Query building**: `qs` library constructs Strapi query strings with populate/filter/pagination params.
 - **Client-side data**: SWR with a global provider, used for search functionality (`useSearchQuery` hook).
 - **Styling**: CSS Modules (`.module.css`) per component, CSS custom properties for theming (OKLCH colors), multiple themes (light/dark/night/paper/hacker/rainbow/oled). No Tailwind.
-- **Markdown rendering**: `react-markdown` + rehype/remark plugins, with custom components for code blocks (Prism), images (Fancybox lightbox), and Mermaid diagrams.
+- **Markdown rendering**: `react-markdown` + rehype/remark plugins, with custom components for code blocks (Prism), images (Fancybox lightbox), and Mermaid diagrams (rendered with Pele).
 - **Connection pooling**: `undici` Agent set as global fetch dispatcher via `instrumentation.ts`.
 - **Path alias**: `@/*` maps to `./frontend/*` (e.g., `@/src/lib/strapi`).
 

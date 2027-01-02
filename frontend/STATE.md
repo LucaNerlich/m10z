@@ -28,7 +28,7 @@ pure transition function keeps the legal moves testable.
 | Podcast player | `app/podcasts/[slug]/Player.tsx`, `playerState.ts` | `PlayerPhase` union + `playerReducer`; a loaded script without the embed global falls back instead of leaving a blank shell. |
 | Stale-chunk recovery | `src/hooks/useStaleChunkRecovery.ts` (used by `app/error.tsx`, `app/global-error.tsx`) | `staleChunk` + `reloadBlocked`; two states shared by both boundaries. |
 | Wichteln | `app/apps/wichteln/page.tsx` | Add/edit form plus participant/assignment lifecycle. Invariants are validated at the storage boundary (`parseWichtelnStorage`); a reducer would add ceremony without removing an invalid state. Left as-is. |
-| Mermaid | `src/components/markdown/Mermaid.tsx` | Explicit reducer with `error` / `dataUrl`; already modeled. |
+| Mermaid | `src/components/markdown/Mermaid.tsx` | Synchronous Pele render with a `ready` / `error` union; no reducer needed. |
 | Umami widget | `backend/src/plugins/umami-stats/admin/.../UmamiStatsWidget.tsx` | Explicit `Status` union (`loading` / `unconfigured` / `forbidden` / `error` / `empty` / `ready`). |
 | Feed cache | `src/lib/rss/feedCache.ts` | `inflight` + `pendingRefresh` + scheduler, with reset-race tests. Internal server state; left as-is. |
 | Task queues | `backend/src/services/asyncTaskQueue.ts` | Pending → running → backoff → re-queue/dead-letter, with tests. Internal server state; left as-is. |
