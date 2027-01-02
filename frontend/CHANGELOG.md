@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.20.7] - 2027-01-02
+
+### Fixed
+- Production images include `curl` so Coolify healthchecks succeed.
+
+### Changed
+- Production builds now use a multi-stage Dockerfile with standalone Next.js output.
+- Detail pages render on demand through ISR instead of being prerendered at build time, and `pnpm build` no longer runs tests, cutting Coolify deploy time.
+
 ## [1.20.6] - 2027-01-02
 
 ### Changed
