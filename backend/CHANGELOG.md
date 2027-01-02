@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.5] - 2027-01-02
+
+### Fixed
+- Production images include `curl` so Coolify healthchecks succeed.
+
+### Changed
+- Production builds now use a multi-stage Dockerfile with a slim runtime image, cached dependency layer, and production-only dependencies; `pnpm build` no longer runs tests.
+- Updated dependencies (Strapi 5.68.0, music-metadata 13.11.0, tsx 4.23.18, vite 8.4.6).
+
 ## [2.1.4] - 2026-12-29
 
 ### Fixed
